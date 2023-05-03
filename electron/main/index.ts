@@ -1,6 +1,7 @@
 import {app, BrowserWindow, shell, ipcMain} from "electron";
 import {release} from "node:os";
 import {join} from "node:path";
+import {spawn} from "node:child_process";
 
 // The built directory structure
 //
@@ -26,6 +27,45 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
 }
+
+/*************************************************************
+ * py process
+ *************************************************************/
+let pyProc = null;
+let pyPort = null;
+let pyScript = null;
+
+const createPyProc = () => {
+  pyPort = 4242;
+  pyScript = "api/api.py";
+  pyProc = spawn("python", [pyScript], {cwd: join(process.env.DIST, "../")});
+
+  if (pyProc != null) {
+    //console.log(pyProc)
+    console.log("child process forced on port " + pyPort);
+    console.log("port: " + pyPort + ", script: " + pyScript);
+    pyProc.stdout.setEncoding("utf8");
+    pyProc.stdout.on("data", function (data) {
+      //Here is where the output goes
+
+      console.log("stdout: " + data);
+
+      data = data.toString();
+    });
+
+    pyProc.stderr.setEncoding("utf8");
+    pyProc.stderr.on("data", function (data) {
+      //Here is where the error output goes
+
+      console.log("stderr: " + data);
+
+      data = data.toString();
+    });
+  } else {
+    console.log("no py process");
+    console.log("port: " + pyPort + ", script: " + pyScript);
+  }
+};
 
 // Remove electron security warnings
 // This warning only shows in development mode
@@ -78,7 +118,10 @@ app.whenReady().then(createWindow);
 
 app.on("window-all-closed", () => {
   win = null;
-  if (process.platform !== "darwin") app.quit();
+  if (process.platform !== "darwin") {
+    pyProc.kill();
+    app.quit();
+  }
 });
 
 app.on("second-instance", () => {
@@ -97,6 +140,15 @@ app.on("activate", () => {
     createWindow();
   }
 });
+
+const exitPyProc = () => {
+  pyProc.kill();
+  pyProc = null;
+  pyPort = null;
+};
+
+app.on("ready", createPyProc);
+app.on("will-quit", exitPyProc);
 
 // New window example arg: new windows url
 ipcMain.handle("open-win", (_, arg) => {

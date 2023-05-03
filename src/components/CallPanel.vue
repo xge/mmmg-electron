@@ -1,0 +1,280 @@
+<script lang="ts">
+import VChart, {THEME_KEY} from "vue-echarts";
+import {LegendComponent, SingleAxisComponent, TitleComponent, TooltipComponent} from "echarts/components";
+import {CanvasRenderer} from "echarts/renderers";
+import {LineChart} from "echarts/charts";
+import {defineComponent} from "vue";
+import {useModuleGraphStore, API_URL} from "@/stores/modulegraph";
+import JsPanel from "@/components/JsPanel.vue";
+import {graphic, use} from "echarts/core";
+import type {Call, History, HistoryFrame} from "@/types";
+import type {EChartsOption, GridOption, SeriesOption, XAXisOption, YAXisOption} from "echarts/types/dist/shared";
+import ky from "ky";
+
+use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
+
+export default defineComponent({
+  name: "CallPanel",
+  setup() {
+    const moduleGraphStore = useModuleGraphStore();
+    return {moduleGraphStore};
+  },
+  components: {
+    JsPanel,
+    VChart
+  },
+  provide: {
+    /* @ts-ignore */
+    [THEME_KEY]: "megamol"
+  },
+  props: {parent: {type: String, required: true}},
+  data: () => ({
+    api: "CPU",
+    apis: ["CPU", "OpenGL"],
+    history: {} as History,
+    nr_apis: 0,
+    nr_callbacks: 0,
+    nr_entries: 0,
+    option: {} as EChartsOption
+  }),
+  computed: {
+    call() {
+      return this.moduleGraphStore.moduleGraph.calls.filter(c => c.parent === this.parent)[0] as Call;
+    },
+    callOptions() {
+      return {
+        config: this.options,
+        headerTitle: this.call.parent,
+        headerControls: {
+          maximize: "remove",
+          close: {size: "md"}
+        },
+        onclosed: () => {
+          this.moduleGraphStore.selectCall(this.call);
+        }
+      };
+    },
+    currentFrame() {
+      return this.moduleGraphStore.currentFrame;
+    },
+    options() {
+      return this.moduleGraphStore.panelDefaultOptions;
+    }
+  },
+  methods: {
+    updateChart() {
+      const frames = [] as HistoryFrame[];
+      for (const value of Object.values(this.history.frames)) {
+        if (value.api === this.api) {
+          frames.push(value);
+        }
+      }
+
+      const callbacks: string[] = Array.from(new Set(frames.map(f => f.name)));
+      const frameNumbers: number[] = Array.from(new Set(frames.map(f => f.frame)));
+
+      const xAxes: XAXisOption[] = [];
+      const yAxes: YAXisOption[] = [];
+      const grids: GridOption[] = [];
+      const series: SeriesOption[] = [];
+      const legendData: string[] = [];
+
+      callbacks.forEach((cb, idx) => {
+        const data = frames.filter(f => f.name == cb);
+        const timeSeries = [];
+        for (const f of frameNumbers) {
+          const hf = data.find(hf => hf.frame === f)!;
+          timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
+        }
+
+        xAxes.push({
+          type: "category",
+          data: frameNumbers,
+          gridIndex: idx,
+          show: false
+        });
+        yAxes.push({
+          type: "value",
+          gridIndex: idx,
+          show: true,
+          alignTicks: true,
+          splitNumber: 3,
+          inverse: true,
+          axisLabel: {
+            formatter: (value: number) => `${value.toFixed(2)} ms`
+          }
+        });
+        // @ts-ignore
+        series.push({
+          name: `${cb}: Min`,
+          type: "line",
+          data: timeSeries.map(ts => ts[0].toFixed(2)),
+          xAxisIndex: idx,
+          yAxisIndex: idx,
+          stack: "confidence-band",
+          symbol: "none",
+          lineStyle: {
+            width: 0,
+            color: "#28548c"
+          }
+        });
+        // @ts-ignore
+        series.push({
+          name: `${cb}: Max`,
+          type: "line",
+          data: timeSeries.map(ts => ts[2].toFixed(2)),
+          xAxisIndex: idx,
+          yAxisIndex: idx,
+          stack: "confidence-band",
+          symbol: "none",
+          lineStyle: {
+            width: 0,
+            color: "#28548c"
+          },
+          areaStyle: {
+            color: new graphic.LinearGradient(0, 0, 0, 1, [
+              {
+                offset: 0,
+                color: "rgb(255, 255, 255)"
+              },
+              {
+                offset: 1,
+                color: "rgb(103, 0, 31)"
+              }
+            ])
+          }
+        });
+        // @ts-ignore
+        series.push({
+          name: `${cb}: Median`,
+          type: "line",
+          data: timeSeries.map(ts => ts[1].toFixed(2)),
+          xAxisIndex: idx,
+          yAxisIndex: idx,
+          connectNulls: true,
+          symbol: "none",
+          markLine: {
+            symbol: "none",
+            animation: false,
+            lineStyle: {
+              color: "white",
+              type: "solid"
+            },
+            data: [
+              {
+                xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
+                name: this.moduleGraphStore.currentFrame
+              }
+            ],
+            label: {
+              show: false
+            }
+          }
+        });
+        legendData.push(cb);
+        grids.push({
+          top: `${idx * Math.ceil(100 / callbacks.length)}%`,
+          height: "35%",
+          show: true
+        });
+      });
+
+      this.option = {
+        xAxis: xAxes,
+        yAxis: yAxes,
+        tooltip: {
+          trigger: "axis",
+          axisPointer: {
+            animation: false
+          }
+        },
+        axisPointer: {
+          link: [
+            {
+              xAxisIndex: "all"
+            }
+          ]
+        },
+        series: series,
+        legend: {
+          top: "33%",
+          right: 2,
+          data: legendData,
+          orient: "vertical"
+        },
+        grid: grids
+      };
+    }
+  },
+  mounted() {
+    ky.get(`${API_URL}/history/${this.parent}?frame=${this.currentFrame}`)
+      .json<History>()
+      .then(data => {
+        this.history = data;
+        this.nr_entries = Object.keys(data.frames).length;
+        this.nr_callbacks = data.callbacks.length;
+        this.nr_apis = data.apis.length;
+        const el = this.$refs.main as HTMLElement;
+        el.style.height = `${this.history.callbacks.length * 360}px`;
+        this.updateChart();
+      });
+  },
+  watch: {
+    api: function () {
+      this.updateChart();
+    },
+    currentFrame: function () {
+      ky.get(`${API_URL}/history/${this.parent}?frame=${this.currentFrame}`)
+        .json<History>()
+        .then(data => {
+          this.history = data;
+          this.nr_entries = Object.keys(data.frames).length;
+          this.nr_callbacks = data.callbacks.length;
+          this.nr_apis = data.apis.length;
+          this.updateChart();
+        });
+    }
+  }
+});
+</script>
+<template>
+  <JsPanel :visible="true" :options="callOptions">
+    <div class="CallDetail">
+      <header>
+        <div>
+          <small>
+            This call contains {{ nr_entries }} entries in {{ nr_callbacks }} callbacks across {{ nr_apis }} APIs.
+          </small>
+        </div>
+        <div>
+          <label for="selectApi">API:</label>
+          <select id="selectApi" v-model="api">
+            <option v-for="api in apis" :key="api" :value="api">{{ api }}</option>
+          </select>
+        </div>
+      </header>
+      <main ref="main">
+        <v-chart :option="option" autoresize class="chart" />
+      </main>
+    </div>
+  </JsPanel>
+</template>
+
+<style scoped>
+.CallDetail {
+  width: 640px;
+  color: white;
+}
+
+.CallDetail > header {
+  /* padding: 1em; */
+  background-color: #28548c;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+}
+
+.CallDetail > main {
+  height: 360px;
+}
+</style>

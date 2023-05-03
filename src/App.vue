@@ -1,53 +1,82 @@
-<script setup lang="ts">
-import HelloWorld from "./components/HelloWorld.vue";
+<script lang="ts">
+import {useModuleGraphStore} from "@/stores/modulegraph";
+import {defineComponent} from "vue";
+import GlobalTimeline from "@/components/GlobalTimeline.vue";
+import ScreenshotPanel from "@/components/ScreenshotPanel.vue";
+import DrawFlow from "@/components/DrawFlow.vue";
 
-console.log("[App.vue]", `Hello world from Electron ${process.versions.electron}!`);
+export default defineComponent({
+  setup() {
+    const moduleGraphStore = useModuleGraphStore();
+    return {moduleGraphStore};
+  },
+  components: {
+    GlobalTimeline,
+    ScreenshotPanel,
+    DrawFlow
+  },
+  data: () => ({}),
+  computed: {
+    calls() {
+      return this.moduleGraphStore.history;
+    }
+  },
+  methods: {
+    handleKey(key: string) {
+      this.moduleGraphStore.clearQueue();
+      const currentFrame = this.moduleGraphStore.currentFrame;
+      const nextFrame = key === "left" ? currentFrame - 1 : currentFrame + 1;
+      this.moduleGraphStore.loadFrame(nextFrame);
+    }
+  }
+});
 </script>
 
 <template>
-  <div>
-    <a href="https://www.electronjs.org/" target="_blank">
-      <img src="./assets/electron.svg" class="logo electron" alt="Electron logo" />
-    </a>
-    <a href="https://vitejs.dev/" target="_blank">
-      <img src="./assets/vite.svg" class="logo" alt="Vite logo" />
-    </a>
-    <a href="https://vuejs.org/" target="_blank">
-      <img src="./assets/vue.svg" class="logo vue" alt="Vue logo" />
-    </a>
-  </div>
-  <HelloWorld msg="Electron + Vite + Vue" />
-  <div class="flex-center">
-    Place static files into the
-    <code>/public</code>
-    folder
-    <img style="width: 2.4em; margin-left: 0.4em" src="/logo.svg" alt="Logo" />
+  <div id="app-component">
+    <div id="container" @keyup.left="handleKey('left')" @keyup.right="handleKey('right')">
+      <GlobalTimeline />
+      <DrawFlow />
+    </div>
+    <ScreenshotPanel />
+    <div id="debug">
+      <div class="debug-box primary" v-if="moduleGraphStore.currentFrame > -1">
+        F{{ moduleGraphStore.currentFrame }} -> E{{ moduleGraphStore.currentEvent.frame }} : S{{
+          moduleGraphStore.currentEvent.screenshot
+        }}
+      </div>
+      <div class="debug-box secondary" v-if="moduleGraphStore.secondFrame > -1">
+        F{{ moduleGraphStore.secondFrame }} -> E{{ moduleGraphStore.secondEvent.frame }} : S{{
+          moduleGraphStore.secondEvent.screenshot
+        }}
+      </div>
+    </div>
   </div>
 </template>
 
-<style>
-.flex-center {
+<style lang="scss">
+#container {
+  height: 100vh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
 }
-
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-
-.logo.electron:hover {
-  filter: drop-shadow(0 0 2em #9feaf9);
-}
-
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-
-.logo.vue:hover {
-  filter: drop-shadow(0 0 2em #42b883aa);
+#debug {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  .debug-box {
+    margin: 2px;
+    padding: 2px;
+    color: var(--bs-white);
+    &.primary {
+      background-color: var(--bs-primary);
+    }
+    &.secondary {
+      background-color: var(--bs-secondary);
+    }
+  }
 }
 </style>

@@ -1,5 +1,9 @@
 {
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
   "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    },
     "target": "ESNext",
     "useDefineForClassFields": true,
     "module": "ESNext",
@@ -13,8 +17,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src"],
-  "references": [
-    { "path": "./tsconfig.node.json" }
-  ]
+  "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
+  "references": [{"path": "./tsconfig.node.json"}]
 }
