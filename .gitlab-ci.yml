@@ -6,6 +6,7 @@ build:
   stage: build
   script:
     - npm ci
+    - npm run lint
     - npm run build:win
   artifacts:
     paths:
