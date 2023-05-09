@@ -1,10 +1,10 @@
 import {createApp} from "vue";
-import {createRouter, createWebHashHistory, createWebHistory} from "vue-router";
+import {createRouter, createWebHashHistory} from "vue-router";
 import "./style.scss";
 import App from "./App.vue";
 
-import Picker from "./components/dataset/Picker.vue";
-import Visualization from "./components/vis/Visualization.vue";
+import Picker from "./components/dataset/PickerComponent.vue";
+import Visualization from "./components/vis/VisualizationComponent.vue";
 
 const routes = [
   {path: "/", component: Picker},

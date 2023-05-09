@@ -1,0 +1,43 @@
+<script lang="ts">
+import {defineComponent} from "vue";
+
+export default defineComponent({
+  name: "FullscreenSpinner",
+  props: ["show"]
+});
+</script>
+
+<template>
+  <div id="backdrop" v-if="show">
+    <div class="text-center loading">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.text-center {
+  width: 100%;
+  position: relative;
+  height: 100%;
+}
+
+.spinner-border {
+  display: block;
+  position: fixed;
+  top: calc(50% - (58px / 2));
+  right: calc(50% - (58px / 2));
+  /* color: red; */
+}
+
+#backdrop {
+  position: absolute;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 999;
+  background-color: rgb(0, 0, 0, 0.2);
+}
+</style>

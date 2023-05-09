@@ -4,9 +4,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import * as png from "@vivaxy/png";
+import {parse, Result} from "./workers/logparser";
 
+let parseResult = {} as Result;
+let mainWindow: BrowserWindow;
 function createWindow(): void {
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1920,
     height: 1080,
     webPreferences: {
@@ -27,7 +30,9 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   ipcMain.handle("dialog:openDirectory", handleDirOpen);
+  ipcMain.handle("dialog:saveFile", handleSaveFile);
   ipcMain.handle("checkDataDir", checkDataDir);
+  ipcMain.handle("loadData", loadData);
 
   ipcMain.handle("openGraph", openGraph);
   ipcMain.handle("openImage", openImage);
@@ -77,6 +82,16 @@ export async function handleDirOpen() {
   }
 }
 
+export async function handleSaveFile() {
+  const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {
+    filters: [{name: "Python file", extensions: ["py"]}]
+  });
+  if (!canceled) {
+    const content = await fs.promises.readFile("src/main/static/add_selftime.py");
+    await fs.promises.writeFile(filePath!, content, "utf-8");
+  }
+}
+
 async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   const files = await fs.promises.readdir(directory);
 
@@ -108,6 +123,15 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
     perf_log_headers: perf_log_headers,
     screenshots_check: screenshots_check
   };
+}
+
+async function loadData(event: IpcMainInvokeEvent, directory: string): Promise<any> {
+  const directory_content = await fs.promises.readdir(directory);
+  const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
+  return parse(path.join(directory, csv_file)).then(lines => {
+    parseResult = lines;
+    console.log(`Supplied performance log contains ${parseResult.events.length} events.`);
+  });
 }
 
 async function openImage() {

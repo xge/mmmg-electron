@@ -1,14 +1,11 @@
-import {OpenDialogReturnValue} from "electron";
 /**
  * Should match main/preload.ts for typescript support in renderer
  */
 export default interface ElectronApi {
   openDataDir: () => Promise<string>;
+  saveFile: (filename: string) => Promise<any>;
   checkDir: (path: string) => Promise<any>;
-  openFile: () => Promise<string>;
-  openDialog: (method: string, config: {}) => Promise<OpenDialogReturnValue>;
-  openGraph: (image: string) => Promise<string>;
-  openImage: () => Promise<{path: string; b64: string}>;
+  loadData: (directory: string) => Promise<any>;
 }
 
 declare global {

@@ -3,6 +3,7 @@ import * as png from "@vivaxy/png";
 const ImageMSSSIM = require("image-ms-ssim");
 import {COLOR_TYPES_TO_CHANNEL_PER_PIXEL} from "@vivaxy/png/lib/helpers/color-types";
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
 async function ssim(first: string, second: string) {
   const IMAGE_1 = await fs.promises.readFile(first);
   const IMAGE_2 = await fs.promises.readFile(second);

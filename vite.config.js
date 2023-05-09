@@ -21,6 +21,7 @@ const config = defineConfig({
   resolve: {
     alias: {
       "~bootstrap": Path.resolve(__dirname, "node_modules/bootstrap"),
+      "~bootstrap-icons": Path.resolve(__dirname, "node_modules/bootstrap-icons"),
       vue: "vue/dist/vue.esm-bundler.js"
     }
   }

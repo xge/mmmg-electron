@@ -24,6 +24,7 @@ $table-bg-scale: -30%;
 @import "~bootstrap/scss/maps";
 @import "~bootstrap/scss/mixins";
 @import "~bootstrap/scss/root";
+@import "~bootstrap/scss/transitions";
 
 // 6. Optionally include any other parts as needed
 @import "~bootstrap/scss/utilities";
@@ -36,17 +37,21 @@ $table-bg-scale: -30%;
 @import "~bootstrap/scss/tables";
 @import "~bootstrap/scss/buttons";
 @import "~bootstrap/scss/button-group";
+@import "~bootstrap/scss/close";
 @import "~bootstrap/scss/badge";
 @import "~bootstrap/scss/tooltip";
 @import "~bootstrap/scss/forms";
 @import "~bootstrap/scss/progress";
+@import "~bootstrap/scss/alert";
+@import "~bootstrap/scss/accordion";
+@import "~bootstrap/scss/modal";
+@import "~bootstrap/scss/spinners";
 
 // 7. Optionally include utilities API last to generate classes based on the Sass map in `_utilities.scss`
 @import "~bootstrap/scss/utilities/api";
 
 // 8. Add additional custom code here
-
-@import "bootstrap-icons/font/bootstrap-icons.css";
+@import "~bootstrap-icons/font/bootstrap-icons.css";
 
 .jsPanel-titlebar {
   .jsPanel-title {

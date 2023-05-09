@@ -120,7 +120,9 @@ export type Call = {
 };
 function handleCall(row: Row): Call {
   const [source, target] = row.parent.split("->");
+  /* eslint-disable @typescript-eslint/no-unused-vars */
   const [_s, source_group, source_module, source_slot] = source.split("::");
+  /* eslint-disable @typescript-eslint/no-unused-vars */
   const [_t, target_group, target_module, target_slot] = target.split("::");
   return {
     frame: row.frame,
@@ -142,7 +144,7 @@ function handleCall(row: Row): Call {
   };
 }
 
-async function parse(path: string) {
+export function parse(path: string) {
   return new Promise<Result>((resolve, reject) => {
     console.time("parse-csv");
 
