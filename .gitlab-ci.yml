@@ -1,0 +1,14 @@
+stages:
+  - build
+
+build:
+  image: node:lts-slim
+  stage: build
+  script:
+    - npm ci
+    - npm run build:win
+  artifacts:
+    paths:
+      - dist/*.exe
+  only:
+    - main
