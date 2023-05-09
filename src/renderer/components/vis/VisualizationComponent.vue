@@ -1,15 +1,16 @@
 <script lang="ts">
 import {defineComponent} from "vue";
+import GlobalTimeline from "./GlobalTimeline.vue";
 
 export default defineComponent({
-  name: "VisualizationComponent"
+  name: "VisualizationComponent",
+  components: {GlobalTimeline}
 });
 </script>
 
 <template>
-  <div class="container">
-    <h1>Vis</h1>
-    <router-link to="/">Go to Picker</router-link>
+  <div class="container-fluid">
+    <global-timeline />
   </div>
 </template>
 

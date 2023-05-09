@@ -1,0 +1,83 @@
+import {defineStore} from "pinia";
+import type {EventRow, GlobalData, ModuleGraph} from "~shared/types";
+import PQueue from "p-queue";
+
+const q = new PQueue({concurrency: 4});
+
+export const useModuleGraphStore = defineStore("modulegraph", {
+  state: () => {
+    return {
+      currentFrame: -1,
+      currentEvent: {} as EventRow,
+      diff: {},
+      events: {} as EventRow[],
+      globalData: {} as GlobalData,
+      globalMaxVal: 1.0,
+      moduleGraph: {} as ModuleGraph,
+      secondFrame: -1,
+      secondEvent: {} as EventRow,
+      ssim: {} as {[key: number]: number}
+    };
+  },
+  actions: {
+    clearQueue() {
+      console.log("Queue received clear signal.");
+      q.clear();
+    },
+    deselectSecond() {
+      this.secondFrame = -1;
+      this.secondEvent = {} as EventRow;
+      this.diff = {};
+    },
+    async getGlobalData() {
+      window.electron.getGlobalData().then(data => {
+        this.globalData = data.global;
+        this.events = data.events;
+        this.globalMaxVal = data.max_val;
+      });
+    },
+    async loadDiff() {},
+    async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
+      window.electron.loadFrame(frame).then(mg => {
+        if (slot === "FIRST") {
+          this.currentFrame = frame;
+
+          const newEvent = mg.event[0];
+          if (this.currentEvent.frame !== newEvent.frame) {
+            this.currentEvent = newEvent;
+          }
+
+          this.moduleGraph = mg;
+        } else if (slot === "SECOND") {
+          this.secondFrame = frame;
+          this.secondEvent = mg.event[0];
+        }
+      });
+    },
+    async loadSsim() {
+      this.ssim = [];
+      const allEvents: number[] = this.events.map(event => event.frame);
+
+      const cut = allEvents.indexOf(this.currentEvent.frame);
+      const top = allEvents.slice(0, cut).reverse();
+      const bottom = allEvents.slice(cut);
+
+      let i = 0;
+      const list: number[] = [];
+      while (i <= Math.max(top.length, bottom.length)) {
+        if (top[i] !== undefined) {
+          list.push(top[i]);
+        }
+        if (bottom[i] !== undefined) {
+          list.push(bottom[i]);
+        }
+        i++;
+      }
+      list.forEach(s =>
+        q.add(() => window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)), {
+          priority: 0
+        })
+      );
+    }
+  }
+});

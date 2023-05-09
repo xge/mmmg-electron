@@ -36,8 +36,7 @@ export default defineComponent({
       this.loading = true;
       window.electron
         .loadData(this.path)
-        .then(success => {
-          console.log(success);
+        .then(() => {
           this.$router.push("/vis");
         })
         .catch(reason => {

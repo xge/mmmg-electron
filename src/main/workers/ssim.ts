@@ -4,7 +4,7 @@ const ImageMSSSIM = require("image-ms-ssim");
 import {COLOR_TYPES_TO_CHANNEL_PER_PIXEL} from "@vivaxy/png/lib/helpers/color-types";
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
-async function ssim(first: string, second: string) {
+export async function ssim(first: string, second: string) {
   const IMAGE_1 = await fs.promises.readFile(first);
   const IMAGE_2 = await fs.promises.readFile(second);
   const IMAGE_1_META = png.decode(IMAGE_1);
@@ -24,5 +24,5 @@ async function ssim(first: string, second: string) {
   };
 
   const difference = ImageMSSSIM.compare(IIMAGE_1, IIMAGE_2);
-  return {first: first, second: second, result: difference.msssim as number};
+  return difference.msssim as number;
 }

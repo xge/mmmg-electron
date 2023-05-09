@@ -4,8 +4,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import * as png from "@vivaxy/png";
-import {parse, Result} from "./workers/logparser";
+import {parse} from "./workers/logparser";
+import {ssim} from "./workers/ssim";
+import type {GlobalResult, Result, ModuleGraph} from "~shared/types";
 
+const image_cache = new Map<number, {path: string; b64: string}>();
 let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
 function createWindow(): void {
@@ -33,9 +36,9 @@ app.whenReady().then(() => {
   ipcMain.handle("dialog:saveFile", handleSaveFile);
   ipcMain.handle("checkDataDir", checkDataDir);
   ipcMain.handle("loadData", loadData);
-
-  ipcMain.handle("openGraph", openGraph);
-  ipcMain.handle("openImage", openImage);
+  ipcMain.handle("getGlobalData", getGlobalData);
+  ipcMain.handle("getSsim", getSsim);
+  ipcMain.handle("loadFrame", loadFrame);
   createWindow();
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -107,7 +110,6 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   let perf_log_headers = false;
   if (perf_log_st_check) {
     const headers = await getFirstLine(path.join(directory, perf_log_st[0]));
-    console.log(headers);
     const expect =
       "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time'";
     perf_log_headers = headers === expect;
@@ -125,40 +127,44 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   };
 }
 
-async function loadData(event: IpcMainInvokeEvent, directory: string): Promise<any> {
+async function loadData(event: IpcMainInvokeEvent, directory: string) {
   const directory_content = await fs.promises.readdir(directory);
   const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
-  return parse(path.join(directory, csv_file)).then(lines => {
+  await parse(path.join(directory, csv_file)).then(lines => {
     parseResult = lines;
-    console.log(`Supplied performance log contains ${parseResult.events.length} events.`);
+    console.debug(`Supplied performance log contains ${parseResult.events.length} events.`);
   });
+  const images = directory_content
+    .filter(file => file.endsWith(".png"))
+    .map(image_name => {
+      const full_path = path.join(directory, image_name);
+      return fs.promises.readFile(full_path).then(buffer => {
+        const key = parseInt(path.parse(image_name).name);
+        const val = {
+          path: full_path,
+          b64: buffer.toString("base64")
+        };
+        image_cache.set(key, val);
+      });
+    });
+  await Promise.all(images);
 }
 
-async function openImage() {
-  const {canceled, filePaths} = await dialog.showOpenDialog({
-    filters: [{name: "png", extensions: ["png"]}],
-    properties: ["openFile"]
-  });
-  if (!canceled) {
-    const p = filePaths[0];
-    const buffer = await fs.promises.readFile(p);
-    const b64 = buffer.toString("base64");
-    return {path: p, b64: b64};
-  }
+function getGlobalData(): GlobalResult {
+  return parseResult.global_log;
 }
 
-async function openGraph(event: IpcMainInvokeEvent, image: string) {
-  const f = await fs.promises.readFile(image);
+async function getSsim(event: IpcMainInvokeEvent, firstFrame: number, secondFrame: number): Promise<number> {
+  return ssim(image_cache.get(firstFrame)!.path, image_cache.get(secondFrame)!.path);
+}
+
+async function loadFrame(event: IpcMainInvokeEvent, frame: number) {
+  const graph_definition = await openGraph(frame);
+}
+
+async function openGraph(frame: number) {
+  const image = image_cache.get(frame);
+  const f = await fs.promises.readFile(image!.path);
   const meta = png.decode(f);
   return meta.compressedText!["MegaMol project"];
 }
-
-ipcMain.on("image", (event, slot: "first" | "second") => {
-  dialog.showOpenDialog({filters: [{name: "png", extensions: ["png"]}], properties: ["openFile"]}).then(value => {
-    const p = value.filePaths[0];
-    fs.readFile(p, (err, buffer) => {
-      const b64 = buffer.toString("base64");
-      event.reply("image", slot, p, b64);
-    });
-  });
-});

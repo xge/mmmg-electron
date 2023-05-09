@@ -1,7 +1,8 @@
+import {createPinia} from "pinia";
 import {createApp} from "vue";
 import {createRouter, createWebHashHistory} from "vue-router";
-import "./style.scss";
 import App from "./App.vue";
+import "./style.scss";
 
 import Picker from "./components/dataset/PickerComponent.vue";
 import Visualization from "./components/vis/VisualizationComponent.vue";
@@ -18,4 +19,5 @@ const router = createRouter({
 
 const app = createApp(App);
 app.use(router);
+app.use(createPinia());
 app.mount("#app");

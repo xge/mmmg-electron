@@ -1,37 +1,6 @@
 import * as fs from "node:fs";
+import type {Row, GlobalRow, EventRow, Call, Result, GlobalResult, GlobalResultRow} from "~shared/types";
 const csv = require("csv-parser");
-
-type Row = {
-  frame: number;
-  type: string;
-  parent: string;
-  name: string;
-  comment: string;
-  global_index: number;
-  framge_index: number;
-  api: string;
-  start: number;
-  total_time: number;
-  self_time: number;
-};
-
-export type GlobalRow = {
-  frame: number;
-  parent: string;
-  name: string;
-  total_time: number;
-};
-
-export type EventRow = {
-  frame: number;
-  label: string;
-};
-
-export type Result = {
-  global_log: GlobalResult;
-  events: EventRow[];
-  perf_log: Call[];
-};
 
 /**
  * Remove unnecessary fields from the CSV line.
@@ -47,13 +16,6 @@ function handleGlobal(row: Row): GlobalRow {
   };
 }
 
-export type GlobalResultRow = {frame: number; total_time: number};
-export type GlobalResult = {
-  global: {frametime: GlobalResultRow[]; frametime_gl: GlobalResultRow[]};
-  events: EventRow[];
-  max_val: number;
-};
-
 /**
  * Split global performance log into CPU and GPU frametimes.
  * @param rows All global performance rows.
@@ -61,12 +23,15 @@ export type GlobalResult = {
  */
 function handleGlobals(rows: GlobalRow[], events: EventRow[]): GlobalResult {
   const frametime: GlobalResultRow[] = rows.filter(row => row.parent === "BuiltIn" && row.name === "FrameTime");
+  const ft_max = Math.max(...frametime.map(grr => grr.total_time));
+
   const frametime_gl: GlobalResultRow[] = rows.filter(row => row.parent === "BuiltIn" && row.name === "FrameTimeGL");
+  const ft_gl_max = Math.max(...frametime_gl.map(grr => grr.total_time));
 
   return {
     global: {frametime: frametime, frametime_gl: frametime_gl},
     events: events,
-    max_val: Math.max(...rows.map(row => row.total_time))
+    max_val: Math.max(...[ft_max, ft_gl_max])
   };
 }
 
@@ -100,24 +65,6 @@ function handleEvents(events: EventRow[]): EventRow[] {
   return result;
 }
 
-export type Call = {
-  frame: number;
-  type: string;
-  parent: string;
-  source_group: string;
-  source_module: string;
-  source_slot: string;
-  target_group: string;
-  target_module: string;
-  target_slot: string;
-  name: string;
-  comment: string;
-  frame_index: number;
-  api: string;
-  start: number;
-  total_time: number;
-  self_time: number;
-};
 function handleCall(row: Row): Call {
   const [source, target] = row.parent.split("->");
   /* eslint-disable @typescript-eslint/no-unused-vars */

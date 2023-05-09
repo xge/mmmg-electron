@@ -6,6 +6,7 @@
   "scripts": {
     "format": "prettier --config .prettierrc src/**/*.ts src/**/*.vue --write",
     "lint": "eslint src --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
+    "type-check": "vue-tsc --noEmit",
     "dev": "node scripts/dev-server.js",
     "build": "node scripts/build.js && electron-builder",
     "build:win": "node scripts/build.js && electron-builder --win",
@@ -17,8 +18,14 @@
     "name": "Hagen",
     "email": "gitlab@xgerdax.de"
   },
+  "debug": {
+    "env": {
+      "VITE_DEV_SERVER_URL": "http://127.0.0.1:9229/"
+    }
+  },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.2.0",
+    "@tsconfig/recommended": "^1.0.2",
     "@types/bootstrap": "^5.2.6",
     "@types/d3": "^7.4.0",
     "@types/drawflow": "^0.0.5",
@@ -26,6 +33,7 @@
     "@vitejs/plugin-vue": "^4.2.1",
     "@vue/eslint-config-prettier": "^7.1.0",
     "@vue/eslint-config-typescript": "^11.0.3",
+    "@vue/tsconfig": "^0.3.2",
     "chalk": "^4.1.2",
     "chokidar": "^3.5.3",
     "csv-parser": "^3.0.0",
@@ -50,7 +58,10 @@
     "echarts": "^5.4.2",
     "image-ms-ssim": "^0.2.0",
     "jspanel4": "^4.16.1",
+    "p-queue": "^7.3.4",
+    "pinia": "^2.0.36",
     "vue": "^3.2.47",
+    "vue-echarts": "^6.5.5",
     "vue-json-pretty": "^2.2.4",
     "vue-router": "^4.1.6"
   }
