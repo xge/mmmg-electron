@@ -1,4 +1,3 @@
-import * as workerpool from "workerpool";
 import * as fs from "node:fs";
 const csv = require("csv-parser");
 
@@ -180,7 +179,3 @@ async function parse(path: string) {
       .on("error", err => reject(err));
   });
 }
-
-workerpool.worker({
-  parse: parse
-});

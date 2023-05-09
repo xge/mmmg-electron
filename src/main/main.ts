@@ -3,10 +3,9 @@ import {join} from "path";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
-import * as workerpool from "workerpool";
 import * as png from "@vivaxy/png";
 
-function createWindow() {
+function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1920,
     height: 1080,
@@ -32,8 +31,6 @@ app.whenReady().then(() => {
 
   ipcMain.handle("openGraph", openGraph);
   ipcMain.handle("openImage", openImage);
-  ipcMain.handle("openLog", openLog);
-  ipcMain.handle("ssim", ssim);
   createWindow();
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -126,33 +123,10 @@ async function openImage() {
   }
 }
 
-async function openLog() {
-  const {canceled, filePaths} = await dialog.showOpenDialog({
-    filters: [{name: "csv", extensions: ["csv"]}],
-    properties: ["openFile"]
-  });
-  if (!canceled) {
-    const p = filePaths[0];
-    console.log(p);
-    const pool = workerpool.pool(__dirname + "/workers/logparser.js");
-    const worker = await pool.proxy();
-    const result = await worker.parse(p);
-    console.log(result);
-    return result;
-  }
-}
-
 async function openGraph(event: IpcMainInvokeEvent, image: string) {
   const f = await fs.promises.readFile(image);
   const meta = png.decode(f);
   return meta.compressedText!["MegaMol project"];
-}
-
-async function ssim(event: IpcMainInvokeEvent, first: string, second: string) {
-  const pool = workerpool.pool(__dirname + "/workers/ssim.js");
-  return pool.proxy().then(function (worker) {
-    return worker.ssim(first, second);
-  });
 }
 
 ipcMain.on("image", (event, slot: "first" | "second") => {

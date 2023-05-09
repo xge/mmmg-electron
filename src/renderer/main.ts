@@ -12,7 +12,7 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: import.meta.env.IS_ELECTRON ? createWebHashHistory() : createWebHistory(),
+  history: createWebHashHistory(),
   routes: routes
 });
 

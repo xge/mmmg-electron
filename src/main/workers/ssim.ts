@@ -1,4 +1,3 @@
-import * as workerpool from "workerpool";
 import * as fs from "node:fs";
 import * as png from "@vivaxy/png";
 const ImageMSSSIM = require("image-ms-ssim");
@@ -26,7 +25,3 @@ async function ssim(first: string, second: string) {
   const difference = ImageMSSSIM.compare(IIMAGE_1, IIMAGE_2);
   return {first: first, second: second, result: difference.msssim as number};
 }
-
-workerpool.worker({
-  ssim: ssim
-});
