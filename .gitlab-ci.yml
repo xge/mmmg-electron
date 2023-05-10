@@ -2,7 +2,7 @@ stages:
   - build
 
 build:
-  image: node:lts-slim
+  image: node:lts
   stage: build
   script:
     - npm ci
