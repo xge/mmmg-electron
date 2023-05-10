@@ -1,6 +1,13 @@
+import {parentPort} from "node:worker_threads";
+import * as Comlink from "comlink";
+import nodeEndpoint from "comlink/dist/umd/node-adapter";
 import * as fs from "node:fs";
 import type {Row, GlobalRow, EventRow, Call, Result, GlobalResult, GlobalResultRow} from "~shared/types";
 const csv = require("csv-parser");
+
+export interface LogParser {
+  parse: (path: string) => Promise<Result>;
+}
 
 /**
  * Remove unnecessary fields from the CSV line.
@@ -91,7 +98,8 @@ function handleCall(row: Row): Call {
   };
 }
 
-export function parse(path: string) {
+function parse(path: string) {
+  console.log("from worker");
   return new Promise<Result>((resolve, reject) => {
     console.time("parse-csv");
 
@@ -128,3 +136,9 @@ export function parse(path: string) {
       .on("error", err => reject(err));
   });
 }
+
+const api: LogParser = {
+  parse: parse
+};
+
+Comlink.expose(api, nodeEndpoint(parentPort!));

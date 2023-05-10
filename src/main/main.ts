@@ -4,11 +4,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import * as png from "@vivaxy/png";
-import {parse} from "./workers/logparser";
-import {ssim} from "./workers/ssim";
-import type {GlobalResult, Result, ModuleGraph} from "~shared/types";
+import type {LogParser} from "./workers/logparser";
+import type {GlobalResult, Result, ImageB64} from "~shared/types";
+import {Worker} from "node:worker_threads";
+import * as Comlink from "comlink";
+import NodeEndpoint from "comlink/dist/umd/node-adapter";
+import {ImageLoader} from "./workers/image";
 
-const image_cache = new Map<number, {path: string; b64: string}>();
+const image_cache = new Map<number, ImageB64>();
 let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
 function createWindow(): void {
@@ -130,24 +133,25 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
 async function loadData(event: IpcMainInvokeEvent, directory: string) {
   const directory_content = await fs.promises.readdir(directory);
   const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
-  await parse(path.join(directory, csv_file)).then(lines => {
+
+  const worker = new Worker(`${__dirname}/workers/logparser.js`);
+  const w = Comlink.wrap<LogParser>(NodeEndpoint(worker));
+  await w.parse(path.join(directory, csv_file)).then(lines => {
     parseResult = lines;
     console.debug(`Supplied performance log contains ${parseResult.events.length} events.`);
   });
-  const images = directory_content
+
+  directory_content
     .filter(file => file.endsWith(".png"))
     .map(image_name => {
+      const imagew = new Worker(`${__dirname}/workers/image.js`);
+      const loader = Comlink.wrap<ImageLoader>(NodeEndpoint(imagew));
       const full_path = path.join(directory, image_name);
-      return fs.promises.readFile(full_path).then(buffer => {
-        const key = parseInt(path.parse(image_name).name);
-        const val = {
-          path: full_path,
-          b64: buffer.toString("base64")
-        };
+      const key = parseInt(path.parse(image_name).name);
+      loader.load(full_path).then(val => {
         image_cache.set(key, val);
       });
     });
-  await Promise.all(images);
 }
 
 function getGlobalData(): GlobalResult {
@@ -155,14 +159,16 @@ function getGlobalData(): GlobalResult {
 }
 
 async function getSsim(event: IpcMainInvokeEvent, firstFrame: number, secondFrame: number): Promise<number> {
-  return ssim(image_cache.get(firstFrame)!.path, image_cache.get(secondFrame)!.path);
+  const imagew = new Worker(`${__dirname}/workers/image.js`);
+  const loader = Comlink.wrap<ImageLoader>(NodeEndpoint(imagew));
+  return loader.ssim(image_cache.get(firstFrame)!.path, image_cache.get(secondFrame)!.path);
 }
 
 async function loadFrame(event: IpcMainInvokeEvent, frame: number) {
   const graph_definition = await openGraph(frame);
 }
 
-async function openGraph(frame: number) {
+async function openGraph(frame: number): Promise<string> {
   const image = image_cache.get(frame);
   const f = await fs.promises.readFile(image!.path);
   const meta = png.decode(f);

@@ -2,7 +2,6 @@ const Path = require("path");
 const vuePlugin = require("@vitejs/plugin-vue");
 const {fileURLToPath, URL} = require("node:url");
 const {defineConfig} = require("vite");
-import pkg from "./package.json";
 
 /**
  * https://vitejs.dev/config

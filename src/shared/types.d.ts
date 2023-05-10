@@ -1,3 +1,8 @@
+export type ImageB64 = {
+  path: string;
+  b64: string;
+};
+
 type Row = {
   frame: number;
   type: string;
