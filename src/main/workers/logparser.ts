@@ -3,9 +3,9 @@ import * as fs from "node:fs";
 import type {Row, GlobalRow, EventRow, Call, Result, GlobalResult, GlobalResultRow} from "~shared/types";
 const csv = require("csv-parser");
 
-export interface LogParser {
+export type LogParser = {
   parse: (path: string) => Promise<Result>;
-}
+};
 
 /**
  * Remove unnecessary fields from the CSV line.
@@ -59,15 +59,15 @@ function handleEvent(row: Row): EventRow {
  * @returns One line per frame.
  */
 function handleEvents(events: EventRow[]): EventRow[] {
-  const result: EventRow[] = [];
+  const result: Map<number, string> = new Map();
   events.forEach(event => {
-    if (result[event.frame] === undefined) {
-      result[event.frame] = event;
+    if (!result.has(event.frame)) {
+      result.set(event.frame, event.label);
     } else {
-      result[event.frame].label += `| ${event.label}`;
+      result.set(event.frame, `${result.get(event.frame)}|${event.label}`);
     }
   });
-  return result;
+  return Array.from(result, ([frame, label]) => ({frame: frame, label: label} as EventRow));
 }
 
 function handleCall(row: Row): Call {
@@ -88,12 +88,28 @@ function handleCall(row: Row): Call {
     target_slot: target_slot,
     name: row.name,
     comment: row.comment,
-    frame_index: row.framge_index,
+    frame_index: row.frame_index,
     api: row.api,
     start: row.start,
     total_time: row.total_time,
     self_time: row.self_time
   };
+}
+
+function mapValues(data: {header: string; index: number; value: string}) {
+  const {header, index, value} = data;
+  switch (header) {
+    case "frame":
+    case "global_index":
+    case "frame_index":
+      return parseInt(value);
+    case "start":
+    case "total_time":
+    case "self_time":
+      return parseFloat(value);
+    default:
+      return value;
+  }
 }
 
 function parse(path: string) {
@@ -104,7 +120,7 @@ function parse(path: string) {
     const perf: Call[] = [];
 
     fs.createReadStream(path)
-      .pipe(csv({quote: "'", separator: ";"}))
+      .pipe(csv({quote: "'", separator: ";", mapValues: mapValues, strict: true}))
       .on("data", (data: Row) => {
         // Convert measurements to ms.
         data.total_time /= 1000000;
@@ -126,7 +142,7 @@ function parse(path: string) {
       .on("end", () => {
         console.timeEnd("parse-csv");
         const eventsResult = handleEvents(events);
-        const globalResult = handleGlobals(global, events);
+        const globalResult = handleGlobals(global, eventsResult);
         resolve({global_log: globalResult, events: eventsResult, perf_log: perf});
       })
       .on("error", err => reject(err));

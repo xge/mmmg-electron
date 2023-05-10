@@ -1,6 +1,6 @@
 <script lang="ts">
-import MEGAMOL_THEME from "@/megamol.echarts.json";
-import {useModuleGraphStore} from "@/stores/modulegraph";
+import MEGAMOL_THEME from "../../megamol.echarts.json";
+import {useModuleGraphStore} from "../../stores/modulegraph";
 import EventLog from "./EventLog.vue";
 import {LineChart} from "echarts/charts";
 import {
@@ -38,8 +38,6 @@ export default defineComponent({
   }),
   setup() {
     const moduleGraphStore = useModuleGraphStore();
-    moduleGraphStore.getGlobalData();
-
     return {moduleGraphStore};
   },
   components: {

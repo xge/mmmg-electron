@@ -2,7 +2,7 @@ import {defineStore} from "pinia";
 import type {EventRow, GlobalData, ModuleGraph} from "~shared/types";
 import PQueue from "p-queue";
 
-const q = new PQueue({concurrency: 4});
+const q = new PQueue({concurrency: 8});
 
 export const useModuleGraphStore = defineStore("modulegraph", {
   state: () => {
@@ -36,13 +36,15 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         this.globalMaxVal = data.max_val;
       });
     },
-    async loadDiff() {},
+    async loadDiff(first: number, second: number) {
+      console.log(first, second);
+    },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
       window.electron.loadFrame(frame).then(mg => {
         if (slot === "FIRST") {
           this.currentFrame = frame;
 
-          const newEvent = mg.event[0];
+          const newEvent = mg.event;
           if (this.currentEvent.frame !== newEvent.frame) {
             this.currentEvent = newEvent;
           }
@@ -50,7 +52,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
           this.moduleGraph = mg;
         } else if (slot === "SECOND") {
           this.secondFrame = frame;
-          this.secondEvent = mg.event[0];
+          this.secondEvent = mg.event;
         }
       });
     },

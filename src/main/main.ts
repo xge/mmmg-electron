@@ -1,18 +1,26 @@
-import * as png from "@vivaxy/png";
 import {BrowserWindow, IpcMainInvokeEvent, app, dialog, ipcMain, session} from "electron";
+import * as os from "node:os";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import {join} from "path";
 import workerpool from "workerpool";
-import type {GlobalResult, ImageB64, Result} from "~shared/types";
+import type {GlobalResult, Image, ModuleGraph, Result} from "~shared/types";
 
-const image_cache = new Map<number, ImageB64>();
+const image_cache = new Map<number, Image>();
+const ssim_cache = new Map<string, number>();
 let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
 
-const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`);
-const pool_i = workerpool.pool(`${__dirname}/workers/image.js`);
+const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`, {
+  maxWorkers: os.availableParallelism(),
+  workerType: "process"
+});
+const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
+  minWorkers: 4,
+  maxWorkers: os.availableParallelism(),
+  workerType: "process"
+});
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -42,16 +50,19 @@ app.whenReady().then(() => {
   ipcMain.handle("getGlobalData", getGlobalData);
   ipcMain.handle("getSsim", getSsim);
   ipcMain.handle("loadFrame", loadFrame);
+  console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
   createWindow();
 
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-    callback({
-      responseHeaders: {
-        ...details.responseHeaders,
-        "Content-Security-Policy": ["script-src 'self'"]
-      }
+  if (process.env.NODE_ENV === "production") {
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          "Content-Security-Policy": ["script-src 'self'"]
+        }
+      });
     });
-  });
+  }
 
   app.on("activate", function () {
     // On macOS it's common to re-create a window in the app when the
@@ -135,9 +146,9 @@ async function loadData(event: IpcMainInvokeEvent, directory: string) {
   const directory_content = await fs.promises.readdir(directory);
   const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
 
-  const promises: Promise<any>[] = [];
+  const promises: workerpool.Promise<void, any>[] = [];
 
-  const pool_lp_parse = pool_lp.exec("parse", [path.join(directory, csv_file)]).then(lines => {
+  const pool_lp_parse = pool_lp.exec("parse", [path.join(directory, csv_file)]).then((lines: Result) => {
     parseResult = lines;
   });
   promises.push(pool_lp_parse);
@@ -147,7 +158,7 @@ async function loadData(event: IpcMainInvokeEvent, directory: string) {
     .map(image_name => {
       const full_path = path.join(directory, image_name);
       const key = parseInt(path.parse(image_name).name);
-      const pool_i_load = pool_i.exec("load", [full_path]).then(val => {
+      const pool_i_load = pool_i.exec("load", [full_path]).then((val: Image) => {
         image_cache.set(key, val);
       });
       promises.push(pool_i_load);
@@ -160,17 +171,70 @@ function getGlobalData(): GlobalResult {
   return parseResult.global_log;
 }
 
-async function getSsim(event: IpcMainInvokeEvent, firstFrame: number, secondFrame: number): Promise<number> {
-  return pool_i.exec("ssim", [image_cache.get(firstFrame)!.path, image_cache.get(secondFrame)!.path]);
+async function getSsim(event: IpcMainInvokeEvent, first: number, second: number): Promise<number> {
+  // We hit the diagonal
+  if (first === second) {
+    return 1.0;
+  }
+
+  // We hit below the diagonal: swap params
+  if (first > second) {
+    return getSsim(event, second, first);
+  }
+
+  // Check for cache hit
+  const cache_key = `${first}x${second}`;
+  if (ssim_cache.has(cache_key)) {
+    return ssim_cache.get(cache_key)!;
+  }
+
+  // If we reach this point, we actually have to calculate the ssim
+  const first_image = image_cache.get(getEventForFrame(first));
+  const second_image = image_cache.get(getEventForFrame(second));
+  return pool_i.exec("ssim", [first_image, second_image]).then(result => {
+    ssim_cache.set(cache_key, result);
+    return result;
+  });
 }
 
-async function loadFrame(event: IpcMainInvokeEvent, frame: number) {
-  const graph_definition = await openGraph(frame);
+async function loadFrame(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
+  const graph_definition = await openGraph(122);
+  const ev = getEventForFrame(frame);
+  return {
+    event: parseResult.events.find(e => e.frame === ev)!,
+    calls: [],
+    modules: [],
+    self_time_max: 100.0,
+    self_time_min: 1.0,
+    screenshot: ev
+  };
 }
 
 async function openGraph(frame: number): Promise<string> {
-  const image = image_cache.get(frame);
-  const f = await fs.promises.readFile(image!.path);
-  const meta = png.decode(f);
-  return meta.compressedText!["MegaMol project"];
+  const image = image_cache.get(frame)!;
+  return image.data.compressedText!["MegaMol project"];
+}
+
+function getEventForFrame(frame: number): number {
+  const available_events = Array.from(image_cache.keys()).sort((a, b) => a - b);
+  let f = available_events[0];
+  let last = f;
+
+  for (const e of available_events) {
+    if (e === frame) {
+      f = e;
+      break;
+    }
+
+    if (e > frame) {
+      f = last;
+      break;
+    }
+
+    if (e < frame) {
+      last = e;
+    }
+  }
+
+  return f;
 }

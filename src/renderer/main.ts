@@ -1,3 +1,8 @@
+import devtools from "@vue/devtools";
+if (process.env.NODE_ENV === "development") {
+  devtools.connect(/* host, port */);
+}
+
 import {createPinia} from "pinia";
 import {createApp} from "vue";
 import {createRouter, createWebHashHistory} from "vue-router";
@@ -18,6 +23,7 @@ const router = createRouter({
 });
 
 const app = createApp(App);
+app.config.performance = process.env.NODE_ENV === "development";
 app.use(router);
 app.use(createPinia());
 app.mount("#app");

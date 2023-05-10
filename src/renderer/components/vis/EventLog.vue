@@ -1,6 +1,6 @@
 <script lang="ts">
 import {defineComponent} from "vue";
-import {useModuleGraphStore} from "@/stores/modulegraph";
+import {useModuleGraphStore} from "../../stores/modulegraph";
 import {interpolateRdBu, scaleSequential} from "d3";
 import {Tooltip} from "bootstrap";
 import DivergentBar from "./DivergentBar.vue";
@@ -16,9 +16,6 @@ export default defineComponent({
     return {moduleGraphStore};
   },
   data: () => ({
-    filteredRows: [] as EventLogRow[],
-    filterByLabel: "",
-    filterByFrame: "",
     ssimCache: {} as {
       [key: string]: number;
     },
@@ -45,12 +42,7 @@ export default defineComponent({
       return result;
     },
     rows() {
-      const events = [];
-      for (const key in this.moduleGraphStore.events) {
-        const event: EventRow = this.moduleGraphStore.events[key];
-        events.push(event);
-      }
-      return events;
+      return this.moduleGraphStore.events as EventLogRow[];
     },
     ssim() {
       return this.moduleGraphStore.ssim;
@@ -62,12 +54,6 @@ export default defineComponent({
   watch: {
     currentEvent() {
       this.moduleGraphStore.loadSsim();
-    },
-    filterByLabel() {
-      this.filteredRows = this.rows.filter(e => e.label.includes(this.filterByLabel));
-    },
-    rows() {
-      this.filteredRows = this.rows;
     }
   },
   methods: {
@@ -93,18 +79,7 @@ export default defineComponent({
       <thead class="table-dark">
         <tr>
           <th>Frame</th>
-          <th>
-            Label
-            <br />
-            <input
-              type="text"
-              name="filterByLabel"
-              id="filterByLabel"
-              placeholder="Filter by Label"
-              v-model="filterByLabel"
-              class="form-control form-control-sm"
-            />
-          </th>
+          <th>Label</th>
           <th scope="col" class="w-150">
             SSIM
             <i
@@ -155,7 +130,7 @@ export default defineComponent({
       </thead>
       <tbody class="table-group-divider">
         <tr
-          v-for="event in filteredRows"
+          v-for="event in rows"
           :key="event.frame"
           :class="{
             'table-primary': moduleGraphStore.currentEvent.frame === event.frame,

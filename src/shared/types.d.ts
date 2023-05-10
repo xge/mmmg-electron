@@ -1,6 +1,8 @@
-export type ImageB64 = {
+import Metadata from "@vivaxy/png/lib/helpers/metadata";
+
+export type Image = {
   path: string;
-  b64: string;
+  data: Metadata;
 };
 
 type Row = {
@@ -10,7 +12,7 @@ type Row = {
   name: string;
   comment: string;
   global_index: number;
-  framge_index: number;
+  frame_index: number;
   api: string;
   start: number;
   total_time: number;
@@ -63,7 +65,7 @@ export type Result = {
 };
 
 export type ModuleGraph = {
-  event: EventRow[];
+  event: EventRow;
   calls: Call[];
   modules: Module[];
   self_time_min: number;

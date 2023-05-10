@@ -8,7 +8,7 @@ export default interface ElectronApi {
   checkDir: (path: string) => Promise<any>;
   loadData: (directory: string) => Promise<any>;
   getGlobalData: () => Promise<GlobalResult>;
-  getSsim: (firstFrame: number, secondFrame: number) => Promise<number>;
+  getSsim: (first: number, second: number) => Promise<number>;
   loadFrame: (frame: number) => Promise<ModuleGraph>;
 }
 
