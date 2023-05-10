@@ -2,7 +2,7 @@ stages:
   - build
 
 build:
-  image: node:lts
+  image: electronuserland/builder:wine
   stage: build
   script:
     - npm ci
