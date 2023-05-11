@@ -2,6 +2,7 @@ import Metadata from "@vivaxy/png/lib/helpers/metadata";
 
 export type Image = {
   path: string;
+  graph: ModuleGraph;
   data: Metadata;
 };
 
@@ -64,13 +65,23 @@ export type Result = {
   perf_log: Call[];
 };
 
+export type ModuleGraphCall = {
+  parent: string;
+  sourceModule: string;
+  sourceSlot: string;
+  targetModule: string;
+  targetSlot: string;
+  time: {[key: number]: Time};
+  temp: number;
+  type: string;
+};
+
 export type ModuleGraph = {
-  event: EventRow;
-  calls: Call[];
+  event?: EventRow;
+  calls: ModuleGraphCall[];
   modules: Module[];
   self_time_min: number;
   self_time_max: number;
-  screenshot: number;
 };
 
 export type Module = {

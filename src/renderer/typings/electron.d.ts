@@ -9,7 +9,7 @@ export default interface ElectronApi {
   loadData: (directory: string) => Promise<any>;
   getGlobalData: () => Promise<GlobalResult>;
   getSsim: (first: number, second: number) => Promise<number>;
-  loadFrame: (frame: number) => Promise<ModuleGraph>;
+  getFrameData: (frame: number) => Promise<ModuleGraph>;
 }
 
 declare global {

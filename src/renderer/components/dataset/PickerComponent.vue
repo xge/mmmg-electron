@@ -1,6 +1,7 @@
 <script lang="ts">
+import {Collapse, Modal, Tooltip} from "bootstrap";
 import {defineComponent} from "vue";
-import {Collapse, Tooltip, Modal} from "bootstrap";
+import {useModuleGraphStore} from "../../stores/modulegraph";
 import FullscreenSpinner from "../FullscreenSpinner.vue";
 
 export default defineComponent({
@@ -9,13 +10,27 @@ export default defineComponent({
   data: () => ({
     dataLoaded: false,
     error: "",
-    loading: false,
     path: "",
     perf_log_headers: false,
     perf_log_st_check: false,
     sane: false,
     screenshots_check: false
   }),
+  setup() {
+    const moduleGraphStore = useModuleGraphStore();
+    return {moduleGraphStore};
+  },
+  computed: {
+    loading: {
+      get() {
+        return this.moduleGraphStore.loading;
+      },
+      set(value: boolean) {
+        this.moduleGraphStore.loading = value;
+      }
+    }
+  },
+
   methods: {
     chooseDataDir(event: Event) {
       event.preventDefault();
@@ -37,6 +52,7 @@ export default defineComponent({
       window.electron
         .loadData(this.path)
         .then(() => {
+          this.loading = false;
           this.$router.push("/vis");
         })
         .catch(reason => {

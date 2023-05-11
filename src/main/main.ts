@@ -5,7 +5,7 @@ import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import {join} from "path";
 import workerpool from "workerpool";
-import type {GlobalResult, Image, ModuleGraph, Result} from "~shared/types";
+import type {GlobalResult, Image, Result, ModuleGraph} from "~shared/types";
 
 const image_cache = new Map<number, Image>();
 const ssim_cache = new Map<string, number>();
@@ -18,7 +18,6 @@ const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`, {
 });
 const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
   minWorkers: 4,
-  maxWorkers: os.availableParallelism(),
   workerType: "process"
 });
 
@@ -49,7 +48,7 @@ app.whenReady().then(() => {
   ipcMain.handle("loadData", loadData);
   ipcMain.handle("getGlobalData", getGlobalData);
   ipcMain.handle("getSsim", getSsim);
-  ipcMain.handle("loadFrame", loadFrame);
+  ipcMain.handle("getFrameData", getFrameData);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
   createWindow();
 
@@ -197,22 +196,13 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
   });
 }
 
-async function loadFrame(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
-  const graph_definition = await openGraph(122);
+async function getFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
   const ev = getEventForFrame(frame);
-  return {
-    event: parseResult.events.find(e => e.frame === ev)!,
-    calls: [],
-    modules: [],
-    self_time_max: 100.0,
-    self_time_min: 1.0,
-    screenshot: ev
-  };
-}
-
-async function openGraph(frame: number): Promise<string> {
-  const image = image_cache.get(frame)!;
-  return image.data.compressedText!["MegaMol project"];
+  const img = image_cache.get(ev)!;
+  const g = img.graph;
+  const e = parseResult.events.find(event => event.frame === ev);
+  g["event"] = e;
+  return g;
 }
 
 function getEventForFrame(frame: number): number {

@@ -2,7 +2,7 @@ import {defineStore} from "pinia";
 import type {EventRow, GlobalData, ModuleGraph} from "~shared/types";
 import PQueue from "p-queue";
 
-const q = new PQueue({concurrency: 8});
+const q = new PQueue({concurrency: 4});
 
 export const useModuleGraphStore = defineStore("modulegraph", {
   state: () => {
@@ -13,6 +13,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       events: {} as EventRow[],
       globalData: {} as GlobalData,
       globalMaxVal: 1.0,
+      loading: false,
       moduleGraph: {} as ModuleGraph,
       secondFrame: -1,
       secondEvent: {} as EventRow,
@@ -30,17 +31,20 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       this.diff = {};
     },
     async getGlobalData() {
+      this.loading = true;
       window.electron.getGlobalData().then(data => {
         this.globalData = data.global;
         this.events = data.events;
         this.globalMaxVal = data.max_val;
+        this.loading = false;
       });
     },
     async loadDiff(first: number, second: number) {
       console.log(first, second);
     },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
-      window.electron.loadFrame(frame).then(mg => {
+      this.loading = true;
+      window.electron.getFrameData(frame).then(mg => {
         if (slot === "FIRST") {
           this.currentFrame = frame;
 
@@ -54,9 +58,11 @@ export const useModuleGraphStore = defineStore("modulegraph", {
           this.secondFrame = frame;
           this.secondEvent = mg.event;
         }
+        this.loading = false;
       });
     },
     async loadSsim() {
+      this.loading = true;
       this.ssim = [];
       const allEvents: number[] = this.events.map(event => event.frame);
 
@@ -75,11 +81,14 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         }
         i++;
       }
+
+      const ssim_promises = [] as any[];
       list.forEach(s =>
-        q.add(() => window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)), {
-          priority: 0
-        })
+        ssim_promises.push(() =>
+          window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value))
+        )
       );
+      q.addAll<number>(ssim_promises).then(() => (this.loading = false));
     }
   }
 });

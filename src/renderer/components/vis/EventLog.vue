@@ -30,6 +30,14 @@ export default defineComponent({
     globalData(): GlobalData {
       return this.moduleGraphStore.globalData;
     },
+    loading: {
+      get() {
+        return this.moduleGraphStore.loading;
+      },
+      set(value: boolean) {
+        this.moduleGraphStore.loading = value;
+      }
+    },
     perfData() {
       const result: {
         [key: number]: number;

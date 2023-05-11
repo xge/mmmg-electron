@@ -2,6 +2,7 @@ import * as png from "@vivaxy/png";
 import {COLOR_TYPES_TO_CHANNEL_PER_PIXEL} from "@vivaxy/png/lib/helpers/color-types";
 import * as fs from "node:fs";
 import workerpool from "workerpool";
+import Graph from "../graph";
 const ImageMSSSIM = require("image-ms-ssim");
 
 import type {Image} from "~shared/types";
@@ -15,10 +16,13 @@ async function load(fullPath: string): Promise<Image> {
   console.time(fullPath);
   const buffer = await fs.promises.readFile(fullPath);
   const data = png.decode(buffer);
+  const graph_definition = data.compressedText!["MegaMol project"];
+  const g = new Graph(graph_definition);
   console.timeEnd(fullPath);
   return {
-    path: fullPath,
-    data: data
+    data: data,
+    graph: g.serialize(),
+    path: fullPath
   };
 }
 

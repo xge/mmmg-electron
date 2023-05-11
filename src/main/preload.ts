@@ -8,5 +8,5 @@ contextBridge.exposeInMainWorld("electron", {
   loadData: (directory: string) => ipcRenderer.invoke("loadData", directory),
   getGlobalData: () => ipcRenderer.invoke("getGlobalData") as Promise<GlobalResult>,
   getSsim: (first: number, second: number) => ipcRenderer.invoke("getSsim", first, second) as Promise<number>,
-  loadFrame: (frame: number) => ipcRenderer.invoke("loadFrame", frame) as Promise<ModuleGraph>
+  getFrameData: (frame: number) => ipcRenderer.invoke("getFrameData", frame) as Promise<ModuleGraph>
 });
