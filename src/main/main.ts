@@ -6,6 +6,7 @@ import * as readline from "node:readline/promises";
 import {join} from "path";
 import workerpool from "workerpool";
 import type {GlobalResult, Image, Result, ModuleGraph} from "~shared/types";
+import Graph from "./graph";
 
 const image_cache = new Map<number, Image>();
 const ssim_cache = new Map<string, number>();
@@ -13,11 +14,10 @@ let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
 
 const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`, {
-  maxWorkers: os.availableParallelism(),
+  maxWorkers: 1,
   workerType: "process"
 });
 const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
-  minWorkers: 4,
   workerType: "process"
 });
 
@@ -197,12 +197,15 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
 }
 
 async function getFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
+  console.time(`Get frame data for f${frame}`);
   const ev = getEventForFrame(frame);
   const img = image_cache.get(ev)!;
-  const g = img.graph;
+  const g = new Graph(img.graph_definition);
+  const mg = g.asModuleGraph(true, {frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
   const e = parseResult.events.find(event => event.frame === ev);
-  g["event"] = e;
-  return g;
+  mg.event = e;
+  console.timeEnd(`Get frame data for f${frame}`);
+  return mg;
 }
 
 function getEventForFrame(frame: number): number {

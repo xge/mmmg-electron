@@ -1,53 +1,15 @@
-import type {ModuleGraph} from "~shared/types";
+import {ModuleGraph, Module, ModuleGraphCall, PerfLogRow, Slot} from "~shared/types";
 
-type Slot = {
-  name: string;
-  type: "IN" | "OUT";
-};
-
-type Module = {
-  name: string;
-  type: string;
-  x: number;
-  y: number;
-  slots: Slot[];
-  parameters: {[key: string]: {}};
-  temp: number;
-};
-
-type History = {
+type AnnotateOpts = {
+  perf_log: PerfLogRow[];
   frame: number;
-  time: number;
-};
-
-type TimeEntry = {
-  api: string;
-  name: string;
-  time: number;
-  history: History[];
-};
-
-type Call = {
-  type: string;
-  sourceModule: string;
-  sourceSlot: string;
-  targetModule: string;
-  targetSlot: string;
-  parent: string;
-  time: TimeEntry;
-  temp: number;
+  history_size: number;
+  threshold: number;
 };
 
 type View = {
   name: string;
   moduleName: string;
-};
-
-type ParseResult = {
-  modules: Module[];
-  calls: Call[];
-  version: string;
-  view: View;
 };
 
 /**
@@ -62,22 +24,21 @@ function unpad(input: string, n: number = 1): string {
 }
 
 export default class Graph {
-  private version: string;
-  private view: View;
   private modules: Module[];
-  private calls: Call[];
+  private calls: ModuleGraphCall[];
   private min_val: number = 0.0;
   private max_val: number = 0.0;
 
   constructor(definition: string) {
     const result = this.parse(definition);
-    this.version = result.version;
-    this.view = result.view;
     this.modules = result.modules;
     this.calls = result.calls;
   }
 
-  public serialize(): ModuleGraph {
+  public asModuleGraph(annotate: boolean = false, annotateOpts?: AnnotateOpts): ModuleGraph {
+    if (annotate) {
+      this.annotate(annotateOpts);
+    }
     return {
       calls: this.calls,
       modules: this.modules,
@@ -86,13 +47,65 @@ export default class Graph {
     } as ModuleGraph;
   }
 
-  public annotate() {}
+  /**
+   * Mutates the graph to include performance data for frame `frame` ± `history_size`.
+   * @param opts Config options.
+   */
+  private annotate(opts?: AnnotateOpts) {
+    if (!opts) {
+      return {} as ModuleGraph;
+    }
 
-  private parse(definition: string): ParseResult {
+    const perf_log = opts.perf_log;
+    const frame = opts.frame;
+    const history_size = opts.history_size;
+    const threshold = opts.threshold;
+
+    const start = Math.max(0, frame - history_size);
+    const end = frame; // TODO: Whyyy
+    const performance_data = perf_log.filter(
+      row => row.frame >= start && row.frame <= end && row.self_time > threshold
+    );
+
+    for (const module of this.modules) {
+      const module_data = performance_data.filter(
+        row => (row.target_module === module.name || row.source_module === module.name) && row.frame < frame
+      );
+
+      // temp stores how often a module was active in the given frame range.
+      // active == contains a call
+      const count = new Set(module_data.map(r => r.frame)).size;
+      module.temp = count;
+    }
+
+    // to prevent nans, coerce to 0.0 in case `performance_data` is empty
+    const frame_data = performance_data.filter(r => r.frame === frame).map(r => r.self_time);
+    this.min_val = Math.max(0.0, Math.min(...frame_data));
+    this.max_val = Math.max(0.0, Math.max(...frame_data));
+
+    for (const call of this.calls) {
+      const perf_current = performance_data.filter(row => row.frame === frame && row.parent === call.parent);
+
+      if (perf_current.length > 0) {
+        perf_current.sort((a, b) => a.self_time - b.self_time);
+        const time_entry = perf_current[0];
+        call.time[frame] = {
+          api: time_entry.api,
+          name: time_entry.name,
+          total_time: time_entry.total_time,
+          self_time: time_entry.self_time
+        };
+      }
+    }
+  }
+
+  private parse(definition: string): ModuleGraph {
     const modules = [] as Module[];
-    const calls = [] as Call[];
-    let version = "HEAD";
+    const calls = [] as ModuleGraphCall[];
     const view = {name: "initial", moduleName: "initial"} as View;
+
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    let version = "HEAD";
 
     for (const line of definition.split("\n")) {
       if (line === "") {
@@ -123,7 +136,8 @@ export default class Graph {
             x: 0,
             y: 0,
             slots: [] as Slot[],
-            parameters: {}
+            parameters: {},
+            temp: 0.0
           } as Module;
           modules.push(module);
           break;
@@ -138,7 +152,8 @@ export default class Graph {
             x: 0,
             y: 0,
             slots: [] as Slot[],
-            parameters: {}
+            parameters: {},
+            temp: 0.0
           } as Module;
           modules.push(module);
           break;
@@ -161,16 +176,18 @@ export default class Graph {
             sourceSlot: source_slot,
             targetModule: target_module.name,
             targetSlot: target_slot,
-            parent: `::::${source_module.name}::${source_slot}->::::${source_module.name}::${target_slot}`
-          } as Call;
+            parent: `::::${source_module.name}::${source_slot}->::::${target_module.name}::${target_slot}`,
+            time: {},
+            temp: 0.0
+          } as ModuleGraphCall;
           calls.push(call);
 
-          const source_slots = source_module.slots.map(slot => slot.name);
+          const source_slots = source_module.slots.map((slot: Slot) => slot.name);
           if (!source_slots.includes(source_slot)) {
             source_module.slots.push({name: source_slot, type: "OUT"});
           }
 
-          const target_slots = target_module.slots.map(slot => slot.name);
+          const target_slots = target_module.slots.map((slot: Slot) => slot.name);
           if (!target_slots.includes(target_slot)) {
             target_module.slots.push({name: target_slot, type: "IN"});
           }
@@ -210,7 +227,7 @@ export default class Graph {
             if (!Object.keys(module.parameters).includes(group_name)) {
               module.parameters[group_name] = {};
             }
-            const group: {[key: string]: any} = module.parameters[group_name];
+            const group = module.parameters[group_name] as {[key: string]: any};
             group[parameter_name] = value;
           }
           break;
@@ -234,8 +251,8 @@ export default class Graph {
     return {
       calls: calls,
       modules: modules,
-      version: version,
-      view: view
+      self_time_min: 0.0,
+      self_time_max: 1.0
     };
   }
 }

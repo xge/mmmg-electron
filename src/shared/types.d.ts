@@ -1,10 +1,13 @@
 import Metadata from "@vivaxy/png/lib/helpers/metadata";
+import Graph from "../main/graph";
 
 export type Image = {
   path: string;
-  graph: ModuleGraph;
+  graph_definition: string;
   data: Metadata;
 };
+
+type CallApiType = "CPU" | "OpenGL";
 
 type Row = {
   frame: number;
@@ -20,7 +23,10 @@ type Row = {
   self_time: number;
 };
 
-export type GlobalData = {frametime: GlobalResultRow[]; frametime_gl: GlobalResultRow[]};
+export type GlobalData = {
+  frametime: GlobalResultRow[];
+  frametime_gl: GlobalResultRow[];
+};
 
 export type GlobalRow = {
   frame: number;
@@ -40,7 +46,7 @@ export type EventRow = {
   label: string;
 };
 
-export type Call = {
+export type PerfLogRow = {
   frame: number;
   type: string;
   parent: string;
@@ -53,7 +59,7 @@ export type Call = {
   name: string;
   comment: string;
   frame_index: number;
-  api: string;
+  api: CallApiType;
   start: number;
   total_time: number;
   self_time: number;
@@ -62,7 +68,7 @@ export type Call = {
 export type Result = {
   global_log: GlobalResult;
   events: EventRow[];
-  perf_log: Call[];
+  perf_log: PerfLogRow[];
 };
 
 export type ModuleGraphCall = {
@@ -84,6 +90,11 @@ export type ModuleGraph = {
   self_time_max: number;
 };
 
+export type Slot = {
+  name: string;
+  type: "OUT" | "IN";
+};
+
 export type Module = {
   name: string;
   parameters: {[key: string]: Parameter | ParameterGroup};
@@ -97,4 +108,11 @@ export type Module = {
 type Parameter = string;
 type ParameterGroup = {
   [key: string]: string;
+};
+
+export type Time = {
+  api: CallApiType;
+  name: string;
+  total_time: number;
+  self_time: number;
 };

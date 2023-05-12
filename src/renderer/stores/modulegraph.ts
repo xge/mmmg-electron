@@ -2,7 +2,7 @@ import {defineStore} from "pinia";
 import type {EventRow, GlobalData, ModuleGraph} from "~shared/types";
 import PQueue from "p-queue";
 
-const q = new PQueue({concurrency: 4});
+const q = new PQueue();
 
 export const useModuleGraphStore = defineStore("modulegraph", {
   state: () => {
@@ -48,7 +48,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         if (slot === "FIRST") {
           this.currentFrame = frame;
 
-          const newEvent = mg.event;
+          const newEvent = mg.event!;
           if (this.currentEvent.frame !== newEvent.frame) {
             this.currentEvent = newEvent;
           }
@@ -56,7 +56,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
           this.moduleGraph = mg;
         } else if (slot === "SECOND") {
           this.secondFrame = frame;
-          this.secondEvent = mg.event;
+          this.secondEvent = mg.event!;
         }
         this.loading = false;
       });

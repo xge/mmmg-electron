@@ -17,11 +17,10 @@ async function load(fullPath: string): Promise<Image> {
   const buffer = await fs.promises.readFile(fullPath);
   const data = png.decode(buffer);
   const graph_definition = data.compressedText!["MegaMol project"];
-  const g = new Graph(graph_definition);
   console.timeEnd(fullPath);
   return {
     data: data,
-    graph: g.serialize(),
+    graph_definition: graph_definition,
     path: fullPath
   };
 }

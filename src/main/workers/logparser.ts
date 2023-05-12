@@ -1,7 +1,7 @@
 import workerpool from "workerpool";
 import * as fs from "node:fs";
-import type {Row, GlobalRow, EventRow, Call, Result, GlobalResult, GlobalResultRow} from "~shared/types";
-const csv = require("csv-parser");
+import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "~shared/types";
+import csv from "csv-parser";
 
 export type LogParser = {
   parse: (path: string) => Promise<Result>;
@@ -70,7 +70,7 @@ function handleEvents(events: EventRow[]): EventRow[] {
   return Array.from(result, ([frame, label]) => ({frame: frame, label: label} as EventRow));
 }
 
-function handleCall(row: Row): Call {
+function handleCall(row: Row): PerfLogRow {
   const [source, target] = row.parent.split("->");
   /* eslint-disable @typescript-eslint/no-unused-vars */
   const [_s, source_group, source_module, source_slot] = source.split("::");
@@ -89,7 +89,7 @@ function handleCall(row: Row): Call {
     name: row.name,
     comment: row.comment,
     frame_index: row.frame_index,
-    api: row.api,
+    api: row.api === "CPU" ? "CPU" : "OpenGL",
     start: row.start,
     total_time: row.total_time,
     self_time: row.self_time
@@ -117,7 +117,7 @@ function parse(path: string) {
     console.time("parse-csv");
     const global: GlobalRow[] = [];
     const events: EventRow[] = [];
-    const perf: Call[] = [];
+    const perf: PerfLogRow[] = [];
 
     fs.createReadStream(path)
       .pipe(csv({quote: "'", separator: ";", mapValues: mapValues, strict: true}))
@@ -143,7 +143,11 @@ function parse(path: string) {
         console.timeEnd("parse-csv");
         const eventsResult = handleEvents(events);
         const globalResult = handleGlobals(global, eventsResult);
-        resolve({global_log: globalResult, events: eventsResult, perf_log: perf});
+        resolve({
+          global_log: globalResult,
+          events: eventsResult,
+          perf_log: perf
+        });
       })
       .on("error", err => reject(err));
   });
