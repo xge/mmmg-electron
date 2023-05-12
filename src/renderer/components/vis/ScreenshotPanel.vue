@@ -1,6 +1,6 @@
 <script lang="ts">
 import {defineComponent} from "vue";
-import {useModuleGraphStore} from "../../stores/modulegraph";
+import {useModuleGraphStore, q} from "../../stores/modulegraph";
 import {ImgComparisonSlider} from "@img-comparison-slider/vue";
 import JsPanel from "./JsPanel.vue";
 import {interpolateRdBu, scaleSequential} from "d3";
@@ -49,14 +49,10 @@ export default defineComponent({
   },
   watch: {
     currentFrame() {
-      ky.get(`${API_URL}/screenshot-number/${this.currentFrame}`)
-        .json<number>()
-        .then(result => (this.first = `${API_URL}/screenshot/${result}.png`));
+      q.add(() => window.electron.getImg(this.currentFrame)).then(result => (this.first = result!));
     },
     secondFrame() {
-      ky.get(`${API_URL}/screenshot-number/${this.secondFrame}`)
-        .json<number>()
-        .then(result => (this.second = `${API_URL}/screenshot/${result}.png`));
+      q.add(() => window.electron.getImg(this.secondFrame)).then(result => (this.second = result!));
     }
   }
 });

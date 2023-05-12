@@ -1,7 +1,7 @@
 <script lang="ts">
 import type {PropType} from "vue";
 import {defineComponent} from "vue";
-import type {Diff, Module} from "~shared/types";
+import type {Module} from "~shared/types";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 
 export default defineComponent({
@@ -20,9 +20,6 @@ export default defineComponent({
     diffValues: {}
   }),
   computed: {
-    diff() {
-      return this.moduleGraphStore.diff.diff as Diff;
-    },
     moduleClass() {
       if (this.mod.temp === 30) {
         return "hot";
@@ -36,17 +33,6 @@ export default defineComponent({
   mounted() {
     const parent = this.$el.parentNode;
     parent.classList.add(this.moduleClass);
-  },
-  watch: {
-    diff() {
-      if (Object.keys(this.diff.modules).includes("iterable_item_removed")) {
-        for (const mod of Object.values(this.diff.modules.iterable_item_removed!)) {
-          if (mod.name === this.mod.name) {
-            console.log(`We were removed: ${this.mod.name}`);
-          }
-        }
-      }
-    }
   }
 });
 </script>

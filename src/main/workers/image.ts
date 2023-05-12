@@ -2,7 +2,6 @@ import * as png from "@vivaxy/png";
 import {COLOR_TYPES_TO_CHANNEL_PER_PIXEL} from "@vivaxy/png/lib/helpers/color-types";
 import * as fs from "node:fs";
 import workerpool from "workerpool";
-import Graph from "../graph";
 const ImageMSSSIM = require("image-ms-ssim");
 
 import type {Image} from "~shared/types";
@@ -21,7 +20,8 @@ async function load(fullPath: string): Promise<Image> {
   return {
     data: data,
     graph_definition: graph_definition,
-    path: fullPath
+    path: fullPath,
+    b64: `data:image/png;base64,${buffer.toString("base64")}`
   };
 }
 

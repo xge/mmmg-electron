@@ -1,10 +1,10 @@
 import Metadata from "@vivaxy/png/lib/helpers/metadata";
-import Graph from "../main/graph";
 
 export type Image = {
   path: string;
   graph_definition: string;
   data: Metadata;
+  b64: string;
 };
 
 type CallApiType = "CPU" | "OpenGL";
@@ -115,4 +115,9 @@ export type Time = {
   name: string;
   total_time: number;
   self_time: number;
+};
+
+export type GraphDiff = {
+  diff: {};
+  ssim: number;
 };

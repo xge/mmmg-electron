@@ -6,8 +6,9 @@
 </template>
 <script lang="ts">
 import {jsPanel} from "jspanel4/es6module/jspanel.js";
+import {defineComponent} from "vue";
 
-export default {
+export default defineComponent({
   name: "JsPanel",
 
   props: {
@@ -59,7 +60,7 @@ export default {
       this.$emit("update:visible", false);
     }
   }
-};
+});
 </script>
 
 <style lang="scss">

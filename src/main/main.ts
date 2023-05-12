@@ -5,10 +5,10 @@ import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import {join} from "path";
 import workerpool from "workerpool";
-import type {GlobalResult, Image, Result, ModuleGraph} from "~shared/types";
+import type {GlobalResult, Result, ModuleGraph} from "~shared/types";
 import Graph from "./graph";
 
-const image_cache = new Map<number, Image>();
+const screenshots = new Map<number, string>();
 const ssim_cache = new Map<string, number>();
 let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
@@ -48,7 +48,8 @@ app.whenReady().then(() => {
   ipcMain.handle("loadData", loadData);
   ipcMain.handle("getGlobalData", getGlobalData);
   ipcMain.handle("getSsim", getSsim);
-  ipcMain.handle("getFrameData", getFrameData);
+  ipcMain.handle("loadFrameData", loadFrameData);
+  ipcMain.handle("getImg", getImg);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
   createWindow();
 
@@ -143,27 +144,22 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
 async function loadData(event: IpcMainInvokeEvent, directory: string) {
   console.time("loadData");
   const directory_content = await fs.promises.readdir(directory);
-  const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
-
-  const promises: workerpool.Promise<void, any>[] = [];
-
-  const pool_lp_parse = pool_lp.exec("parse", [path.join(directory, csv_file)]).then((lines: Result) => {
-    parseResult = lines;
-  });
-  promises.push(pool_lp_parse);
 
   directory_content
     .filter(file => file.endsWith(".png"))
-    .map(image_name => {
-      const full_path = path.join(directory, image_name);
-      const key = parseInt(path.parse(image_name).name);
-      const pool_i_load = pool_i.exec("load", [full_path]).then((val: Image) => {
-        image_cache.set(key, val);
-      });
-      promises.push(pool_i_load);
+    .forEach(filename => {
+      const key = parseInt(path.parse(filename).name);
+      const val = path.join(directory, filename);
+      screenshots.set(key, val);
     });
 
-  await Promise.all(promises).then(() => console.timeEnd("loadData"));
+  const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
+  return pool_lp
+    .exec("parse", [path.join(directory, csv_file)])
+    .then((lines: Result) => {
+      parseResult = lines;
+    })
+    .then(() => console.timeEnd("loadData"));
 }
 
 function getGlobalData(): GlobalResult {
@@ -188,46 +184,70 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
   }
 
   // If we reach this point, we actually have to calculate the ssim
-  const first_image = image_cache.get(getEventForFrame(first));
-  const second_image = image_cache.get(getEventForFrame(second));
-  return pool_i.exec("ssim", [first_image, second_image]).then(result => {
-    ssim_cache.set(cache_key, result);
-    return result;
-  });
+  console.time(`ssim: ${cache_key}`);
+  return Promise.all([
+    pool_i.exec("load", [screenshots.get(getScreenshotForFrame(first))]),
+    pool_i.exec("load", [screenshots.get(getScreenshotForFrame(second))])
+  ])
+    .then(([first, second]) => pool_i.exec("ssim", [first, second]))
+    .then(result => {
+      console.timeEnd(`ssim: ${cache_key}`);
+      ssim_cache.set(cache_key, result);
+      return result;
+    });
 }
 
-async function getFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
+async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
   console.time(`Get frame data for f${frame}`);
-  const ev = getEventForFrame(frame);
-  const img = image_cache.get(ev)!;
+  const ss = getScreenshotForFrame(frame);
+  console.log(`Frame ${frame} is mapped to event ${ss}`);
+  const img = await pool_i.exec("load", [screenshots.get(ss)]);
   const g = new Graph(img.graph_definition);
   const mg = g.asModuleGraph(true, {frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
+
+  const ev = getEventForScreenshot(ss);
   const e = parseResult.events.find(event => event.frame === ev);
   mg.event = e;
+
   console.timeEnd(`Get frame data for f${frame}`);
   return mg;
 }
 
-function getEventForFrame(frame: number): number {
-  const available_events = Array.from(image_cache.keys()).sort((a, b) => a - b);
-  let f = available_events[0];
+function getEventForScreenshot(screenshot_key: number): number {
+  const available_events = parseResult.events.map(e => e.frame).sort((a, b) => a - b);
+  return findClosestBefore(screenshot_key, available_events);
+}
+
+function getScreenshotForFrame(frame: number): number {
+  const available_screenshots = Array.from(screenshots.keys()).sort((a, b) => a - b);
+  return findClosestBefore(frame, available_screenshots);
+}
+
+function findClosestBefore(needle: number, stack: number[]): number {
+  let f = stack[0];
   let last = f;
 
-  for (const e of available_events) {
-    if (e === frame) {
+  for (const e of stack) {
+    if (e === needle) {
       f = e;
       break;
     }
 
-    if (e > frame) {
+    if (e > needle) {
       f = last;
       break;
     }
 
-    if (e < frame) {
+    if (e < needle) {
       last = e;
     }
   }
 
   return f;
+}
+
+async function getImg(event: IpcMainInvokeEvent, frame: number): Promise<string> {
+  const ev = getScreenshotForFrame(frame);
+  const img = await pool_i.exec("load", [screenshots.get(ev)]);
+  return img.b64;
 }

@@ -66,23 +66,29 @@ export default defineComponent({
     },
     chartDataFrameTime() {
       type TimelineDataType = [number, number];
-      const timelineData: TimelineDataType[] = [];
-      const timeline = this.moduleGraphStore.globalData.frametime;
-      Object.keys(timeline).forEach(key => timelineData.push([timeline[key].frame, timeline[key].total_time]));
+      const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime.map(ft => [
+        ft.frame,
+        ft.total_time
+      ]);
+      // const timeline = this.moduleGraphStore.globalData.frametime;
+      // Object.keys(timeline).forEach(key => timelineData.push([timeline[key].frame, timeline[key].total_time]));
       return timelineData;
     },
     chartDataFrameTimeGL() {
       type TimelineDataType = [number, number];
-      const timelineData: TimelineDataType[] = [];
-      const timeline = this.moduleGraphStore.globalData.frametime_gl;
-      Object.keys(timeline).forEach(key => timelineData.push([timeline[key].frame, timeline[key].total_time]));
+      const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl.map(ft => [
+        ft.frame,
+        ft.total_time
+      ]);
+      // const timeline = this.moduleGraphStore.globalData.frametime_gl;
+      // Object.keys(timeline).forEach(key => timelineData.push([timeline[key].frame, timeline[key].total_time]));
       return timelineData;
     },
     chartDataEvents() {
       type EventDataType = [number, number];
-      const eventsData: EventDataType[] = [];
-      const events = this.moduleGraphStore.events;
-      Object.keys(events).forEach(key => eventsData.push([events[key].frame, this.globalMaxVal]));
+      const eventsData: EventDataType[] = this.moduleGraphStore.events.map(ev => [ev.frame, this.globalMaxVal]);
+      // const events = this.moduleGraphStore.events;
+      // Object.keys(events).forEach(key => eventsData.push([events[key].frame, this.globalMaxVal]));
       return eventsData;
     }
   },
