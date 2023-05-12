@@ -13,8 +13,7 @@
     "rootDirs": ["./", "../shared"],
     "paths": {
       "~shared/*": ["../shared/*"]
-    },
-    "sourceMap": true
+    }
   },
   "exclude": ["static"],
   "include": ["./**/*.ts", "./**/*.d.ts", "../vite.config.js"]

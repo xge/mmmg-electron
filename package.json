@@ -54,6 +54,7 @@
     "drawflow": "^0.0.59",
     "echarts": "^5.4.2",
     "image-ms-ssim": "^0.2.0",
+    "image-resize-linear": "^0.1.0",
     "jspanel4": "^4.16.1",
     "p-queue": "^7.3.4",
     "pinia": "^2.0.36",

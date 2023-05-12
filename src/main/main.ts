@@ -185,16 +185,16 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
 
   // If we reach this point, we actually have to calculate the ssim
   console.time(`ssim: ${cache_key}`);
-  return Promise.all([
+  const [first_i, second_i] = await Promise.all([
     pool_i.exec("load", [screenshots.get(getScreenshotForFrame(first))]),
     pool_i.exec("load", [screenshots.get(getScreenshotForFrame(second))])
-  ])
-    .then(([first, second]) => pool_i.exec("ssim", [first, second]))
-    .then(result => {
-      console.timeEnd(`ssim: ${cache_key}`);
-      ssim_cache.set(cache_key, result);
-      return result;
-    });
+  ]);
+
+  return pool_i.exec("ssim", [first_i, second_i]).then(result => {
+    console.timeEnd(`ssim: ${cache_key}`);
+    ssim_cache.set(cache_key, result);
+    return result;
+  });
 }
 
 async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {

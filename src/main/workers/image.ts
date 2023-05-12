@@ -1,5 +1,5 @@
 import * as png from "@vivaxy/png";
-import {COLOR_TYPES_TO_CHANNEL_PER_PIXEL} from "@vivaxy/png/lib/helpers/color-types";
+import ImageResizeLinear from "image-resize-linear";
 import * as fs from "node:fs";
 import workerpool from "workerpool";
 const ImageMSSSIM = require("image-ms-ssim");
@@ -12,11 +12,9 @@ export type ImageLoader = {
 };
 
 async function load(fullPath: string): Promise<Image> {
-  console.time(fullPath);
   const buffer = await fs.promises.readFile(fullPath);
   const data = png.decode(buffer);
   const graph_definition = data.compressedText!["MegaMol project"];
-  console.timeEnd(fullPath);
   return {
     data: data,
     graph_definition: graph_definition,
@@ -26,24 +24,35 @@ async function load(fullPath: string): Promise<Image> {
 }
 
 export async function ssim(first: Image, second: Image): Promise<number> {
-  console.time(`ssim-${first.path}x${second.path}`);
-
   const IIMAGE_1 = {
     data: first.data.data,
     width: first.data.width,
     height: first.data.height,
-    channels: COLOR_TYPES_TO_CHANNEL_PER_PIXEL[first.data.colorType]
+    channels: 4
   };
+  const first_r = {
+    data: [],
+    width: 640,
+    height: 480,
+    channels: 4
+  };
+  ImageResizeLinear.linear(IIMAGE_1, first_r);
 
   const IIMAGE_2 = {
     data: second.data.data,
     width: second.data.width,
     height: second.data.height,
-    channels: COLOR_TYPES_TO_CHANNEL_PER_PIXEL[second.data.colorType]
+    channels: 4
   };
+  const second_r = {
+    data: [],
+    width: 640,
+    height: 480,
+    channels: 4
+  };
+  ImageResizeLinear.linear(IIMAGE_2, second_r);
 
-  const difference = ImageMSSSIM.compare(IIMAGE_1, IIMAGE_2);
-  console.timeEnd(`ssim-${first.path}x${second.path}`);
+  const difference = ImageMSSSIM.compare(first_r, second_r);
   return difference.msssim as number;
 }
 
