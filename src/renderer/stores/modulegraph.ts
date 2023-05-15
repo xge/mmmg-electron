@@ -53,8 +53,11 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       });
     },
     async loadDiff(first: number, second: number) {
-      console.log(first, second);
-      this.diff = {diff: {}, ssim: 1.0};
+      q.add(() => window.electron.getDiff(first, second), {priority: 1}).then(graphDiff => {
+        this.loadFrame(second, "SECOND");
+        this.diff = graphDiff!;
+        this.ssim[second] = graphDiff!.ssim;
+      });
     },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
       this.loading = true;

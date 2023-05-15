@@ -1,13 +1,16 @@
+import {detailedDiff} from "deep-object-diff";
 import {BrowserWindow, IpcMainInvokeEvent, app, dialog, ipcMain, session} from "electron";
-import * as os from "node:os";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import {join} from "path";
 import workerpool from "workerpool";
-import type {GlobalResult, History, HistoryFrame, PerfLogRow, Result, ModuleGraph} from "~shared/types";
+import type {GlobalResult, GraphDiff, History, HistoryFrame, ModuleGraph, PerfLogRow, Result} from "~shared/types";
 import Graph from "./graph";
-import {group, min, max, median} from "./utils/group";
+import {group, max, median, min} from "./utils/group";
+import {load, ssim} from "./workers/image";
+import type {parse} from "./workers/logparser";
 
 const screenshots = new Map<number, string>();
 const ssim_cache = new Map<string, number>();
@@ -53,6 +56,7 @@ app.whenReady().then(() => {
   ipcMain.handle("loadFrameData", loadFrameData);
   ipcMain.handle("getImg", getImg);
   ipcMain.handle("getHistory", getHistory);
+  ipcMain.handle("getDiff", getDiff);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
   createWindow();
 
@@ -158,9 +162,9 @@ async function loadData(event: IpcMainInvokeEvent, directory: string) {
 
   const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
   return pool_lp
-    .exec("parse", [path.join(directory, csv_file)])
-    .then((lines: Result) => {
-      parseResult = lines;
+    .exec<typeof parse>("parse", [path.join(directory, csv_file)])
+    .then(async lines => {
+      parseResult = await lines;
     })
     .then(() => console.timeEnd("loadData"));
 }
@@ -188,11 +192,12 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
 
   // If we reach this point, we actually have to calculate the ssim
   console.time(`ssim: ${cache_key}`);
-  const first_p = screenshots.get(getScreenshotForFrame(first));
-  const second_p = screenshots.get(getScreenshotForFrame(second));
-  return pool_i.exec("ssim", [first_p, second_p]).then(result => {
+  const first_p = screenshots.get(getScreenshotForFrame(first))!;
+  const second_p = screenshots.get(getScreenshotForFrame(second))!;
+  return pool_i.exec<typeof ssim>("ssim", [first_p, second_p]).then(async result => {
     console.timeEnd(`ssim: ${cache_key}`);
-    ssim_cache.set(cache_key, result);
+    const ssim_val = await result;
+    ssim_cache.set(cache_key, ssim_val);
     return result;
   });
 }
@@ -201,7 +206,7 @@ async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<
   console.time(`Get frame data for f${frame}`);
   const ss = getScreenshotForFrame(frame);
   console.log(`Frame ${frame} is mapped to event ${ss}`);
-  const img = await pool_i.exec("load", [screenshots.get(ss)]);
+  const img = await pool_i.exec<typeof load>("load", [screenshots.get(ss)!]);
   const g = new Graph(img.graph_definition);
   const mg = g.asModuleGraph(true, {frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
 
@@ -248,7 +253,7 @@ function findClosestBefore(needle: number, stack: number[]): number {
 
 async function getImg(event: IpcMainInvokeEvent, frame: number): Promise<string> {
   const ev = getScreenshotForFrame(frame);
-  const img = await pool_i.exec("load", [screenshots.get(ev)]);
+  const img = await pool_i.exec<typeof load>("load", [screenshots.get(ev)!]);
   return img.b64;
 }
 
@@ -293,7 +298,7 @@ async function getHistory(
 
   const apis = Array.from(new Set(result.map(row => row.api)));
   const callbacks = Array.from(new Set(result.map(row => row.name)));
-  return {
+  const h = {
     parent: parent,
     start: start,
     end: end,
@@ -301,4 +306,22 @@ async function getHistory(
     callbacks: callbacks,
     frames: frames
   };
+  console.debug(h);
+  return h;
+}
+
+async function getDiff(event: IpcMainInvokeEvent, first: number, second: number): Promise<GraphDiff> {
+  const ssim_val = await getSsim(event, first, second);
+  const first_p = screenshots.get(getScreenshotForFrame(first))!;
+  const second_p = screenshots.get(getScreenshotForFrame(second))!;
+  return Promise.all([pool_i.exec<typeof load>("load", [first_p]), pool_i.exec<typeof load>("load", [second_p])]).then(
+    ([first_i, second_i]) => {
+      const first_g = new Graph(first_i.graph_definition);
+      const second_g = new Graph(second_i.graph_definition);
+      return {
+        diff: detailedDiff(first_g.asModuleGraph(), second_g.asModuleGraph()),
+        ssim: ssim_val
+      };
+    }
+  );
 }

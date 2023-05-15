@@ -11,7 +11,7 @@ export type ImageLoader = {
   ssim(first: string, second: string): Promise<number>;
 };
 
-async function load(fullPath: string): Promise<Image> {
+export async function load(fullPath: string): Promise<Image> {
   const buffer = await fs.promises.readFile(fullPath);
   const data = png.decode(buffer);
   const graph_definition = data.compressedText!["MegaMol project"];
@@ -34,7 +34,7 @@ export async function ssim(firstFullPath: string, secondFullPath: string): Promi
   const first_r = {
     data: [],
     width: 640,
-    height: 480,
+    height: 360,
     channels: 4
   };
   ImageResizeLinear.linear(IIMAGE_1, first_r);
@@ -49,7 +49,7 @@ export async function ssim(firstFullPath: string, secondFullPath: string): Promi
   const second_r = {
     data: [],
     width: 640,
-    height: 480,
+    height: 360,
     channels: 4
   };
   ImageResizeLinear.linear(IIMAGE_2, second_r);

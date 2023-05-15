@@ -4,7 +4,7 @@ import {LegendComponent, SingleAxisComponent, TitleComponent, TooltipComponent} 
 import {CanvasRenderer} from "echarts/renderers";
 import {LineChart} from "echarts/charts";
 import {defineComponent} from "vue";
-import {useModuleGraphStore} from "../../stores/modulegraph";
+import {useModuleGraphStore, q} from "../../stores/modulegraph";
 import JsPanel from "./JsPanel.vue";
 import {graphic, use} from "echarts/core";
 import type {ModuleGraphCall, History, HistoryFrame} from "~shared/types";
@@ -209,11 +209,11 @@ export default defineComponent({
     }
   },
   mounted() {
-    window.electron.getHistory(this.parent, this.currentFrame).then(data => {
-      this.history = data;
-      this.nr_entries = data.frames.length;
-      this.nr_callbacks = data.callbacks.length;
-      this.nr_apis = data.apis.length;
+    q.add(() => window.electron.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
+      this.history = data!;
+      this.nr_entries = data!.frames.length;
+      this.nr_callbacks = data!.callbacks.length;
+      this.nr_apis = data!.apis.length;
       const el = this.$refs.main as HTMLElement;
       el.style.height = `${this.history.callbacks.length * 360}px`;
       this.updateChart();
@@ -224,12 +224,13 @@ export default defineComponent({
       this.updateChart();
     },
     currentFrame: async function () {
-      const data = await window.electron.getHistory(this.parent, this.currentFrame);
-      this.history = data;
-      this.nr_entries = data.frames.length;
-      this.nr_callbacks = data.callbacks.length;
-      this.nr_apis = data.apis.length;
-      this.updateChart();
+      q.add(() => window.electron.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
+        this.history = data!;
+        this.nr_entries = data!.frames.length;
+        this.nr_callbacks = data!.callbacks.length;
+        this.nr_apis = data!.apis.length;
+        this.updateChart();
+      });
     }
   }
 });

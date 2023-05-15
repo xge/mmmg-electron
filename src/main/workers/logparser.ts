@@ -112,7 +112,7 @@ function mapValues(data: {header: string; index: number; value: string}) {
   }
 }
 
-function parse(path: string) {
+export function parse(path: string): Promise<Result> {
   return new Promise<Result>((resolve, reject) => {
     console.time("parse-csv");
     const global: GlobalRow[] = [];

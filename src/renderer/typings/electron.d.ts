@@ -1,4 +1,4 @@
-import type {GlobalResult, History, ModuleGraph} from "~shared/types";
+import type {GlobalResult, GraphDiff, History, ModuleGraph} from "~shared/types";
 /**
  * Should match main/preload.ts for typescript support in renderer
  */
@@ -12,6 +12,7 @@ export default interface ElectronApi {
   loadFrameData: (frame: number) => Promise<ModuleGraph>;
   getImg: (frame: number) => Promise<string>;
   getHistory: (parent: string, frame: number) => Promise<History>;
+  getDiff: (first: number, second: number) => Promise<GraphDiff>;
 }
 
 declare global {

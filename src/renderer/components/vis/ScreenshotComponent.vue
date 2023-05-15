@@ -2,7 +2,6 @@
 import {defineComponent} from "vue";
 import {useModuleGraphStore, q} from "../../stores/modulegraph";
 import {ImgComparisonSlider} from "@img-comparison-slider/vue";
-import JsPanel from "./JsPanel.vue";
 import {interpolateRdBu, scaleSequential} from "d3";
 
 export default defineComponent({
@@ -12,8 +11,7 @@ export default defineComponent({
     return {moduleGraphStore};
   },
   components: {
-    ImgComparisonSlider,
-    JsPanel
+    ImgComparisonSlider
   },
   data: () => ({
     first: "-1",
@@ -23,22 +21,8 @@ export default defineComponent({
     currentFrame() {
       return this.moduleGraphStore.currentFrame;
     },
-    options() {
-      return this.moduleGraphStore.panelDefaultOptions;
-    },
     secondFrame() {
       return this.moduleGraphStore.secondFrame;
-    },
-    screenshotOptions() {
-      return {
-        config: this.options,
-        headerTitle: `Screenshot Panel`,
-        position: {
-          my: "right-top",
-          at: "right-top",
-          of: "#drawflow"
-        }
-      };
     }
   },
   methods: {
@@ -58,23 +42,21 @@ export default defineComponent({
 });
 </script>
 <template>
-  <JsPanel :visible="true" :options="screenshotOptions" ref="screenshotPanel">
-    <img v-if="second === '-1' && first !== '-1'" :src="first" height="360" width="640" />
-    <div v-if="second !== '-1'" class="comp">
-      <ImgComparisonSlider>
-        <img :src="first" slot="first" height="360" width="640" />
-        <img :src="second" slot="second" height="360" width="640" />
-      </ImgComparisonSlider>
-      <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
-        MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}
-      </div>
-      <div class="first">Event {{ moduleGraphStore.currentEvent.frame }}</div>
-      <div class="second">Event {{ moduleGraphStore.secondEvent.frame }}</div>
+  <img v-if="second === '-1' && first !== '-1'" :src="first" height="360" width="640" />
+  <div v-if="second !== '-1'" class="comp">
+    <ImgComparisonSlider>
+      <img :src="first" slot="first" height="360" width="640" />
+      <img :src="second" slot="second" height="360" width="640" />
+    </ImgComparisonSlider>
+    <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
+      MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}
     </div>
-  </JsPanel>
+    <div class="first">Event {{ moduleGraphStore.currentEvent.frame }}</div>
+    <div class="second">Event {{ moduleGraphStore.secondEvent.frame }}</div>
+  </div>
 </template>
 
-<style scoped>
+<style>
 img-comparison-slider {
   --divider-color: var(--bs-primary);
   --default-handle-color: var(--bs-primary);
@@ -83,8 +65,8 @@ img-comparison-slider {
 }
 
 .comp {
-  width: 640px;
-  height: 360px;
+  overflow: hidden;
+  position: relative;
 }
 
 .comp-ssim {
@@ -102,7 +84,7 @@ img-comparison-slider {
   background: var(--bs-primary);
   position: absolute;
   left: 0;
-  bottom: 2px;
+  bottom: 7px;
 }
 
 .second {
@@ -112,6 +94,6 @@ img-comparison-slider {
   background: var(--bs-primary);
   position: absolute;
   right: 0;
-  bottom: 2px;
+  bottom: 7px;
 }
 </style>

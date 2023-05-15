@@ -1,7 +1,7 @@
 <script lang="ts">
 import MEGAMOL_THEME from "../../megamol.echarts.json";
 import {useModuleGraphStore} from "../../stores/modulegraph";
-import EventLog from "./EventLog.vue";
+import ScreenshotComponent from "./ScreenshotComponent.vue";
 import {LineChart} from "echarts/charts";
 import {
   DataZoomComponent,
@@ -41,7 +41,7 @@ export default defineComponent({
     return {moduleGraphStore};
   },
   components: {
-    EventLog,
+    ScreenshotComponent,
     VChart
   },
   provide: {
@@ -218,16 +218,16 @@ export default defineComponent({
     <div id="GlobalTimelineInnerContainer">
       <v-chart :option="option" autoresize class="chart" @click="selectFrame" ref="globalTimeline" />
       <div class="ControlsContainer">
-        <EventLog />
+        <ScreenshotComponent />
       </div>
     </div>
   </div>
 </template>
 
-<style lang="scss" scoped>
+<style lang="scss">
 #GlobalTimeline {
-  height: 250px;
-  flex: 0 0 250px;
+  height: 360px;
+  flex: 0 0 360px;
   width: 100%;
   border-bottom: 2px solid var(--bs-secondary);
   background-color: var(--bs-dark);
@@ -245,9 +245,9 @@ export default defineComponent({
 }
 
 .ControlsContainer {
-  flex: 0 0 50%;
+  flex: 0 0 640px;
   color: white;
   border-left: 2px solid var(--bs-secondary);
-  overflow-y: scroll;
+  overflow: hidden;
 }
 </style>

@@ -4,11 +4,11 @@ import {useModuleGraphStore} from "../../stores/modulegraph";
 import GlobalTimeline from "./GlobalTimeline.vue";
 import FullscreenSpinner from "../FullscreenSpinner.vue";
 import DrawFlow from "./DrawFlow.vue";
-import ScreenshotPanel from "./ScreenshotPanel.vue";
+import EventLogPanel from "./EventLogPanel.vue";
 
 export default defineComponent({
   name: "VisualizationComponent",
-  components: {GlobalTimeline, FullscreenSpinner, DrawFlow, ScreenshotPanel},
+  components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel},
   setup() {
     const moduleGraphStore = useModuleGraphStore();
     moduleGraphStore.getGlobalData();
@@ -33,16 +33,18 @@ export default defineComponent({
 
 <template>
   <fullscreen-spinner :show="loading" />
-  <div id="app-container" class="container-fluid">
+  <div id="app-container">
     <global-timeline />
     <draw-flow />
   </div>
-  <screenshot-panel />
+  <event-log-panel />
 </template>
 
 <style scoped>
 #app-container {
   display: flex;
   flex-direction: column;
+  height: 100vh;
+  width: 100vw;
 }
 </style>
