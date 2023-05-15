@@ -8,7 +8,7 @@ import type {Image} from "~shared/types";
 
 export type ImageLoader = {
   load(fullPath: string): Promise<Image>;
-  ssim(first: Image, second: Image): Promise<number>;
+  ssim(first: string, second: string): Promise<number>;
 };
 
 async function load(fullPath: string): Promise<Image> {
@@ -23,7 +23,8 @@ async function load(fullPath: string): Promise<Image> {
   };
 }
 
-export async function ssim(first: Image, second: Image): Promise<number> {
+export async function ssim(firstFullPath: string, secondFullPath: string): Promise<number> {
+  const first = await load(firstFullPath);
   const IIMAGE_1 = {
     data: first.data.data,
     width: first.data.width,
@@ -38,6 +39,7 @@ export async function ssim(first: Image, second: Image): Promise<number> {
   };
   ImageResizeLinear.linear(IIMAGE_1, first_r);
 
+  const second = await load(secondFullPath);
   const IIMAGE_2 = {
     data: second.data.data,
     width: second.data.width,

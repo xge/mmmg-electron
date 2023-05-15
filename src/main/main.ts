@@ -18,6 +18,7 @@ const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`, {
   workerType: "process"
 });
 const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
+  maxWorkers: 4,
   workerType: "process"
 });
 
@@ -185,12 +186,9 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
 
   // If we reach this point, we actually have to calculate the ssim
   console.time(`ssim: ${cache_key}`);
-  const [first_i, second_i] = await Promise.all([
-    pool_i.exec("load", [screenshots.get(getScreenshotForFrame(first))]),
-    pool_i.exec("load", [screenshots.get(getScreenshotForFrame(second))])
-  ]);
-
-  return pool_i.exec("ssim", [first_i, second_i]).then(result => {
+  const first_p = screenshots.get(getScreenshotForFrame(first));
+  const second_p = screenshots.get(getScreenshotForFrame(second));
+  return pool_i.exec("ssim", [first_p, second_p]).then(result => {
     console.timeEnd(`ssim: ${cache_key}`);
     ssim_cache.set(cache_key, result);
     return result;

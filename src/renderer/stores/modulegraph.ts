@@ -76,7 +76,6 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       });
     },
     async loadSsim() {
-      this.loading = true;
       this.ssim = [];
       const allEvents: number[] = this.events.map(event => event.frame);
 
@@ -95,14 +94,9 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         }
         i++;
       }
-
-      const ssim_promises = [] as any[];
       list.forEach(s =>
-        ssim_promises.push(() =>
-          window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value))
-        )
+        q.add(() => window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)))
       );
-      q.addAll<number>(ssim_promises).then(() => (this.loading = false));
     },
     selectCall(call: ModuleGraphCall) {
       if (this.selectedCalls.has(call.parent)) {
