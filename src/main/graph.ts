@@ -1,4 +1,5 @@
 import {ModuleGraph, Module, ModuleGraphCall, PerfLogRow, Slot} from "~shared/types";
+import normalize from "array-normalize";
 
 type AnnotateOpts = {
   perf_log: PerfLogRow[];
@@ -62,7 +63,8 @@ export default class Graph {
     const threshold = opts.threshold;
 
     const start = Math.max(0, frame - history_size);
-    const end = frame; // TODO: Whyyy
+    const end = frame; // Remember: this is not getHistory(). This is only getTemp()!
+
     const performance_data = perf_log.filter(
       row => row.frame >= start && row.frame <= end && row.self_time > threshold
     );
@@ -80,20 +82,28 @@ export default class Graph {
 
     // to prevent nans, coerce to 0.0 in case `performance_data` is empty
     const frame_data = performance_data.filter(r => r.frame === frame).map(r => r.self_time);
+    const frame_data_scaled = normalize(Object.values(frame_data)); // idiomatic js to clone an array??? wtf!
     this.min_val = Math.max(0.0, Math.min(...frame_data));
     this.max_val = Math.max(0.0, Math.max(...frame_data));
 
+    // create temporary lookup for scaled self times
+    const fds = new Map<number, number>();
+    for (const i in frame_data) {
+      fds.set(frame_data[i], frame_data_scaled[i]);
+    }
+
     for (const call of this.calls) {
       const perf_current = performance_data.filter(row => row.frame === frame && row.parent === call.parent);
-
       if (perf_current.length > 0) {
-        perf_current.sort((a, b) => a.self_time - b.self_time);
-        const time_entry = perf_current[0];
+        perf_current.sort((a, b) => b.self_time - a.self_time); // sort by self time DESC: highest self time comes first
+        const mexp_call = perf_current[0]; // most expensive call for this parent in this frame
+        call.temp = fds.get(mexp_call.self_time) || 0.0;
         call.time[frame] = {
-          api: time_entry.api,
-          name: time_entry.name,
-          total_time: time_entry.total_time,
-          self_time: time_entry.self_time
+          api: mexp_call.api,
+          name: mexp_call.name,
+          total_time: mexp_call.total_time,
+          self_time: mexp_call.self_time,
+          self_time_scaled: fds.get(mexp_call.self_time)
         };
       }
     }

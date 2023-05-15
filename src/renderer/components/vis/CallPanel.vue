@@ -7,7 +7,7 @@ import {defineComponent} from "vue";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 import JsPanel from "./JsPanel.vue";
 import {graphic, use} from "echarts/core";
-import type {Call, History, HistoryFrame} from "~shared/types";
+import type {ModuleGraphCall, History, HistoryFrame} from "~shared/types";
 import type {EChartsOption, GridOption, SeriesOption, XAXisOption, YAXisOption} from "echarts/types/dist/shared";
 
 use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
@@ -38,7 +38,7 @@ export default defineComponent({
   }),
   computed: {
     call() {
-      return this.moduleGraphStore.moduleGraph.calls.filter(c => c.parent === this.parent)[0] as Call;
+      return this.moduleGraphStore.moduleGraph.calls.filter(c => c.parent === this.parent)[0] as ModuleGraphCall;
     },
     callOptions() {
       return {
@@ -83,6 +83,9 @@ export default defineComponent({
         const timeSeries = [];
         for (const f of frameNumbers) {
           const hf = data.find(hf => hf.frame === f)!;
+          if (hf.frame_indices.length > 1) {
+            console.log(`${hf} needs confidence band`);
+          }
           timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
         }
 
@@ -206,32 +209,27 @@ export default defineComponent({
     }
   },
   mounted() {
-    ky.get(`${API_URL}/history/${this.parent}?frame=${this.currentFrame}`)
-      .json<History>()
-      .then(data => {
-        this.history = data;
-        this.nr_entries = Object.keys(data.frames).length;
-        this.nr_callbacks = data.callbacks.length;
-        this.nr_apis = data.apis.length;
-        const el = this.$refs.main as HTMLElement;
-        el.style.height = `${this.history.callbacks.length * 360}px`;
-        this.updateChart();
-      });
+    window.electron.getHistory(this.parent, this.currentFrame).then(data => {
+      this.history = data;
+      this.nr_entries = data.frames.length;
+      this.nr_callbacks = data.callbacks.length;
+      this.nr_apis = data.apis.length;
+      const el = this.$refs.main as HTMLElement;
+      el.style.height = `${this.history.callbacks.length * 360}px`;
+      this.updateChart();
+    });
   },
   watch: {
     api: function () {
       this.updateChart();
     },
-    currentFrame: function () {
-      ky.get(`${API_URL}/history/${this.parent}?frame=${this.currentFrame}`)
-        .json<History>()
-        .then(data => {
-          this.history = data;
-          this.nr_entries = Object.keys(data.frames).length;
-          this.nr_callbacks = data.callbacks.length;
-          this.nr_apis = data.apis.length;
-          this.updateChart();
-        });
+    currentFrame: async function () {
+      const data = await window.electron.getHistory(this.parent, this.currentFrame);
+      this.history = data;
+      this.nr_entries = data.frames.length;
+      this.nr_callbacks = data.callbacks.length;
+      this.nr_apis = data.apis.length;
+      this.updateChart();
     }
   }
 });

@@ -49,10 +49,10 @@ export default defineComponent({
   },
   watch: {
     currentFrame() {
-      q.add(() => window.electron.getImg(this.currentFrame)).then(result => (this.first = result!));
+      q.add(() => window.electron.getImg(this.currentFrame), {priority: 1}).then(result => (this.first = result!));
     },
     secondFrame() {
-      q.add(() => window.electron.getImg(this.secondFrame)).then(result => (this.second = result!));
+      q.add(() => window.electron.getImg(this.secondFrame), {priority: 1}).then(result => (this.second = result!));
     }
   }
 });

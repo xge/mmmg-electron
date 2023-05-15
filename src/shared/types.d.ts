@@ -115,9 +115,29 @@ export type Time = {
   name: string;
   total_time: number;
   self_time: number;
+  self_time_scaled?: number;
 };
 
 export type GraphDiff = {
   diff: {};
   ssim: number;
+};
+
+export type History = {
+  parent: string;
+  start: number;
+  end: number;
+  apis: CallApiType[];
+  callbacks: string[];
+  frames: HistoryFrame[];
+};
+
+export type HistoryFrame = {
+  api: CallApiType;
+  name: string;
+  frame: number;
+  frame_indices: number[];
+  st_min: number;
+  st_max: number;
+  st_median: number;
 };

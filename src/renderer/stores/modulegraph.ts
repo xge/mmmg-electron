@@ -45,7 +45,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     },
     async getGlobalData() {
       this.loading = true;
-      q.add(window.electron.getGlobalData).then(data => {
+      q.add(window.electron.getGlobalData, {priority: 1}).then(data => {
         this.globalData = data!.global;
         this.events = data!.events;
         this.globalMaxVal = data!.max_val;
@@ -58,7 +58,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
       this.loading = true;
-      q.add(() => window.electron.loadFrameData(frame)).then(mg => {
+      q.add(() => window.electron.loadFrameData(frame), {priority: 1}).then(mg => {
         if (slot === "FIRST") {
           this.currentFrame = frame;
 
@@ -95,7 +95,9 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         i++;
       }
       list.forEach(s =>
-        q.add(() => window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)))
+        q.add(() => window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)), {
+          priority: 0
+        })
       );
     },
     selectCall(call: ModuleGraphCall) {

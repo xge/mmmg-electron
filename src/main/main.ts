@@ -5,8 +5,9 @@ import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import {join} from "path";
 import workerpool from "workerpool";
-import type {GlobalResult, Result, ModuleGraph} from "~shared/types";
+import type {GlobalResult, History, HistoryFrame, PerfLogRow, Result, ModuleGraph} from "~shared/types";
 import Graph from "./graph";
+import {group, min, max, median} from "./utils/group";
 
 const screenshots = new Map<number, string>();
 const ssim_cache = new Map<string, number>();
@@ -51,6 +52,7 @@ app.whenReady().then(() => {
   ipcMain.handle("getSsim", getSsim);
   ipcMain.handle("loadFrameData", loadFrameData);
   ipcMain.handle("getImg", getImg);
+  ipcMain.handle("getHistory", getHistory);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
   createWindow();
 
@@ -248,4 +250,55 @@ async function getImg(event: IpcMainInvokeEvent, frame: number): Promise<string>
   const ev = getScreenshotForFrame(frame);
   const img = await pool_i.exec("load", [screenshots.get(ev)]);
   return img.b64;
+}
+
+async function getHistory(
+  event: IpcMainInvokeEvent,
+  parent: string,
+  frame: number,
+  historySize: number = 30
+): Promise<History> {
+  const start = Math.max(frame - historySize, 0);
+  const includedFrames = parseResult.perf_log.map(row => row.frame);
+  const maxIncludedFrame: number = includedFrames[includedFrames.length - 1];
+  const end = Math.min(frame + historySize, maxIncludedFrame);
+  const result = parseResult.perf_log.filter(row => row.parent === parent && row.frame > start && row.frame <= end);
+  // api, name, frame, self_time
+  const d3r = group(
+    result,
+    (d: PerfLogRow) => d.api,
+    (d: PerfLogRow) => d.name,
+    (d: PerfLogRow) => d.frame
+  );
+
+  const frames: HistoryFrame[] = [];
+  for (const api of d3r.keys()) {
+    for (const name of d3r.get(api)!.keys()) {
+      for (const frame of d3r.get(api)!.get(name)!.keys()) {
+        const rows: PerfLogRow[] = d3r.get(api)!.get(name)!.get(frame)!;
+        const self_times = rows.map(r => r.self_time);
+        const frame_indices = Array.from(new Set(rows.map(r => r.frame_index)));
+        frames.push({
+          api: api,
+          name: name,
+          frame: frame,
+          frame_indices: frame_indices,
+          st_min: min(self_times)!,
+          st_median: median(self_times)!,
+          st_max: max(self_times)!
+        });
+      }
+    }
+  }
+
+  const apis = Array.from(new Set(result.map(row => row.api)));
+  const callbacks = Array.from(new Set(result.map(row => row.name)));
+  return {
+    parent: parent,
+    start: start,
+    end: end,
+    apis: apis,
+    callbacks: callbacks,
+    frames: frames
+  };
 }

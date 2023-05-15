@@ -1,5 +1,5 @@
 import {contextBridge, ipcRenderer} from "electron";
-import type {GlobalResult, ModuleGraph} from "~shared/types";
+import type {GlobalResult, History, ModuleGraph} from "~shared/types";
 
 contextBridge.exposeInMainWorld("electron", {
   openDataDir: () => ipcRenderer.invoke("dialog:openDirectory"),
@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld("electron", {
   getGlobalData: () => ipcRenderer.invoke("getGlobalData") as Promise<GlobalResult>,
   getSsim: (first: number, second: number) => ipcRenderer.invoke("getSsim", first, second) as Promise<number>,
   loadFrameData: (frame: number) => ipcRenderer.invoke("loadFrameData", frame) as Promise<ModuleGraph>,
-  getImg: (frame: number) => ipcRenderer.invoke("getImg", frame) as Promise<string>
+  getImg: (frame: number) => ipcRenderer.invoke("getImg", frame) as Promise<string>,
+  getHistory: (parent: string, frame: number) => ipcRenderer.invoke("getHistory", parent, frame) as Promise<History>
 });

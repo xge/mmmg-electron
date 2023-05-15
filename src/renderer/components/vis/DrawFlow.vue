@@ -8,7 +8,7 @@ import * as d3 from "d3";
 import type {ConnectionEvent} from "drawflow";
 import Drawflow from "drawflow";
 import {defineComponent, getCurrentInstance, h, markRaw, render} from "vue";
-import type {Call, Time} from "~shared/types";
+import type {ModuleGraphCall, Time} from "~shared/types";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 
 type LabelPoint = {x: number; y: number};
@@ -129,7 +129,7 @@ export default defineComponent({
 
       this.updateColorLegend(domain);
     },
-    getCallFromLink(l: ConnectionEvent): Call {
+    getCallFromLink(l: ConnectionEvent): ModuleGraphCall {
       const c = this.callIds.find(
         x =>
           x.outputNodeId === l.output_id &&
@@ -139,7 +139,7 @@ export default defineComponent({
       );
       return this.moduleGraph.calls.find(call => call.parent === c!.parent)!;
     },
-    getSvgForCall(c: Call): SVGElement | null {
+    getSvgForCall(c: ModuleGraphCall): SVGElement | null {
       const id_output = this.nodeIds[c.sourceModule];
       const node_output = this.editor.getNodeFromId(id_output);
       const module_output = this.moduleGraphStore.moduleGraph.modules.filter(m => m.name === node_output.name)[0];
@@ -217,14 +217,14 @@ export default defineComponent({
       console.log(drawflowNode);
     },
     selectCall(drawflowLink: ConnectionEvent) {
-      const c: Call = this.getCallFromLink(drawflowLink);
+      const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
       this.moduleGraphStore.selectCall(c);
 
       this.reference = c.temp;
       this.colorCalls();
     },
     updateColorLegend(domain: number[]) {
-      function getSelftimeByScaledSelftime(scaledSelfTime: number, calls: Call[]): number {
+      function getSelftimeByScaledSelftime(scaledSelfTime: number, calls: ModuleGraphCall[]): number {
         const call = calls.filter(call => call.temp === scaledSelfTime)[0];
         const time = Object.values(call.time)[0] as Time;
         if (time === undefined) {
