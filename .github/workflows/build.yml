@@ -5,7 +5,7 @@ on: push
 jobs:
   release:
     runs-on: ${{ matrix.os }}
-    permission:
+    permissions:
       contents: write
 
     strategy:
