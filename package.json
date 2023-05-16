@@ -13,7 +13,7 @@
     "build:mac": "node scripts/build.js && electron-builder --mac",
     "build:linux": "node scripts/build.js && electron-builder --linux"
   },
-  "repository": "https://gitlab.dspstudio.org/diss/megamol-module-graphs-electron/",
+  "repository": "https://github.com/xge/mmmg-electron",
   "author": {
     "name": "Hagen",
     "email": "gitlab@xgerdax.de"
