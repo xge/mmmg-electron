@@ -22,6 +22,9 @@ export default defineComponent({
   },
   methods: {
     handleKey(key: string) {
+      if (this.loading) {
+        return;
+      }
       this.moduleGraphStore.clearQueue();
       const currentFrame = this.moduleGraphStore.currentFrame;
       const nextFrame = key === "left" ? currentFrame - 1 : currentFrame + 1;
@@ -33,7 +36,7 @@ export default defineComponent({
 
 <template>
   <fullscreen-spinner :show="loading" />
-  <div id="app-container">
+  <div id="app-container" @keyup.left="handleKey('left')" @keyup.right="handleKey('right')">
     <global-timeline />
     <draw-flow />
   </div>

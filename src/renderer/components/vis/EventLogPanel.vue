@@ -158,7 +158,22 @@ export default defineComponent({
             }"
           >
             <td>{{ event.frame }}</td>
-            <td>{{ event.label.split("|")[0].substring(0, 75) }} [...]</td>
+            <td>
+              <span v-if="event.label.split('|').length === 1">
+                {{ event.label }}
+              </span>
+              <details v-if="event.label.split('|').length > 1">
+                <summary>
+                  {{ event.label.split("|")[0].split(" ")[0] }} and {{ event.label.split("|").length - 1 }} other
+                  change(s).
+                </summary>
+                <ul class="list-group">
+                  <li v-for="label in event.label.split('|')" class="list-group-item">
+                    {{ label }}
+                  </li>
+                </ul>
+              </details>
+            </td>
             <td class="w-150 p-0">
               <div class="progress">
                 <div class="progress-bar" :style="`width: ${ssim[event.frame] * 100}%`" v-if="ssim[event.frame]">

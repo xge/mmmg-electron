@@ -79,12 +79,13 @@ export default defineComponent({
       const legendData: string[] = [];
 
       callbacks.forEach((cb, idx) => {
+        let chartType: "SINGLE" | "BAND" = "SINGLE";
         const data = frames.filter(f => f.name == cb);
         const timeSeries = [];
         for (const f of frameNumbers) {
           const hf = data.find(hf => hf.frame === f)!;
           if (hf.frame_indices.length > 1) {
-            console.log(`${hf} needs confidence band`);
+            chartType = "BAND";
           }
           timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
         }
@@ -106,46 +107,48 @@ export default defineComponent({
             formatter: (value: number) => `${value.toFixed(2)} ms`
           }
         });
-        // @ts-ignore
-        series.push({
-          name: `${cb}: Min`,
-          type: "line",
-          data: timeSeries.map(ts => ts[0].toFixed(2)),
-          xAxisIndex: idx,
-          yAxisIndex: idx,
-          stack: "confidence-band",
-          symbol: "none",
-          lineStyle: {
-            width: 0,
-            color: "#28548c"
-          }
-        });
-        // @ts-ignore
-        series.push({
-          name: `${cb}: Max`,
-          type: "line",
-          data: timeSeries.map(ts => ts[2].toFixed(2)),
-          xAxisIndex: idx,
-          yAxisIndex: idx,
-          stack: "confidence-band",
-          symbol: "none",
-          lineStyle: {
-            width: 0,
-            color: "#28548c"
-          },
-          areaStyle: {
-            color: new graphic.LinearGradient(0, 0, 0, 1, [
-              {
-                offset: 0,
-                color: "rgb(255, 255, 255)"
-              },
-              {
-                offset: 1,
-                color: "rgb(103, 0, 31)"
-              }
-            ])
-          }
-        });
+        if (chartType === "BAND") {
+          // @ts-ignore
+          series.push({
+            name: `${cb}: Min`,
+            type: "line",
+            data: timeSeries.map(ts => ts[0].toFixed(2)),
+            xAxisIndex: idx,
+            yAxisIndex: idx,
+            stack: "confidence-band",
+            symbol: "none",
+            lineStyle: {
+              width: 0,
+              color: "#28548c"
+            }
+          });
+          // @ts-ignore
+          series.push({
+            name: `${cb}: Max`,
+            type: "line",
+            data: timeSeries.map(ts => ts[2].toFixed(2)),
+            xAxisIndex: idx,
+            yAxisIndex: idx,
+            stack: "confidence-band",
+            symbol: "none",
+            lineStyle: {
+              width: 0,
+              color: "#28548c"
+            },
+            areaStyle: {
+              color: new graphic.LinearGradient(0, 0, 0, 1, [
+                {
+                  offset: 0,
+                  color: "rgb(255, 255, 255)"
+                },
+                {
+                  offset: 1,
+                  color: "rgb(103, 0, 31)"
+                }
+              ])
+            }
+          });
+        }
         // @ts-ignore
         series.push({
           name: `${cb}: Median`,
@@ -215,7 +218,7 @@ export default defineComponent({
       this.nr_callbacks = data!.callbacks.length;
       this.nr_apis = data!.apis.length;
       const el = this.$refs.main as HTMLElement;
-      el.style.height = `${this.history.callbacks.length * 360}px`;
+      el.style.height = `${this.history.callbacks.length * 180}px`;
       this.updateChart();
     });
   },
