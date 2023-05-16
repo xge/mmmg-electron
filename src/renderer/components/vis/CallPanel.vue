@@ -261,8 +261,9 @@ export default defineComponent({
   </JsPanel>
 </template>
 
-<style scoped>
+<style>
 .CallDetail {
+  height: 360px;
   width: 640px;
   color: white;
 }
@@ -273,9 +274,10 @@ export default defineComponent({
   display: flex;
   justify-content: space-evenly;
   align-items: center;
+  height: 24px;
 }
 
 .CallDetail > main {
-  height: 360px;
+  height: 336px;
 }
 </style>

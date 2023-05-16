@@ -306,7 +306,6 @@ async function getHistory(
     callbacks: callbacks,
     frames: frames
   };
-  console.debug(h);
   return h;
 }
 
