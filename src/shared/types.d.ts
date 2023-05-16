@@ -21,6 +21,7 @@ type Row = {
   start: number;
   total_time: number;
   self_time: number;
+  self_time_scaled: number;
 };
 
 export type GlobalData = {
@@ -50,10 +51,8 @@ export type PerfLogRow = {
   frame: number;
   type: string;
   parent: string;
-  source_group: string;
   source_module: string;
   source_slot: string;
-  target_group: string;
   target_module: string;
   target_slot: string;
   name: string;
@@ -63,6 +62,7 @@ export type PerfLogRow = {
   start: number;
   total_time: number;
   self_time: number;
+  self_time_scaled: number;
 };
 
 export type Result = {

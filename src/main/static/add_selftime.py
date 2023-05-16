@@ -4,6 +4,7 @@ import logging
 import time
 
 import pandas as pd
+from sklearn.preprocessing import StandardScaler
 from tqdm import tqdm
 from tqdm.contrib.concurrent import process_map
 
@@ -85,8 +86,8 @@ if __name__ == '__main__':
 
         logging.debug("Splitting parents")
         calls[["source", "target"]] = calls.parent.str.split("->", expand=True)
-        calls[["_", "source_group", "source_module", "source_slot"]] = calls.source.str.split("::", expand=True)
-        calls[["_", "target_group", "target_module", "target_slot"]] = calls.target.str.split("::", expand=True)
+        calls[["_", "source_module", "source_slot"]] = calls.source.str.split("::", expand=True)
+        calls[["_", "target_module", "target_slot"]] = calls.target.str.split("::", expand=True)
         calls = calls.drop(columns=["source", "target", "_"])
 
         logging.debug("Calculating self times")
@@ -101,10 +102,17 @@ if __name__ == '__main__':
             end = max(included_frames) - 1
             for f in tqdm(range(start, end), desc=f"Parsing tasks for {api}"):
                 tasks.append(dataframe[dataframe.frame == f])
-            self_times = process_map(get_self_times_for_frame_rec, tasks, max_workers=14, chunksize=25, desc=f"Executing tasks for {api}")
-            self_times = pd.concat(self_times)
+            self_time_values = process_map(get_self_times_for_frame_rec, tasks, max_workers=14, chunksize=25, desc=f"Executing tasks for {api}")
+            self_times = pd.concat(self_time_values)
             self_times = self_times.sort_index()
             df.loc[self_times.index, "self_time"] = self_times
+
+            # Include scaling in pre-processing, as it's horrible to do in js.
+            self_times_scaled = [pd.Series(StandardScaler().fit_transform(x.values.reshape(-1, 1)).reshape(-1),
+                      index=x.index) for x in self_time_values]
+            self_times_scaled = pd.concat(self_times_scaled)
+            self_times_scaled = self_times_scaled.sort_index()
+            df.loc[self_times_scaled.index, "self_time_scaled"] = self_times_scaled
 
         et = time.time()
         logging.info(f"Finished calculations of self time in {(et - st):.2f}s.")

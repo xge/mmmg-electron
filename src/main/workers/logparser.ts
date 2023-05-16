@@ -54,7 +54,6 @@ function handleEvent(row: Row): EventRow {
 
 /**
  * Reduce all event lines to a set of events, identified by frame.
- * TODO: add screenshot to each event.
  * @param events One line per event.
  * @returns One line per frame.
  */
@@ -73,17 +72,15 @@ function handleEvents(events: EventRow[]): EventRow[] {
 function handleCall(row: Row): PerfLogRow {
   const [source, target] = row.parent.split("->");
   /* eslint-disable @typescript-eslint/no-unused-vars */
-  const [_s, source_group, source_module, source_slot] = source.split("::");
+  const [_s, source_module, source_slot] = source.split("::");
   /* eslint-disable @typescript-eslint/no-unused-vars */
-  const [_t, target_group, target_module, target_slot] = target.split("::");
+  const [_t, target_module, target_slot] = target.split("::");
   return {
     frame: row.frame,
     type: row.type,
     parent: row.parent,
-    source_group: source_group,
     source_module: source_module,
     source_slot: source_slot,
-    target_group: target_group,
     target_module: target_module,
     target_slot: target_slot,
     name: row.name,
@@ -92,7 +89,8 @@ function handleCall(row: Row): PerfLogRow {
     api: row.api === "CPU" ? "CPU" : "OpenGL",
     start: row.start,
     total_time: row.total_time,
-    self_time: row.self_time
+    self_time: row.self_time,
+    self_time_scaled: row.self_time_scaled
   };
 }
 
@@ -106,6 +104,7 @@ function mapValues(data: {header: string; index: number; value: string}) {
     case "start":
     case "total_time":
     case "self_time":
+    case "self_time_scaled":
       return parseFloat(value);
     default:
       return value;

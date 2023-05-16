@@ -120,7 +120,7 @@ export default defineComponent({
             <p>
               Resulting csv file should contain the following headers:
               <code>
-                'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time'
+                'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time';'self_time_scaled'
               </code>
             </p>
             <p>

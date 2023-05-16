@@ -132,7 +132,7 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   if (perf_log_st_check) {
     const headers = await getFirstLine(path.join(directory, perf_log_st[0]));
     const expect =
-      "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time'";
+      "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time';'self_time_scaled'";
     perf_log_headers = headers === expect;
   }
 
