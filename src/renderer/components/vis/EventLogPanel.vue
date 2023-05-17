@@ -168,7 +168,7 @@ export default defineComponent({
                   change(s).
                 </summary>
                 <ul class="list-group">
-                  <li v-for="label in event.label.split('|')" class="list-group-item">
+                  <li v-for="(label, index) in event.label.split('|')" :key="index" class="list-group-item">
                     {{ label }}
                   </li>
                 </ul>
