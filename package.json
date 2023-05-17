@@ -24,7 +24,7 @@
     "@types/bootstrap": "^5.2.6",
     "@types/d3": "^7.4.0",
     "@types/drawflow": "^0.0.5",
-    "@types/node": "^20.1.5",
+    "@types/node": "^20.1.7",
     "@types/workerpool": "^6.4.0",
     "@vitejs/plugin-vue": "^4.2.3",
     "@vue/devtools": "^6.5.0",
@@ -40,7 +40,7 @@
     "prettier": "^2.8.8",
     "sass": "^1.62.1",
     "typescript": "5",
-    "vite": "^4.3.6"
+    "vite": "^4.3.7"
   },
   "dependencies": {
     "@img-comparison-slider/vue": "^8.0.0",
@@ -58,7 +58,7 @@
     "image-resize-linear": "^0.1.0",
     "jspanel4": "^4.16.1",
     "p-queue": "^7.3.4",
-    "pinia": "^2.0.36",
+    "pinia": "^2.1.0",
     "vue": "^3.3.2",
     "vue-echarts": "^6.5.5",
     "vue-json-pretty": "^2.2.4",
