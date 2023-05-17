@@ -4,13 +4,13 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
-import {join} from "path";
 import workerpool from "workerpool";
 import type {GlobalResult, GraphDiff, History, HistoryFrame, ModuleGraph, PerfLogRow, Result} from "~shared/types";
 import Graph from "./graph";
 import {group, max, median, min} from "./utils/group";
 import {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
+import * as Splashscreen from "@trodi/electron-splashscreen";
 
 const screenshots = new Map<number, string>();
 const ssim_cache = new Map<string, number>();
@@ -27,15 +27,24 @@ const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
 });
 
 function createWindow(): void {
-  mainWindow = new BrowserWindow({
+  const mainOpts: Electron.BrowserWindowConstructorOptions = {
     width: 1920,
     height: 1080,
     webPreferences: {
-      preload: join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.js"),
       nodeIntegration: false,
       contextIsolation: true
     }
-  });
+  };
+  const config: Splashscreen.Config = {
+    windowOpts: mainOpts,
+    templateUrl: `${__dirname}/static/splash-screen.html`,
+    splashScreenOpts: {
+      width: 450,
+      height: 150
+    }
+  };
+  mainWindow = Splashscreen.initSplashScreen(config);
 
   if (process.env.NODE_ENV === "development") {
     const rendererPort = process.argv[2];
