@@ -3,6 +3,9 @@ import * as fs from "node:fs";
 import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "~shared/types";
 import csv from "csv-parser";
 
+const LABEL_DELIMITER = "^";
+const EVENT_DELIMITER = "|";
+
 export type LogParser = {
   parse: (path: string) => Promise<Result>;
 };
@@ -48,7 +51,7 @@ function handleGlobals(rows: GlobalRow[], events: EventRow[]): GlobalResult {
 function handleEvent(row: Row): EventRow {
   return {
     frame: row.frame,
-    label: `${row.parent} ${row.name} ${row.comment}`
+    label: [row.parent, row.name, row.comment].join(LABEL_DELIMITER)
   };
 }
 
@@ -63,7 +66,7 @@ function handleEvents(events: EventRow[]): EventRow[] {
     if (!result.has(event.frame)) {
       result.set(event.frame, event.label);
     } else {
-      result.set(event.frame, `${result.get(event.frame)}|${event.label}`);
+      result.set(event.frame, [result.get(event.frame), event.label].join(EVENT_DELIMITER));
     }
   });
   return Array.from(result, ([frame, label]) => ({frame: frame, label: label} as EventRow));

@@ -7,6 +7,9 @@ import {useModuleGraphStore} from "../../stores/modulegraph";
 import DivergentBar from "./DivergentBar.vue";
 import JsPanel from "./JsPanel.vue";
 
+const LABEL_DELIMITER = "^";
+const EVENT_DELIMITER = "|";
+
 type EventLogRow = EventRow & {
   ssim?: number;
 };
@@ -17,6 +20,8 @@ export default defineComponent({
     return {moduleGraphStore};
   },
   data: () => ({
+    eventDelimiter: EVENT_DELIMITER,
+    labelDelimiter: LABEL_DELIMITER,
     ssimCache: {} as {
       [key: string]: number;
     },
@@ -159,24 +164,38 @@ export default defineComponent({
           >
             <td>{{ event.frame }}</td>
             <td>
-              <span v-if="event.label.split('|').length === 1">
-                {{ event.label }}
+              <span v-if="event.label.split(eventDelimiter).length === 1">
+                {{ event.label.replaceAll(labelDelimiter, " ") }}
               </span>
-              <details v-if="event.label.split('|').length > 1">
+              <details v-if="event.label.split(eventDelimiter).length > 1">
                 <summary>
-                  {{ event.label.split("|")[0].split(" ")[0] }} and {{ event.label.split("|").length - 1 }} other
-                  change(s).
+                  {{ event.label.split(eventDelimiter)[0].split(labelDelimiter)[0] }} and
+                  {{ event.label.split(eventDelimiter).length - 1 }} other change(s):
                 </summary>
-                <ul class="list-group">
-                  <li v-for="(label, index) in event.label.split('|')" :key="index" class="list-group-item">
-                    {{ label }}
-                  </li>
-                </ul>
+                <table class="table table-striped table-hover table-sm table-responsive">
+                  <thead>
+                    <tr>
+                      <th scope="col">parent</th>
+                      <th scope="col">name</th>
+                      <th scope="col">comment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="label in event.label.split(eventDelimiter)" :key="label">
+                      <td v-for="text in label.split(labelDelimiter)" :key="`${label}-${text}`">{{ text }}</td>
+                    </tr>
+                  </tbody>
+                </table>
               </details>
             </td>
             <td class="w-150 p-0">
               <div class="progress">
-                <div class="progress-bar" :style="`width: ${ssim[event.frame] * 100}%`" v-if="ssim[event.frame]">
+                <div
+                  class="progress-bar"
+                  :style="`width: ${ssim[event.frame] * 100}%`"
+                  v-if="ssim[event.frame]"
+                  :title="`MS-SSIM: ${ssim[event.frame].toFixed(3)}`"
+                >
                   {{ ssim[event.frame].toFixed(3) }}
                 </div>
               </div>

@@ -51,7 +51,7 @@ function createWindow(): void {
     mainWindow.loadURL(`http://localhost:${rendererPort}`);
     mainWindow.webContents.openDevTools();
   } else {
-    mainWindow.loadFile(join(app.getAppPath(), "renderer", "index.html"));
+    mainWindow.loadFile(path.join(app.getAppPath(), "renderer", "index.html"));
   }
 }
 
