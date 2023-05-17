@@ -9,9 +9,7 @@
     "type-check": "vue-tsc --noEmit",
     "dev": "node scripts/dev-server.js",
     "build": "node scripts/build.js && electron-builder",
-    "build:win": "node scripts/build.js && electron-builder --win",
-    "build:mac": "node scripts/build.js && electron-builder --mac",
-    "build:linux": "node scripts/build.js && electron-builder --linux"
+    "build:win": "node scripts/build.js && electron-builder --win"
   },
   "repository": "https://github.com/xge/mmmg-electron",
   "author": {

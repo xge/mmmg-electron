@@ -1,19 +1,18 @@
 {
   "appId": "de.hagen-tarner.mmmg",
+  "productName": "MMMG::MegaMolModuleGraphs",
   "directories": {
+    "buildResources": "build",
     "output": "dist"
   },
   "nsis": {
     "oneClick": false,
     "perMachine": false,
     "allowToChangeInstallationDirectory": true,
-    "shortcutName": "Electron App"
+    "shortcutName": "MMMG::MegaMolModuleGraphs"
   },
   "win": {
     "target": "nsis"
-  },
-  "linux": {
-    "target": ["snap"]
   },
   "files": [
     "build/main/**/*",
