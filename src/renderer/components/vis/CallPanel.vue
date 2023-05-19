@@ -46,7 +46,7 @@ export default defineComponent({
         headerTitle: this.call.parent,
         headerControls: {
           maximize: "remove",
-          close: {size: "md"}
+          close: {size: "sm"}
         },
         onclosed: () => {
           this.moduleGraphStore.selectCall(this.call);
@@ -58,12 +58,15 @@ export default defineComponent({
     },
     options() {
       return this.moduleGraphStore.panelDefaultOptions;
+    },
+    title() {
+      return `API: ${this.api}`;
     }
   },
   methods: {
     updateChart() {
       const frames = [] as HistoryFrame[];
-      for (const value of Object.values(this.history.frames)) {
+      for (const value of this.history.frames) {
         if (value.api === this.api) {
           frames.push(value);
         }
@@ -176,17 +179,24 @@ export default defineComponent({
             }
           }
         });
-        legendData.push(cb);
+        legendData.push(`${cb}: Median`);
         grids.push({
-          top: `${idx * Math.ceil(100 / callbacks.length)}%`,
-          height: "35%",
+          top: `${10 + idx * Math.ceil(100 / callbacks.length)}%`,
+          height: `${Math.ceil(100 / callbacks.length) - 15}%`,
           show: true
         });
       });
 
       this.option = {
+        title: {
+          text: this.title
+        },
         xAxis: xAxes,
         yAxis: yAxes,
+        textStyle: {
+          fontFamily: "system-ui",
+          fontSize: 10
+        },
         tooltip: {
           trigger: "axis",
           axisPointer: {
@@ -202,10 +212,10 @@ export default defineComponent({
         },
         series: series,
         legend: {
-          top: "33%",
-          right: 2,
-          data: legendData,
-          orient: "vertical"
+          // top: "33%",
+          // right: 2,
+          data: legendData
+          // orient: "vertical"
         },
         grid: grids
       };
@@ -241,19 +251,6 @@ export default defineComponent({
 <template>
   <JsPanel :visible="true" :options="callOptions">
     <div class="CallDetail">
-      <header>
-        <div>
-          <small>
-            This call contains {{ nr_entries }} entries in {{ nr_callbacks }} callbacks across {{ nr_apis }} APIs.
-          </small>
-        </div>
-        <div>
-          <label for="selectApi">API:</label>
-          <select id="selectApi" v-model="api">
-            <option v-for="api in apis" :key="api" :value="api">{{ api }}</option>
-          </select>
-        </div>
-      </header>
       <main ref="main">
         <v-chart :option="option" autoresize class="chart" />
       </main>
@@ -278,6 +275,6 @@ export default defineComponent({
 }
 
 .CallDetail > main {
-  height: 336px;
+  height: 360px;
 }
 </style>

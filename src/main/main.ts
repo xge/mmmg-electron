@@ -213,13 +213,14 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
 
 async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
   console.time(`Get frame data for f${frame}`);
+  const ev = getEventForFrame(frame);
   const ss = getScreenshotForFrame(frame);
-  console.log(`Frame ${frame} is mapped to event ${ss}`);
+  console.log(`Frame ${frame} is mapped to event ${ev} and contains screenshot ${ss}.`);
   const img = await pool_i.exec<typeof load>("load", [screenshots.get(ss)!]);
   const g = new Graph(img.graph_definition);
   const mg = g.asModuleGraph(true, {frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
 
-  const ev = getEventForScreenshot(ss);
+  // const ev = getEventForScreenshot(ss);
   const e = parseResult.events.find(event => event.frame === ev);
   mg.event = e;
 
@@ -227,7 +228,7 @@ async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<
   return mg;
 }
 
-function getEventForScreenshot(screenshot_key: number): number {
+function getEventForFrame(screenshot_key: number): number {
   const available_events = parseResult.events.map(e => e.frame).sort((a, b) => a - b);
   return findClosestBefore(screenshot_key, available_events);
 }
@@ -327,6 +328,8 @@ async function getDiff(event: IpcMainInvokeEvent, first: number, second: number)
       const first_g = new Graph(first_i.graph_definition);
       const second_g = new Graph(second_i.graph_definition);
       return {
+        first: first_g.asModuleGraph(),
+        second: second_g.asModuleGraph(),
         diff: detailedDiff(first_g.asModuleGraph(), second_g.asModuleGraph()),
         ssim: ssim_val
       };

@@ -119,6 +119,8 @@ export type Time = {
 };
 
 export type GraphDiff = {
+  first: ModuleGraph;
+  second: ModuleGraph;
   diff: {};
   ssim: number;
 };

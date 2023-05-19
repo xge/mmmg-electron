@@ -111,6 +111,10 @@ export default defineComponent({
       }
 
       this.option = {
+        textStyle: {
+          fontFamily: "system-ui",
+          fontSize: 10
+        },
         tooltip: {
           trigger: "axis",
           position: function (pt: [number, number]) {

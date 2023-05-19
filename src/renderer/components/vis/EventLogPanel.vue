@@ -133,7 +133,7 @@ export default defineComponent({
             <th scope="col">
               Reference
               <br />
-              <div class="btn-group btn-grou-sm" v-if="moduleGraphStore.currentEvent.frame">
+              <div class="btn-group btn-group-sm" v-if="moduleGraphStore.currentEvent.frame">
                 <button class="btn btn-primary btn-sm">Event {{ moduleGraphStore.currentEvent.frame }}</button>
                 <button class="btn btn-primary btn-sm" @click="scrollTo('first')"><i class="bi bi-search"></i></button>
               </div>
@@ -141,7 +141,7 @@ export default defineComponent({
             <th scope="col">
               Compare to
               <br />
-              <div class="btn-group btn-grou-sm" v-if="moduleGraphStore.secondEvent.frame">
+              <div class="btn-group btn-group-sm" v-if="moduleGraphStore.secondEvent.frame">
                 <button class="btn btn-secondary btn-sm">Event {{ moduleGraphStore.secondEvent.frame }}</button>
                 <button class="btn btn-secondary btn-sm" @click="scrollTo('second')">
                   <i class="bi bi-search"></i>

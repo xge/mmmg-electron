@@ -6,6 +6,10 @@
 import {createPinia} from "pinia";
 import {createApp} from "vue";
 import {createRouter, createWebHashHistory} from "vue-router";
+
+import VueDiff from "vue-diff";
+import "vue-diff/dist/index.css";
+
 import App from "./App.vue";
 import "./style.scss";
 
@@ -26,4 +30,5 @@ const app = createApp(App);
 app.config.performance = process.env.NODE_ENV === "development";
 app.use(router);
 app.use(createPinia());
+app.use(VueDiff);
 app.mount("#app");

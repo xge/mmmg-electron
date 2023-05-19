@@ -5,10 +5,11 @@ import GlobalTimeline from "./GlobalTimeline.vue";
 import FullscreenSpinner from "../FullscreenSpinner.vue";
 import DrawFlow from "./DrawFlow.vue";
 import EventLogPanel from "./EventLogPanel.vue";
+import DiffPanel from "./DiffPanel.vue";
 
 export default defineComponent({
   name: "VisualizationComponent",
-  components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel},
+  components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, DiffPanel},
   setup() {
     const moduleGraphStore = useModuleGraphStore();
     moduleGraphStore.getGlobalData();
@@ -16,6 +17,9 @@ export default defineComponent({
     return {moduleGraphStore};
   },
   computed: {
+    diff() {
+      return this.moduleGraphStore.diff;
+    },
     loading() {
       return this.moduleGraphStore.loading;
     }
@@ -41,6 +45,7 @@ export default defineComponent({
     <draw-flow />
   </div>
   <event-log-panel />
+  <diff-panel v-if="diff.diff" />
 </template>
 
 <style scoped>
