@@ -1,4 +1,4 @@
-import {ModuleGraph, Module, ModuleGraphCall, PerfLogRow, Slot} from "~shared/types";
+import {Module, ModuleGraph, ModuleGraphCall, PerfLogRow, Slot} from "~shared/types";
 
 type AnnotateOpts = {
   perf_log: PerfLogRow[];
