@@ -1,6 +1,6 @@
-# MMMG-Electron
+# MMMG::Electron
 
-The MegaMolModuleGraph Electon variant.
+The **M**ega**M**ol**M**odule**G**raph Electron variant.
 
 ![teaser.png](teaser.png)
 
