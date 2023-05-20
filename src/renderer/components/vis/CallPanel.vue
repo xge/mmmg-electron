@@ -121,8 +121,7 @@ export default defineComponent({
             stack: "confidence-band",
             symbol: "none",
             lineStyle: {
-              width: 0,
-              color: "#28548c"
+              width: 0
             }
           });
           // @ts-ignore
@@ -137,10 +136,6 @@ export default defineComponent({
             markLine: {
               symbol: "none",
               animation: false,
-              lineStyle: {
-                color: "white",
-                type: "solid"
-              },
               data: [
                 {
                   xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
@@ -163,14 +158,13 @@ export default defineComponent({
             stack: "confidence-band",
             symbol: "none",
             lineStyle: {
-              width: 0,
-              color: "#28548c"
+              width: 0
             },
             areaStyle: {
               color: new graphic.LinearGradient(0, 0, 0, 1, [
                 {
                   offset: 0,
-                  color: "rgb(255, 255, 255)"
+                  color: "rgb(242, 239, 238)"
                 },
                 {
                   offset: 1,
@@ -193,8 +187,9 @@ export default defineComponent({
               symbol: "none",
               animation: false,
               lineStyle: {
-                color: "white",
-                type: "solid"
+                color: "rgb(242, 239, 238)",
+                type: "solid",
+                width: 1
               },
               data: [
                 {
