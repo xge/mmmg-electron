@@ -35,7 +35,8 @@ export default defineComponent({
       language="json"
       :current="JSON.stringify(diff.first, undefined, 2)"
       :prev="JSON.stringify(diff.second, undefined, 2)"
-      folding
+      mode="split"
+      :folding="false"
     />
   </js-panel>
 </template>

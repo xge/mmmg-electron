@@ -127,6 +127,34 @@ export default defineComponent({
           });
           // @ts-ignore
           series.push({
+            name: `${cb}: Median`,
+            type: "line",
+            data: timeSeries.map(ts => ts[1].toFixed(2)),
+            xAxisIndex: idx,
+            yAxisIndex: idx,
+            connectNulls: true,
+            symbol: "none",
+            markLine: {
+              symbol: "none",
+              animation: false,
+              lineStyle: {
+                color: "white",
+                type: "solid"
+              },
+              data: [
+                {
+                  xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
+                  name: this.moduleGraphStore.currentFrame
+                }
+              ],
+              label: {
+                show: false
+              }
+            }
+          });
+          legendData.push(`${cb}: Median`);
+          // @ts-ignore
+          series.push({
             name: `${cb}: Max`,
             type: "line",
             data: timeSeries.map(ts => ts[2].toFixed(2)),
@@ -151,35 +179,36 @@ export default defineComponent({
               ])
             }
           });
-        }
-        // @ts-ignore
-        series.push({
-          name: `${cb}: Median`,
-          type: "line",
-          data: timeSeries.map(ts => ts[1].toFixed(2)),
-          xAxisIndex: idx,
-          yAxisIndex: idx,
-          connectNulls: true,
-          symbol: "none",
-          markLine: {
+        } else if (chartType === "SINGLE") {
+          // @ts-ignore
+          series.push({
+            name: cb,
+            type: "line",
+            data: timeSeries.map(ts => ts[1].toFixed(2)),
+            xAxisIndex: idx,
+            yAxisIndex: idx,
+            connectNulls: true,
             symbol: "none",
-            animation: false,
-            lineStyle: {
-              color: "white",
-              type: "solid"
-            },
-            data: [
-              {
-                xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
-                name: this.moduleGraphStore.currentFrame
+            markLine: {
+              symbol: "none",
+              animation: false,
+              lineStyle: {
+                color: "white",
+                type: "solid"
+              },
+              data: [
+                {
+                  xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
+                  name: this.moduleGraphStore.currentFrame
+                }
+              ],
+              label: {
+                show: false
               }
-            ],
-            label: {
-              show: false
             }
-          }
-        });
-        legendData.push(`${cb}: Median`);
+          });
+          legendData.push(cb);
+        }
         grids.push({
           top: `${10 + idx * Math.ceil(100 / callbacks.length)}%`,
           height: `${Math.ceil(100 / callbacks.length) - 15}%`,

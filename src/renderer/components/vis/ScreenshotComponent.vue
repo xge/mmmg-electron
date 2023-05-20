@@ -42,11 +42,11 @@ export default defineComponent({
 });
 </script>
 <template>
-  <img v-if="second === '-1' && first !== '-1'" :src="first" height="360" width="640" />
+  <img v-if="second === '-1' && first !== '-1'" :src="first" class="img-fluid" />
   <div v-if="second !== '-1'" class="comp">
     <ImgComparisonSlider>
-      <img :src="first" slot="first" height="360" width="640" />
-      <img :src="second" slot="second" height="360" width="640" />
+      <img :src="first" slot="first" class="img-fluid" />
+      <img :src="second" slot="second" class="img-fluid" />
     </ImgComparisonSlider>
     <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
       MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}

@@ -1,5 +1,5 @@
 <script lang="ts">
-import MEGAMOL_THEME from "../../megamol2.echarts.json";
+import MEGAMOL_THEME from "../../megamol.echarts.json";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 import ScreenshotComponent from "./ScreenshotComponent.vue";
 import {LineChart} from "echarts/charts";
