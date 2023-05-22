@@ -1,4 +1,5 @@
 <script lang="ts">
+import VueJsonPretty from "vue-json-pretty";
 import {defineComponent} from "vue";
 import JsPanel from "./JsPanel.vue";
 import {useModuleGraphStore} from "../../stores/modulegraph";
@@ -10,7 +11,7 @@ export default defineComponent({
     return {moduleGraphStore};
   },
   data: () => ({}),
-  components: {JsPanel},
+  components: {JsPanel, VueJsonPretty},
   computed: {
     diff() {
       return this.moduleGraphStore.diff;
@@ -31,12 +32,17 @@ export default defineComponent({
 
 <template>
   <js-panel :visible="true" :options="panelOptions">
-    <Diff
-      language="json"
-      :current="JSON.stringify(diff.first, undefined, 2)"
-      :prev="JSON.stringify(diff.second, undefined, 2)"
-      mode="split"
-      :folding="false"
+    <vue-json-pretty
+      :data="diff.diff"
+      :deep="2"
+      :show-length="true"
+      :show-icon="true"
+      :show-double-quotes="false"
+      :collapsed-on-click-brackets="true"
     />
   </js-panel>
 </template>
+
+<style lang="scss">
+@import "vue-json-pretty/lib/styles.css";
+</style>

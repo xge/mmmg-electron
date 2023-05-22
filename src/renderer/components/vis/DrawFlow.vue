@@ -40,12 +40,12 @@ export default defineComponent({
         // ref ist highest value -> everything else is cheaper -> use blue scale
         const s = d3
           .scaleLinear<string>()
-          .domain([domain[0], domain[1]])
+          .domain([domain[1], domain[0]])
           .range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
         return s(temp);
       } else {
         // we need a diverging scale
-        const s = d3.scaleDiverging(d3.interpolateRdBu).domain([domain[2], domain[1], domain[0]]);
+        const s = d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
         return s(temp);
       }
     },
@@ -261,11 +261,6 @@ export default defineComponent({
       if (!tickLabels.has(domain[2])) {
         tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(3)} ms`);
       }
-      // [
-      //   `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`,
-      //   `${midTickValue.toFixed(3)} ms`,
-      //   `+${Math.abs(maxTickValue - midTickValue).toFixed(3)} ms`
-      // ];
 
       if (domain[0] === domain[1]) {
         // ref is lowest value -> everything else is more expensive -> use red scale
@@ -292,10 +287,7 @@ export default defineComponent({
         }) as SVGSVGElement;
         document.querySelector("div.colorLegend")!.replaceChildren(l);
       } else {
-        const s = d3.scaleDiverging<string>(d3.interpolateRdBu).domain([domain[0], domain[1], domain[2]]);
-        console.log(s(domain[0]));
-        console.log(s(domain[1]));
-        console.log(s(domain[2]));
+        const s = d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
         const l = Legend(s, {
           ticks: 3,
           tickValues: domain.reverse(),

@@ -275,6 +275,19 @@ export default defineComponent({
 <template>
   <JsPanel :visible="true" :options="callOptions">
     <div class="CallDetail">
+      <header>
+        <div>
+          <small>
+            This call contains {{ nr_entries }} entries in {{ nr_callbacks }} callbacks across {{ nr_apis }} APIs.
+          </small>
+        </div>
+        <div>
+          <label for="selectApi">API:</label>
+          <select id="selectApi" v-model="api">
+            <option v-for="api in apis" :key="api" :value="api">{{ api }}</option>
+          </select>
+        </div>
+      </header>
       <main ref="main">
         <v-chart :option="option" autoresize class="chart" />
       </main>
@@ -282,7 +295,7 @@ export default defineComponent({
   </JsPanel>
 </template>
 
-<style>
+<style lang="scss">
 .CallDetail {
   height: 360px;
   width: 640px;
@@ -299,6 +312,6 @@ export default defineComponent({
 }
 
 .CallDetail > main {
-  height: 360px;
+  height: 336px;
 }
 </style>
