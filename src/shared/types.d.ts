@@ -121,8 +121,29 @@ export type Time = {
 export type GraphDiff = {
   first: ModuleGraph;
   second: ModuleGraph;
-  diff: {};
+  diff: {
+    modules: ModuleDiff[];
+    calls: CallDiff[];
+  };
   ssim: number;
+};
+
+type ModuleDiff = {
+  name: string;
+  deleted: boolean;
+  parameterChanges: ModuleParamDiff[];
+};
+
+type ModuleParamDiff = {
+  name: string;
+  oldValue: string | number;
+  newValue: string | number;
+};
+
+type CallDiff = {
+  call: ModuleGraphCall;
+  deleted: boolean;
+  delta: number;
 };
 
 export type History = {

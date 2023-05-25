@@ -5,9 +5,9 @@ import DrawFlowModule from "./DrawFlowModule.vue";
 import * as dagre from "@pintora/dagre";
 import * as graphlib from "@pintora/graphlib";
 import * as d3 from "d3";
-import type {ConnectionEvent} from "drawflow";
+import type {ConnectionEvent, DrawflowExport} from "drawflow";
 import Drawflow from "drawflow";
-import {defineComponent, getCurrentInstance, h, markRaw, render} from "vue";
+import {defineComponent, getCurrentInstance, h, render} from "vue";
 import type {ModuleGraphCall, Time} from "~shared/types";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 
@@ -37,7 +37,7 @@ export default defineComponent({
         return s(temp);
       }
       if (domain[1] === domain[2]) {
-        // ref ist highest value -> everything else is cheaper -> use blue scale
+        // ref is highest value -> everything else is cheaper -> use blue scale
         const s = d3
           .scaleLinear<string>()
           .domain([domain[1], domain[0]])
@@ -90,7 +90,7 @@ export default defineComponent({
         const OUT = mod.slots.filter(s => s.type === "OUT");
         const IN = mod.slots.filter(s => s.type === "IN");
 
-        this.editor.registerNode(mod.name, markRaw(DrawFlowModule), {mod: mod}, {});
+        this.editor.registerNode(mod.name, DrawFlowModule, {mod: mod}, {});
         const n = this.editor.addNode(mod.name, IN.length, OUT.length, mod.x, mod.y, mod.type, {}, mod.name, "vue");
         this.nodeIds[mod.name] = n;
       }
@@ -125,15 +125,17 @@ export default defineComponent({
         this.references.push({key: c.parent, value: c.temp});
       }
 
+      const layout = this.layoutGraph(this.editor.export());
+      this.editor.clear();
+      this.editor.import(layout);
+
       this.reference = Math.max(...this.references.map(r => r.value));
-      this.layoutGraph();
     },
     reference() {
       this.colorCalls();
     }
   },
   methods: {
-    addCallLabels() {},
     colorCalls() {
       const domain_values = this.moduleGraph.calls.map(call => call.temp);
       let domain = [Math.min(...domain_values), this.reference, Math.max(...domain_values)];
@@ -176,11 +178,11 @@ export default defineComponent({
         }.input_${input_slot_id + 1}`
       );
     },
-    layoutGraph() {
+    layoutGraph(graph: DrawflowExport): DrawflowExport {
       const g = new graphlib.Graph({directed: true, multigraph: true});
       g.setGraph({rankdir: "LR", nodesep: 150, ranksep: 250, edgesep: 20});
 
-      const exported = this.editor.export();
+      const exported = graph;
       const df = exported.drawflow.Home;
       for (const key of Object.keys(df.data)) {
         const node = df.data[key];
@@ -211,24 +213,7 @@ export default defineComponent({
         node.pos_y = g_node.y;
       }
 
-      this.editor.clear();
-      this.editor.import(exported);
-      this.colorCalls();
-      this.addCallLabels();
-
-      g.nodes().forEach(function (v) {
-        console.debug("Node " + v + ": " + JSON.stringify(g.node(v)));
-      });
-
-      const that = this;
-      g.edges().forEach(function (e) {
-        console.debug("Edge " + e.v + " -> " + e.w + ": " + JSON.stringify(g.edge(e)));
-        const edge = g.edge(e);
-        that.labelPoints.push({
-          parent: edge.parent as string,
-          labelPoint: edge.labelPoint as LabelPoint
-        });
-      });
+      return exported;
     },
     selectModule(drawflowId: number) {
       const drawflowNode = this.editor.getNodeFromId(drawflowId);

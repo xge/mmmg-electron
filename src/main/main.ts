@@ -1,16 +1,28 @@
-import {detailedDiff} from "deep-object-diff";
+import * as Splashscreen from "@trodi/electron-splashscreen";
 import {BrowserWindow, IpcMainInvokeEvent, app, dialog, ipcMain, session} from "electron";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
-import type {GlobalResult, GraphDiff, History, HistoryFrame, ModuleGraph, PerfLogRow, Result} from "~shared/types";
+import type {
+  CallDiff,
+  GlobalResult,
+  GraphDiff,
+  History,
+  HistoryFrame,
+  Module,
+  ModuleDiff,
+  ModuleGraph,
+  ModuleGraphCall,
+  ModuleParamDiff,
+  PerfLogRow,
+  Result
+} from "~shared/types";
 import Graph from "./graph";
 import {group, max, median, min} from "./utils/group";
 import {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
-import * as Splashscreen from "@trodi/electron-splashscreen";
 
 const screenshots = new Map<number, string>();
 const ssim_cache = new Map<string, number>();
@@ -141,7 +153,7 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   if (perf_log_st_check) {
     const headers = await getFirstLine(path.join(directory, perf_log_st[0]));
     const expect =
-      "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time';'self_time_scaled'";
+      "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time';'self_time_scaled';'total_time_scaled'";
     perf_log_headers = headers === expect;
   }
 
@@ -319,18 +331,93 @@ async function getHistory(
   return h;
 }
 
+function getCallDiff(first: ModuleGraphCall[], second: ModuleGraphCall[]): CallDiff[] {
+  const result = [] as CallDiff[];
+  first.forEach(call => {
+    const included = second.map(c => c.parent).includes(call.parent);
+    if (included) {
+      result.push({call: call, deleted: false, delta: 0.0});
+    } else {
+      result.push({call: call, deleted: true, delta: 0.0});
+    }
+  });
+  return result;
+}
+
+function getModDiff(first: Module[], second: Module[]): ModuleDiff[] {
+  const result = [] as ModuleDiff[];
+  first.forEach(mod => {
+    const included = second.map(m => m.name).includes(mod.name);
+    if (included) {
+      const parameterChanges: ModuleParamDiff[] = [];
+
+      // Create a map of current parameter values
+      const currentValues = new Map<string, string>();
+
+      // FIXME: key generation is broken, see screenshot
+
+      // Parameters can be nested
+      Object.entries(mod.parameters).forEach(([key, val]) => {
+        if (typeof val === "string") {
+          currentValues.set(key, val);
+        } else if (typeof val === "object") {
+          Object.entries(val).forEach(([subkey, subval]) => {
+            currentValues.set(`${key}::${subkey}`, subval);
+          });
+        }
+      });
+      // find changed parameters
+      const secondMod = second.filter(m => m.name === mod.name)[0];
+      Object.entries(secondMod.parameters).forEach(([key, val]) => {
+        if (typeof val === "string") {
+          const oldValue = currentValues.get(key)!;
+          if (oldValue !== val) {
+            parameterChanges.push({
+              name: key,
+              oldValue: oldValue,
+              newValue: val
+            });
+          }
+        } else if (typeof val === "object") {
+          Object.entries(val).forEach(([subkey, subval]) => {
+            const oldValue = currentValues.get(`${key}::${subkey}`)!;
+            if (oldValue !== subval) {
+              parameterChanges.push({
+                name: `${key}::${subkey}`,
+                oldValue: oldValue,
+                newValue: subval
+              });
+            }
+          });
+        }
+      });
+      result.push({name: mod.name, deleted: false, parameterChanges: parameterChanges});
+    } else {
+      result.push({name: mod.name, deleted: true, parameterChanges: []});
+    }
+  });
+  return result;
+}
+
 async function getDiff(event: IpcMainInvokeEvent, first: number, second: number): Promise<GraphDiff> {
   const ssim_val = await getSsim(event, first, second);
   const first_p = screenshots.get(getScreenshotForFrame(first))!;
   const second_p = screenshots.get(getScreenshotForFrame(second))!;
   return Promise.all([pool_i.exec<typeof load>("load", [first_p]), pool_i.exec<typeof load>("load", [second_p])]).then(
     ([first_i, second_i]) => {
-      const first_g = new Graph(first_i.graph_definition);
-      const second_g = new Graph(second_i.graph_definition);
+      const first_g = new Graph(first_i.graph_definition).asModuleGraph();
+      const second_g = new Graph(second_i.graph_definition).asModuleGraph();
+
+      const calldiff = getCallDiff(first_g.calls, second_g.calls);
+      const moddiff = getModDiff(first_g.modules, second_g.modules);
+
       return {
-        first: first_g.asModuleGraph(),
-        second: second_g.asModuleGraph(),
-        diff: detailedDiff(first_g.asModuleGraph(), second_g.asModuleGraph()),
+        first: first_g,
+        second: second_g,
+        diff: {
+          calls: calldiff,
+          modules: moddiff
+        },
         ssim: ssim_val
       };
     }

@@ -33,9 +33,17 @@ export default defineComponent({
   },
   watch: {
     currentFrame() {
+      if (this.currentFrame === -1) {
+        this.first = "-1";
+        return;
+      }
       q.add(() => window.electron.getImg(this.currentFrame), {priority: 1}).then(result => (this.first = result!));
     },
     secondFrame() {
+      if (this.secondFrame === -1) {
+        this.second = "-1";
+        return;
+      }
       q.add(() => window.electron.getImg(this.secondFrame), {priority: 1}).then(result => (this.second = result!));
     }
   }
