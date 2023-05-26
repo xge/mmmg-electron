@@ -20,7 +20,7 @@ import type {
   Result
 } from "~shared/types";
 import Graph from "./graph";
-import {group, max, median, min} from "./utils/group";
+import * as d3 from "d3-array";
 import {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
 
@@ -291,7 +291,7 @@ async function getHistory(
   const end = Math.min(frame + historySize, maxIncludedFrame);
   const result = parseResult.perf_log.filter(row => row.parent === parent && row.frame > start && row.frame <= end);
   // api, name, frame, self_time
-  const d3r = group(
+  const d3r = d3.group(
     result,
     (d: PerfLogRow) => d.api,
     (d: PerfLogRow) => d.name,
@@ -310,9 +310,9 @@ async function getHistory(
           name: name,
           frame: frame,
           frame_indices: frame_indices,
-          st_min: min(self_times)!,
-          st_median: median(self_times)!,
-          st_max: max(self_times)!
+          st_min: d3.min(self_times)!,
+          st_median: d3.median(self_times)!,
+          st_max: d3.max(self_times)!
         });
       }
     }
