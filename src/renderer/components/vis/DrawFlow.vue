@@ -27,6 +27,7 @@ export default defineComponent({
     reference: "",
     references: [] as string[],
     metric: "self_time" as "self_time" | "total_time",
+    metricPinned: false,
     metrics: [
       {key: "self_time", value: "Self time"},
       {key: "total_time", value: "Total time"}
@@ -222,6 +223,9 @@ export default defineComponent({
 
       return exported;
     },
+    pinMetric() {
+      this.metricPinned = !this.metricPinned;
+    },
     selectModule(drawflowId: number) {
       const drawflowNode = this.editor.getNodeFromId(drawflowId);
       console.log(drawflowNode);
@@ -230,8 +234,10 @@ export default defineComponent({
       const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
       if (Object.keys(c.time).length > 0) {
         this.moduleGraphStore.selectCall(c);
-        this.reference = c.parent;
-        this.colorCalls();
+        if (!this.metricPinned) {
+          this.reference = c.parent;
+          this.colorCalls();
+        }
       }
     },
     updateColorLegend(domain: number[]) {
@@ -280,17 +286,30 @@ export default defineComponent({
   <div id="canvas">
     <div id="drawflowLegend">
       <form>
-        <div class="mb-2">
-          <label for="referenceSelect" class="form-label">Reference:</label>
-          <select v-model="reference" class="form-select form-select-sm" id="referenceSelect">
-            <option v-for="r in references" :value="r" :key="r">{{ r }}</option>
-          </select>
+        <div class="row mb-2">
+          <div class="col-11">
+            <div class="form-floating">
+              <select v-model="reference" class="form-select" id="referenceSelect" :disabled="metricPinned">
+                <option v-for="r in references" :value="r" :key="r">{{ r }}</option>
+              </select>
+              <label for="referenceSelect">Reference</label>
+            </div>
+          </div>
+          <div class="col-1">
+            <button type="button" class="btn btn-secondary" @click="pinMetric()">
+              <i :class="{'bi bi-pin-angle': !metricPinned, 'bi bi-pin-fill': metricPinned}"></i>
+            </button>
+          </div>
         </div>
-        <div class="mb-2">
-          <label for="metricSelect" class="form-label">Metric:</label>
-          <select v-model="metric" class="form-select form-select-sm" id="metricSelect">
-            <option v-for="m in metrics" :value="m.key" :key="m.key">{{ m.value }}</option>
-          </select>
+        <div class="row mb-2">
+          <div class="col">
+            <div class="form-floating">
+              <select v-model="metric" class="form-select" id="metricSelect">
+                <option v-for="m in metrics" :value="m.key" :key="m.key">{{ m.value }}</option>
+              </select>
+              <label for="metricSelect">Metric</label>
+            </div>
+          </div>
         </div>
       </form>
       Color Legend
@@ -362,5 +381,9 @@ export default defineComponent({
 
 .neutral {
   box-shadow: 0px 0px 10px 2px var(--bs-blue);
+}
+
+path.selected {
+  stroke-width: 15px !important;
 }
 </style>
