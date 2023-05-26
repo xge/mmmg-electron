@@ -24,8 +24,13 @@ export default defineComponent({
     minimap: {},
     nodeIds: {} as {[key: string]: number},
     callIds: [] as {parent: string; outputNodeId: string; inputNodeId: string; outputName: string; inputName: string}[],
-    reference: -1.0,
-    references: [] as {key: string; value: number}[]
+    reference: "",
+    references: [] as string[],
+    metric: "self_time" as "self_time" | "total_time",
+    metrics: [
+      {key: "self_time", value: "Self time"},
+      {key: "total_time", value: "Total time"}
+    ]
   }),
   computed: {
     calls() {
@@ -51,6 +56,9 @@ export default defineComponent({
     this.editor.on("connectionSelected", link => this.selectCall(link));
   },
   watch: {
+    metric() {
+      this.colorCalls();
+    },
     moduleGraph() {
       this.editor.clear();
       this.moduleGraphStore.selectedCalls.clear();
@@ -88,7 +96,7 @@ export default defineComponent({
         });
 
         if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
-          this.references.push({key: c.parent, value: c.time[this.moduleGraphStore.currentFrame].self_time_scaled});
+          this.references.push(c.parent);
         }
       }
 
@@ -96,7 +104,7 @@ export default defineComponent({
       this.editor.clear();
       this.editor.import(layout);
 
-      this.reference = Math.max(...this.references.map(r => r.value));
+      this.reference = this.references[0];
     },
     reference() {
       this.colorCalls();
@@ -106,13 +114,18 @@ export default defineComponent({
     colorCalls() {
       const domain_values = this.moduleGraph.calls
         .filter(call => Object.keys(call.time).length > 0)
-        .map(call => call.time[this.moduleGraphStore.currentFrame].self_time_scaled);
-      let domain = [Math.min(...domain_values), this.reference, Math.max(...domain_values)];
+        .map(call => call.time[this.moduleGraphStore.currentFrame][this.metric]);
+      const referenceValue = this.moduleGraph.calls.find(call => call.parent === this.reference)!;
+      let domain = [
+        Math.min(...domain_values),
+        referenceValue.time[this.moduleGraphStore.currentFrame][this.metric],
+        Math.max(...domain_values)
+      ];
       this.moduleGraph.calls.forEach(c => {
         const svg = this.getSvgForCall(c);
 
         if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
-          const temp = c.time[this.moduleGraphStore.currentFrame].self_time_scaled;
+          const temp = c.time[this.moduleGraphStore.currentFrame][this.metric];
           const color = this.getCallScale(domain);
           if (svg !== null) {
             svg.querySelector("path")!.style.stroke = color(temp);
@@ -148,17 +161,6 @@ export default defineComponent({
       } else {
         // we need a diverging scale
         return d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
-      }
-    },
-    getSelftimeByScaledSelftime(scaledSelfTime: number): number {
-      const calls = this.moduleGraph.calls;
-      const call = calls
-        .filter(call => Object.keys(call.time).length > 0)
-        .filter(call => call.time[this.moduleGraphStore.currentFrame].self_time_scaled === scaledSelfTime);
-      if (call.length == 1) {
-        return Object.values(call[0].time)[0].self_time;
-      } else {
-        return 0.0;
       }
     },
     getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
@@ -228,14 +230,14 @@ export default defineComponent({
       const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
       if (Object.keys(c.time).length > 0) {
         this.moduleGraphStore.selectCall(c);
-        this.reference = c.time[this.moduleGraphStore.currentFrame].self_time_scaled;
+        this.reference = c.parent;
         this.colorCalls();
       }
     },
     updateColorLegend(domain: number[]) {
-      const minTickValue = this.getSelftimeByScaledSelftime(domain[0]);
-      const midTickValue = this.getSelftimeByScaledSelftime(domain[1]);
-      const maxTickValue = this.getSelftimeByScaledSelftime(domain[2]);
+      const minTickValue = domain[0];
+      const midTickValue = domain[1];
+      const maxTickValue = domain[2];
       const tickFormatter = (value: number) => tickLabels.get(value);
       const tickLabels = new Map<number, string>();
       tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`);
@@ -247,27 +249,27 @@ export default defineComponent({
       const s = this.getCallScale(domain);
       if (domain[0] === domain[1]) {
         // ref is lowest value -> everything else is more expensive -> use red scale
-        const l = Legend(s, {
+        const l: SVGElement = Legend(s, {
           ticks: 2,
           tickValues: [domain[2], domain[1]],
           tickFormat: tickFormatter
-        }) as SVGSVGElement;
-        document.querySelector("div.colorLegend")!.replaceChildren(l);
+        });
+        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
       } else if (domain[1] === domain[2]) {
-        // ref ist highest value -> everything else is cheaper -> use blue scale
-        const l = Legend(s, {
+        // ref is highest value -> everything else is cheaper -> use blue scale
+        const l: SVGElement = Legend(s, {
           ticks: 2,
           tickValues: [domain[1], domain[0]],
           tickFormat: tickFormatter
-        }) as SVGSVGElement;
-        document.querySelector("div.colorLegend")!.replaceChildren(l);
+        });
+        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
       } else {
-        const l = Legend(s, {
+        const l: SVGElement = Legend(s, {
           ticks: 3,
           tickValues: domain.reverse(),
           tickFormat: tickFormatter
-        }) as SVGSVGElement;
-        document.querySelector("div.colorLegend")!.replaceChildren(l);
+        });
+        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
       }
     }
   }
@@ -277,11 +279,19 @@ export default defineComponent({
 <template>
   <div id="canvas">
     <div id="drawflowLegend">
-      Reference:
       <form>
-        <select v-model="reference" class="form-select form-select-sm" id="referenceSelect" name="referenceSelect">
-          <option v-for="r in references" :value="r.value" :key="r.key">{{ r.key }}</option>
-        </select>
+        <div class="mb-2">
+          <label for="referenceSelect" class="form-label">Reference:</label>
+          <select v-model="reference" class="form-select form-select-sm" id="referenceSelect">
+            <option v-for="r in references" :value="r" :key="r">{{ r }}</option>
+          </select>
+        </div>
+        <div class="mb-2">
+          <label for="metricSelect" class="form-label">Metric:</label>
+          <select v-model="metric" class="form-select form-select-sm" id="metricSelect">
+            <option v-for="m in metrics" :value="m.key" :key="m.key">{{ m.value }}</option>
+          </select>
+        </div>
       </form>
       Color Legend
       <div class="colorLegend"></div>
