@@ -354,8 +354,6 @@ function getModDiff(first: Module[], second: Module[]): ModuleDiff[] {
       // Create a map of current parameter values
       const currentValues = new Map<string, string>();
 
-      // FIXME: key generation is broken, see screenshot
-
       // Parameters can be nested
       Object.entries(mod.parameters).forEach(([key, val]) => {
         if (typeof val === "string") {
@@ -406,7 +404,26 @@ async function getDiff(event: IpcMainInvokeEvent, first: number, second: number)
   return Promise.all([pool_i.exec<typeof load>("load", [first_p]), pool_i.exec<typeof load>("load", [second_p])]).then(
     ([first_i, second_i]) => {
       const first_g = new Graph(first_i.graph_definition).asModuleGraph();
+      // create json export
+      const first_g_export = new Graph(first_i.graph_definition);
+      const first_g_export_mg = first_g_export.asModuleGraph(true, {
+        frame: first,
+        history_size: 1,
+        perf_log: parseResult.perf_log,
+        threshold: 0.0
+      });
+      fs.writeFile("first_g.json", JSON.stringify(first_g_export_mg, undefined, 4), err => console.log(err));
+
       const second_g = new Graph(second_i.graph_definition).asModuleGraph();
+      // create json export
+      const second_g_export = new Graph(second_i.graph_definition);
+      const second_g_export_mg = second_g_export.asModuleGraph(true, {
+        frame: second,
+        history_size: 1,
+        perf_log: parseResult.perf_log,
+        threshold: 0.0
+      });
+      fs.writeFile("second_g.json", JSON.stringify(second_g_export_mg, undefined, 4), err => console.log(err));
 
       const calldiff = getCallDiff(first_g.calls, second_g.calls);
       const moddiff = getModDiff(first_g.modules, second_g.modules);

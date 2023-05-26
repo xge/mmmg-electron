@@ -68,17 +68,6 @@ export default class Graph {
       row => row.frame >= start && row.frame <= end && row.self_time > threshold
     );
 
-    for (const module of this.modules) {
-      const module_data = performance_data.filter(
-        row => (row.target_module === module.name || row.source_module === module.name) && row.frame < frame
-      );
-
-      // temp stores how often a module was active in the given frame range.
-      // active == contains a call
-      const count = new Set(module_data.map(r => r.frame)).size;
-      module.temp = count;
-    }
-
     // to prevent nans, coerce to 0.0 in case `performance_data` is empty
     const frame_data = performance_data.filter(r => r.frame === frame).map(r => r.self_time);
     this.min_val = Math.max(0.0, Math.min(...frame_data));

@@ -6,7 +6,6 @@
   "scripts": {
     "format": "prettier --config .prettierrc src/**/*.ts src/**/*.vue --write",
     "lint": "eslint -c .eslintrc.cjs src --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
-    "type-check": "vue-tsc --noEmit",
     "dev": "node scripts/dev-server.js",
     "build": "node scripts/build.js && electron-builder",
     "build:win": "node scripts/build.js && electron-builder --win"
