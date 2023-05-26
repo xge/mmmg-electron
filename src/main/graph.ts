@@ -1,4 +1,4 @@
-import {Module, ModuleGraph, ModuleGraphCall, PerfLogRow, Slot} from "~shared/types";
+import {Module, ModuleGraph, ModuleGraphCall, ModuleParamDiff, ModuleParameters, PerfLogRow, Slot} from "~shared/types";
 
 type AnnotateOpts = {
   perf_log: PerfLogRow[];
@@ -35,10 +35,8 @@ export default class Graph {
     this.calls = result.calls;
   }
 
-  public asModuleGraph(annotate: boolean = false, annotateOpts?: AnnotateOpts): ModuleGraph {
-    if (annotate) {
-      this.annotate(annotateOpts);
-    }
+  public asModuleGraph(annotateOpts: AnnotateOpts): ModuleGraph {
+    this.annotate(annotateOpts);
     return {
       calls: this.calls,
       modules: this.modules,
@@ -47,15 +45,92 @@ export default class Graph {
     } as ModuleGraph;
   }
 
+  private static getParameterDiff(first: ModuleParameters, second: ModuleParameters): ModuleParamDiff[] {
+    const result: ModuleParamDiff[] = [];
+
+    // Create a map of current parameter values
+    const currentValues = new Map<string, string>();
+
+    // Parameters can be nested
+    Object.entries(first).forEach(([key, val]) => {
+      if (typeof val === "string") {
+        currentValues.set(key, val);
+      } else if (typeof val === "object") {
+        Object.entries(val).forEach(([subkey, subval]) => {
+          currentValues.set(`${key}::${subkey}`, subval);
+        });
+      }
+    });
+
+    // find changed parameters
+    Object.entries(second).forEach(([key, val]) => {
+      if (typeof val === "string") {
+        const oldValue = currentValues.get(key)!;
+        if (oldValue !== val) {
+          result.push({
+            name: key,
+            oldValue: oldValue,
+            newValue: val
+          });
+        }
+      } else if (typeof val === "object") {
+        Object.entries(val).forEach(([subkey, subval]) => {
+          const oldValue = currentValues.get(`${key}::${subkey}`)!;
+          if (oldValue !== subval) {
+            result.push({
+              name: `${key}::${subkey}`,
+              oldValue: oldValue,
+              newValue: subval
+            });
+          }
+        });
+      }
+    });
+
+    return result;
+  }
+
+  public static diff(first: number, first_g: ModuleGraph, second: number, second_g: ModuleGraph): ModuleGraph {
+    const supergraph = {} as ModuleGraph;
+    supergraph.calls = first_g.calls;
+    supergraph.calls.forEach(call => (call.isin = "FIRST"));
+
+    second_g.calls.forEach((call: ModuleGraphCall) => {
+      const oldValue = supergraph.calls.filter(c => c.parent === call.parent);
+      if (oldValue.length === 1) {
+        oldValue[0].isin = "BOTH";
+        oldValue[0].diff = {
+          total_time: oldValue[0].time[first].total_time - call.time[second].total_time,
+          self_time: oldValue[0].time[first].self_time - call.time[second].self_time
+        };
+      } else if (oldValue.length === 0) {
+        call.isin = "SECOND";
+        supergraph.calls.push(call);
+      }
+    });
+
+    supergraph.modules = first_g.modules;
+    supergraph.modules.forEach(module => (module.isin = "FIRST"));
+
+    second_g.modules.forEach(module => {
+      const oldValue = supergraph.modules.filter(m => m.name === module.name);
+      if (oldValue.length === 1) {
+        oldValue[0].isin = "BOTH";
+        oldValue[0].diff = Graph.getParameterDiff(oldValue[0].parameters, module.parameters);
+      } else if (oldValue.length === 0) {
+        module.isin = "SECOND";
+        supergraph.modules.push(module);
+      }
+    });
+
+    return supergraph;
+  }
+
   /**
    * Mutates the graph to include performance data for frame `frame` ± `history_size`.
    * @param opts Config options.
    */
-  private annotate(opts?: AnnotateOpts) {
-    if (!opts) {
-      return {} as ModuleGraph;
-    }
-
+  private annotate(opts: AnnotateOpts) {
     const perf_log = opts.perf_log;
     const frame = opts.frame;
     const history_size = opts.history_size;
@@ -78,14 +153,18 @@ export default class Graph {
       if (perf_current.length > 0) {
         perf_current.sort((a, b) => b.self_time - a.self_time); // sort by self time DESC: highest self time comes first
         const mexp_call = perf_current[0]; // most expensive call for this parent in this frame
-        call.temp = mexp_call.self_time_scaled;
         call.time[frame] = {
           api: mexp_call.api,
           name: mexp_call.name,
           total_time: mexp_call.total_time,
+          total_time_scaled: mexp_call.total_time_scaled,
           self_time: mexp_call.self_time,
           self_time_scaled: mexp_call.self_time_scaled
         };
+      } else {
+        // This branch only occurs if there is absolutely no performance data for the call in the current frame.
+        // Example: '::ParallelCoordinatesRenderer2D1::writeFlagStorage->::Selection::writeFlags'
+        call.time = {};
       }
     }
   }
@@ -137,15 +216,14 @@ export default class Graph {
           const entries = params.split(",");
           const m_type = unpad(entries[0]);
           const m_name = unpad(entries[1]).split("::")[1];
-          const module = {
+          const module: Module = {
             name: m_name,
             type: m_type,
             x: 0,
             y: 0,
             slots: [] as Slot[],
-            parameters: {},
-            temp: 0.0
-          } as Module;
+            parameters: {}
+          };
           modules.push(module);
           break;
         }
@@ -161,16 +239,15 @@ export default class Graph {
           const target_module = modules.find(m => m.name === target[1])!;
           const target_slot = target[2];
 
-          const call = {
+          const call: ModuleGraphCall = {
             type: c_type,
             sourceModule: source_module.name,
             sourceSlot: source_slot,
             targetModule: target_module.name,
             targetSlot: target_slot,
             parent: `::${source_module.name}::${source_slot}->::${target_module.name}::${target_slot}`,
-            time: {},
-            temp: 0.0
-          } as ModuleGraphCall;
+            time: {}
+          };
           calls.push(call);
 
           const source_slots = source_module.slots.map((slot: Slot) => slot.name);

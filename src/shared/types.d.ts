@@ -20,6 +20,7 @@ type Row = {
   api: string;
   start: number;
   total_time: number;
+  total_time_scaled: number;
   self_time: number;
   self_time_scaled: number;
 };
@@ -61,6 +62,7 @@ export type PerfLogRow = {
   api: CallApiType;
   start: number;
   total_time: number;
+  total_time_scaled: number;
   self_time: number;
   self_time_scaled: number;
 };
@@ -78,8 +80,12 @@ export type ModuleGraphCall = {
   targetModule: string;
   targetSlot: string;
   time: {[key: number]: Time};
-  temp: number;
   type: string;
+  diff?: {
+    total_time: number;
+    self_time: number;
+  };
+  isin?: "FIRST" | "SECOND" | "BOTH";
 };
 
 export type ModuleGraph = {
@@ -95,55 +101,41 @@ export type Slot = {
   type: "OUT" | "IN";
 };
 
+type ParameterName = string;
+type ParameterValue = string;
+type ParameterGroup = {
+  [key: ParameterName]: ParameterValue;
+};
+export type ModuleParameters = {[key: ParameterName]: ParameterValue | ParameterGroup};
 export type Module = {
   name: string;
-  parameters: {[key: string]: Parameter | ParameterGroup};
+  parameters: ModuleParameters;
   slots: Slot[];
   type: string;
   x: number;
   y: number;
-  temp: number;
-};
-
-type Parameter = string;
-type ParameterGroup = {
-  [key: string]: string;
+  isin?: "FIRST" | "SECOND" | "BOTH";
+  diff?: ModuleParamDiff[];
 };
 
 export type Time = {
   api: CallApiType;
   name: string;
   total_time: number;
+  total_time_scaled: number;
   self_time: number;
-  self_time_scaled?: number;
+  self_time_scaled: number;
 };
 
 export type GraphDiff = {
-  first: ModuleGraph;
-  second: ModuleGraph;
-  diff: {
-    modules: ModuleDiff[];
-    calls: CallDiff[];
-  };
+  supergraph: ModuleGraph;
   ssim: number;
-};
-
-type ModuleDiff = {
-  name: string;
-  deleted: boolean;
-  parameterChanges: ModuleParamDiff[];
 };
 
 type ModuleParamDiff = {
   name: string;
   oldValue: string | number;
   newValue: string | number;
-};
-
-type CallDiff = {
-  call: ModuleGraphCall;
-  deleted: boolean;
-  delta: number;
 };
 
 export type History = {

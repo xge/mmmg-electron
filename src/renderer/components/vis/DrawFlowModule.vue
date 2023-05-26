@@ -1,7 +1,7 @@
 <script lang="ts">
 import type {PropType} from "vue";
 import {defineComponent} from "vue";
-import type {Module, ModuleDiff} from "~shared/types";
+import type {Module, ModuleParamDiff} from "~shared/types";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 
 export default defineComponent({
@@ -21,45 +21,22 @@ export default defineComponent({
     diffValues: {},
     deleted: false,
     updated: false,
-    myDiff: {} as ModuleDiff
+    myDiff: [] as ModuleParamDiff[]
   }),
   computed: {
     diff() {
       return this.moduleGraphStore.diff;
-    },
-    moduleClass() {
-      if (this.mod.temp === 30) {
-        return "hot";
-      } else if (this.mod.temp === 0) {
-        return "cold";
-      } else {
-        return "neutral";
-      }
     }
   },
-  mounted() {
-    const parent = this.$el.parentNode as HTMLDivElement;
-    parent.classList.add(this.moduleClass);
+  methods: {
+    setClass(cssclass: string) {
+      const parent = this.$el.parentNode as HTMLDivElement;
+      parent.classList.add(cssclass);
+    }
   },
+  mounted() {},
   watch: {
-    diff() {
-      if (Object.keys(this.diff).length === 0) {
-        this.added = false;
-        this.updated = false;
-        this.deleted = false;
-        this.myDiff = {} as ModuleDiff;
-        const parent = this.$el.parentNode;
-        parent.classList.add(this.moduleClass);
-      } else {
-        const myDiff = this.diff.diff.modules.filter(m => m.name === this.mod.name)[0];
-        this.added = false;
-        this.deleted = myDiff.deleted;
-        this.updated = !myDiff.deleted && myDiff.parameterChanges.length > 0;
-        this.myDiff = myDiff;
-        const parent = this.$el.parentNode as HTMLDivElement;
-        parent.classList.remove(this.moduleClass);
-      }
-    }
+    diff() {}
   }
 });
 </script>
@@ -77,7 +54,7 @@ export default defineComponent({
       <details>
         <summary>Parameters changed</summary>
         <div class="content">
-          <p v-for="c in myDiff.parameterChanges" :key="c.name">
+          <p v-for="c in myDiff" :key="c.name">
             {{ c.name }}
             <br />
             <code>{{ `${c.oldValue}`.substring(0, 11) }} [...]</code>

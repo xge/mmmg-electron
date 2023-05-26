@@ -16,7 +16,6 @@ import {CanvasRenderer} from "echarts/renderers";
 import type {EChartsOption} from "echarts/types/dist/shared";
 import {defineComponent} from "vue";
 import VChart, {THEME_KEY} from "vue-echarts";
-import "vue-json-pretty/lib/styles.css";
 
 use([
   CanvasRenderer,

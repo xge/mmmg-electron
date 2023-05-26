@@ -92,6 +92,7 @@ function handleCall(row: Row): PerfLogRow {
     api: row.api === "CPU" ? "CPU" : "OpenGL",
     start: row.start,
     total_time: row.total_time,
+    total_time_scaled: row.total_time_scaled,
     self_time: row.self_time,
     self_time_scaled: row.self_time_scaled
   };
@@ -106,6 +107,7 @@ function mapValues(data: {header: string; index: number; value: string}) {
       return parseInt(value);
     case "start":
     case "total_time":
+    case "total_time_scaled":
     case "self_time":
     case "self_time_scaled":
       return parseFloat(value);

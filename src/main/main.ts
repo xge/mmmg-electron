@@ -1,26 +1,13 @@
 import * as Splashscreen from "@trodi/electron-splashscreen";
+import * as d3 from "d3-array";
 import {BrowserWindow, IpcMainInvokeEvent, app, dialog, ipcMain, session} from "electron";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
-import type {
-  CallDiff,
-  GlobalResult,
-  GraphDiff,
-  History,
-  HistoryFrame,
-  Module,
-  ModuleDiff,
-  ModuleGraph,
-  ModuleGraphCall,
-  ModuleParamDiff,
-  PerfLogRow,
-  Result
-} from "~shared/types";
+import type {GlobalResult, GraphDiff, History, HistoryFrame, ModuleGraph, PerfLogRow, Result} from "~shared/types";
 import Graph from "./graph";
-import * as d3 from "d3-array";
 import {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
 
@@ -230,7 +217,7 @@ async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<
   console.log(`Frame ${frame} is mapped to event ${ev} and contains screenshot ${ss}.`);
   const img = await pool_i.exec<typeof load>("load", [screenshots.get(ss)!]);
   const g = new Graph(img.graph_definition);
-  const mg = g.asModuleGraph(true, {frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
+  const mg = g.asModuleGraph({frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
 
   // const ev = getEventForScreenshot(ss);
   const e = parseResult.events.find(event => event.frame === ev);
@@ -331,110 +318,29 @@ async function getHistory(
   return h;
 }
 
-function getCallDiff(first: ModuleGraphCall[], second: ModuleGraphCall[]): CallDiff[] {
-  const result = [] as CallDiff[];
-  first.forEach(call => {
-    const included = second.map(c => c.parent).includes(call.parent);
-    if (included) {
-      result.push({call: call, deleted: false, delta: 0.0});
-    } else {
-      result.push({call: call, deleted: true, delta: 0.0});
-    }
-  });
-  return result;
-}
-
-function getModDiff(first: Module[], second: Module[]): ModuleDiff[] {
-  const result = [] as ModuleDiff[];
-  first.forEach(mod => {
-    const included = second.map(m => m.name).includes(mod.name);
-    if (included) {
-      const parameterChanges: ModuleParamDiff[] = [];
-
-      // Create a map of current parameter values
-      const currentValues = new Map<string, string>();
-
-      // Parameters can be nested
-      Object.entries(mod.parameters).forEach(([key, val]) => {
-        if (typeof val === "string") {
-          currentValues.set(key, val);
-        } else if (typeof val === "object") {
-          Object.entries(val).forEach(([subkey, subval]) => {
-            currentValues.set(`${key}::${subkey}`, subval);
-          });
-        }
-      });
-      // find changed parameters
-      const secondMod = second.filter(m => m.name === mod.name)[0];
-      Object.entries(secondMod.parameters).forEach(([key, val]) => {
-        if (typeof val === "string") {
-          const oldValue = currentValues.get(key)!;
-          if (oldValue !== val) {
-            parameterChanges.push({
-              name: key,
-              oldValue: oldValue,
-              newValue: val
-            });
-          }
-        } else if (typeof val === "object") {
-          Object.entries(val).forEach(([subkey, subval]) => {
-            const oldValue = currentValues.get(`${key}::${subkey}`)!;
-            if (oldValue !== subval) {
-              parameterChanges.push({
-                name: `${key}::${subkey}`,
-                oldValue: oldValue,
-                newValue: subval
-              });
-            }
-          });
-        }
-      });
-      result.push({name: mod.name, deleted: false, parameterChanges: parameterChanges});
-    } else {
-      result.push({name: mod.name, deleted: true, parameterChanges: []});
-    }
-  });
-  return result;
-}
-
 async function getDiff(event: IpcMainInvokeEvent, first: number, second: number): Promise<GraphDiff> {
   const ssim_val = await getSsim(event, first, second);
   const first_p = screenshots.get(getScreenshotForFrame(first))!;
   const second_p = screenshots.get(getScreenshotForFrame(second))!;
   return Promise.all([pool_i.exec<typeof load>("load", [first_p]), pool_i.exec<typeof load>("load", [second_p])]).then(
     ([first_i, second_i]) => {
-      const first_g = new Graph(first_i.graph_definition).asModuleGraph();
-      // create json export
-      const first_g_export = new Graph(first_i.graph_definition);
-      const first_g_export_mg = first_g_export.asModuleGraph(true, {
+      const first_g = new Graph(first_i.graph_definition);
+      const first_mg = first_g.asModuleGraph({
         frame: first,
         history_size: 1,
         perf_log: parseResult.perf_log,
         threshold: 0.0
       });
-      fs.writeFile("first_g.json", JSON.stringify(first_g_export_mg, undefined, 4), err => console.log(err));
-
-      const second_g = new Graph(second_i.graph_definition).asModuleGraph();
-      // create json export
-      const second_g_export = new Graph(second_i.graph_definition);
-      const second_g_export_mg = second_g_export.asModuleGraph(true, {
+      const second_g = new Graph(second_i.graph_definition);
+      const second_mg = second_g.asModuleGraph({
         frame: second,
         history_size: 1,
         perf_log: parseResult.perf_log,
         threshold: 0.0
       });
-      fs.writeFile("second_g.json", JSON.stringify(second_g_export_mg, undefined, 4), err => console.log(err));
-
-      const calldiff = getCallDiff(first_g.calls, second_g.calls);
-      const moddiff = getModDiff(first_g.modules, second_g.modules);
-
+      const supergraph = Graph.diff(first, first_mg, second, second_mg);
       return {
-        first: first_g,
-        second: second_g,
-        diff: {
-          calls: calldiff,
-          modules: moddiff
-        },
+        supergraph: supergraph,
         ssim: ssim_val
       };
     }

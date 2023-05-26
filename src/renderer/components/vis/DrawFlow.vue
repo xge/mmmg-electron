@@ -8,15 +8,8 @@ import * as d3 from "d3";
 import type {ConnectionEvent, DrawflowExport} from "drawflow";
 import Drawflow from "drawflow";
 import {defineComponent, getCurrentInstance, h, render} from "vue";
-import type {ModuleGraphCall, Time} from "~shared/types";
+import type {ModuleGraphCall} from "~shared/types";
 import {useModuleGraphStore} from "../../stores/modulegraph";
-
-type LabelPoint = {x: number; y: number};
-
-type EdgeLabel = {
-  parent: string;
-  labelPoint: LabelPoint;
-};
 
 export default defineComponent({
   setup() {
@@ -27,30 +20,7 @@ export default defineComponent({
     CallPanel
   },
   data: () => ({
-    callScale: (temp: number, domain: number[]): string => {
-      if (domain[0] === domain[1]) {
-        // ref is lowest value -> everything else is more expensive -> use red scale
-        const s = d3
-          .scaleLinear<string>()
-          .domain([domain[1], domain[2]])
-          .range(["rgb(103, 0, 31)", "rgb(242, 239, 238)"]);
-        return s(temp);
-      }
-      if (domain[1] === domain[2]) {
-        // ref is highest value -> everything else is cheaper -> use blue scale
-        const s = d3
-          .scaleLinear<string>()
-          .domain([domain[1], domain[0]])
-          .range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
-        return s(temp);
-      } else {
-        // we need a diverging scale
-        const s = d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
-        return s(temp);
-      }
-    },
     editor: {} as Drawflow,
-    labelPoints: [] as EdgeLabel[],
     minimap: {},
     nodeIds: {} as {[key: string]: number},
     callIds: [] as {parent: string; outputNodeId: string; inputNodeId: string; outputName: string; inputName: string}[],
@@ -97,16 +67,10 @@ export default defineComponent({
 
       for (const c of this.moduleGraph.calls) {
         const id_output = this.nodeIds[c.sourceModule];
-        const node_output = this.editor.getNodeFromId(id_output);
-        const module_output = this.moduleGraphStore.moduleGraph.modules.filter(m => m.name === node_output.name)[0];
-        const module_output_slots_out = module_output.slots.filter(s => s.type === "OUT");
-        const output_slot_id = module_output_slots_out.map(s => s.name).indexOf(c.sourceSlot);
+        const output_slot_id = this.getSlotId(c.sourceModule, c.sourceSlot, "OUT");
 
         const id_input = this.nodeIds[c.targetModule];
-        const node_input = this.editor.getNodeFromId(id_input);
-        const module_input = this.moduleGraphStore.moduleGraph.modules.filter(m => m.name === node_input.name)[0];
-        const module_input_slots_in = module_input.slots.filter(s => s.type === "IN");
-        const input_slot_id = module_input_slots_in.map(s => s.name).indexOf(c.targetSlot);
+        const input_slot_id = this.getSlotId(c.targetModule, c.targetSlot, "IN");
 
         // addConnection(id_output, id_input, output_class, input_class)
         this.editor.addConnection(
@@ -122,7 +86,10 @@ export default defineComponent({
           outputName: `output_${output_slot_id + 1}`,
           inputName: `input_${input_slot_id + 1}`
         });
-        this.references.push({key: c.parent, value: c.temp});
+
+        if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
+          this.references.push({key: c.parent, value: c.time[this.moduleGraphStore.currentFrame].self_time_scaled});
+        }
       }
 
       const layout = this.layoutGraph(this.editor.export());
@@ -137,13 +104,24 @@ export default defineComponent({
   },
   methods: {
     colorCalls() {
-      const domain_values = this.moduleGraph.calls.map(call => call.temp);
+      const domain_values = this.moduleGraph.calls
+        .filter(call => Object.keys(call.time).length > 0)
+        .map(call => call.time[this.moduleGraphStore.currentFrame].self_time_scaled);
       let domain = [Math.min(...domain_values), this.reference, Math.max(...domain_values)];
       this.moduleGraph.calls.forEach(c => {
         const svg = this.getSvgForCall(c);
-        const color = this.callScale(c.temp, domain);
-        if (svg !== null) {
-          svg.querySelector("path")!.style.stroke = color;
+
+        if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
+          const temp = c.time[this.moduleGraphStore.currentFrame].self_time_scaled;
+          const color = this.getCallScale(domain);
+          if (svg !== null) {
+            svg.querySelector("path")!.style.stroke = color(temp);
+          }
+        } else {
+          if (svg !== null) {
+            svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
+            svg.querySelector("path")!.style.strokeDasharray = "24";
+          }
         }
       });
 
@@ -159,18 +137,45 @@ export default defineComponent({
       );
       return this.moduleGraph.calls.find(call => call.parent === c!.parent)!;
     },
+    getCallScale: (domain: number[]) => {
+      if (domain[0] === domain[1]) {
+        // ref is lowest value -> everything else is more expensive -> use red scale
+        return d3.scaleLinear<string>().domain([domain[1], domain[2]]).range(["rgb(103, 0, 31)", "rgb(242, 239, 238)"]);
+      }
+      if (domain[1] === domain[2]) {
+        // ref is highest value -> everything else is cheaper -> use blue scale
+        return d3.scaleLinear<string>().domain([domain[1], domain[0]]).range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
+      } else {
+        // we need a diverging scale
+        return d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
+      }
+    },
+    getSelftimeByScaledSelftime(scaledSelfTime: number): number {
+      const calls = this.moduleGraph.calls;
+      const call = calls
+        .filter(call => Object.keys(call.time).length > 0)
+        .filter(call => call.time[this.moduleGraphStore.currentFrame].self_time_scaled === scaledSelfTime);
+      if (call.length == 1) {
+        return Object.values(call[0].time)[0].self_time;
+      } else {
+        return 0.0;
+      }
+    },
+    getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
+      const id = this.nodeIds[source];
+      const node = this.editor.getNodeFromId(id);
+      const module = this.moduleGraphStore.moduleGraph.modules.filter(m => m.name === node.name)[0];
+      const module_slot = module.slots.filter(s => s.type === direction);
+      return module_slot.map(s => s.name).indexOf(slot);
+    },
     getSvgForCall(c: ModuleGraphCall): SVGElement | null {
       const id_output = this.nodeIds[c.sourceModule];
       const node_output = this.editor.getNodeFromId(id_output);
-      const module_output = this.moduleGraphStore.moduleGraph.modules.filter(m => m.name === node_output.name)[0];
-      const module_output_slots_out = module_output.slots.filter(s => s.type === "OUT");
-      const output_slot_id = module_output_slots_out.map(s => s.name).indexOf(c.sourceSlot);
+      const output_slot_id = this.getSlotId(c.sourceModule, c.sourceSlot, "OUT");
 
       const id_input = this.nodeIds[c.targetModule];
       const node_input = this.editor.getNodeFromId(id_input);
-      const module_input = this.moduleGraphStore.moduleGraph.modules.filter(m => m.name === node_input.name)[0];
-      const module_input_slots_in = module_input.slots.filter(s => s.type === "IN");
-      const input_slot_id = module_input_slots_in.map(s => s.name).indexOf(c.targetSlot);
+      const input_slot_id = this.getSlotId(c.targetModule, c.targetSlot, "IN");
 
       return document.querySelector<SVGElement>(
         `svg.connection.node_in_node-${node_input.id}.node_out_node-${node_output.id}.output_${
@@ -221,24 +226,16 @@ export default defineComponent({
     },
     selectCall(drawflowLink: ConnectionEvent) {
       const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
-      this.moduleGraphStore.selectCall(c);
-
-      this.reference = c.temp;
-      this.colorCalls();
+      if (Object.keys(c.time).length > 0) {
+        this.moduleGraphStore.selectCall(c);
+        this.reference = c.time[this.moduleGraphStore.currentFrame].self_time_scaled;
+        this.colorCalls();
+      }
     },
     updateColorLegend(domain: number[]) {
-      function getSelftimeByScaledSelftime(scaledSelfTime: number, calls: ModuleGraphCall[]): number {
-        const call = calls.filter(call => call.temp === scaledSelfTime)[0];
-        const time = Object.values(call.time)[0] as Time;
-        if (time === undefined) {
-          return 0.0;
-        }
-        return time.self_time;
-      }
-
-      const minTickValue = getSelftimeByScaledSelftime(domain[0], this.moduleGraph.calls);
-      const midTickValue = getSelftimeByScaledSelftime(domain[1], this.moduleGraph.calls);
-      const maxTickValue = getSelftimeByScaledSelftime(domain[2], this.moduleGraph.calls);
+      const minTickValue = this.getSelftimeByScaledSelftime(domain[0]);
+      const midTickValue = this.getSelftimeByScaledSelftime(domain[1]);
+      const maxTickValue = this.getSelftimeByScaledSelftime(domain[2]);
       const tickFormatter = (value: number) => tickLabels.get(value);
       const tickLabels = new Map<number, string>();
       tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`);
@@ -247,12 +244,9 @@ export default defineComponent({
         tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(3)} ms`);
       }
 
+      const s = this.getCallScale(domain);
       if (domain[0] === domain[1]) {
         // ref is lowest value -> everything else is more expensive -> use red scale
-        const s = d3
-          .scaleLinear<string>()
-          .domain([domain[2], domain[1]])
-          .range(["rgb(103, 0, 31)", "rgb(242, 239, 238)"]);
         const l = Legend(s, {
           ticks: 2,
           tickValues: [domain[2], domain[1]],
@@ -261,10 +255,6 @@ export default defineComponent({
         document.querySelector("div.colorLegend")!.replaceChildren(l);
       } else if (domain[1] === domain[2]) {
         // ref ist highest value -> everything else is cheaper -> use blue scale
-        const s = d3
-          .scaleLinear<string>()
-          .domain([domain[1], domain[0]])
-          .range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
         const l = Legend(s, {
           ticks: 2,
           tickValues: [domain[1], domain[0]],
@@ -272,7 +262,6 @@ export default defineComponent({
         }) as SVGSVGElement;
         document.querySelector("div.colorLegend")!.replaceChildren(l);
       } else {
-        const s = d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
         const l = Legend(s, {
           ticks: 3,
           tickValues: domain.reverse(),
