@@ -28,7 +28,7 @@
     "@vue/eslint-config-prettier": "^7.1.0",
     "@vue/eslint-config-typescript": "^11.0.3",
     "@vue/tsconfig": "^0.4.0",
-    "chalk": "4",
+    "chalk": "5",
     "chokidar": "^3.5.3",
     "electron": "^24.4.0",
     "electron-builder": "^24.4.0",
