@@ -100,8 +100,8 @@ export default class Graph {
       if (oldValue.length === 1) {
         oldValue[0].isin = "BOTH";
         oldValue[0].diff = {
-          total_time: oldValue[0].time[first].total_time - call.time[second].total_time,
-          self_time: oldValue[0].time[first].self_time - call.time[second].self_time
+          total_time: oldValue[0].time[first]?.total_time - call.time[second]?.total_time,
+          self_time: oldValue[0].time[first]?.self_time - call.time[second]?.self_time
         };
       } else if (oldValue.length === 0) {
         call.isin = "SECOND";
@@ -117,6 +117,13 @@ export default class Graph {
       if (oldValue.length === 1) {
         oldValue[0].isin = "BOTH";
         oldValue[0].diff = Graph.getParameterDiff(oldValue[0].parameters, module.parameters);
+
+        // slots only appear in the log when used -> add missing slots
+        module.slots.forEach(slot => {
+          if (!oldValue[0].slots.map(s => s.name).includes(slot.name)) {
+            oldValue[0].slots.push(slot);
+          }
+        });
       } else if (oldValue.length === 0) {
         module.isin = "SECOND";
         supergraph.modules.push(module);

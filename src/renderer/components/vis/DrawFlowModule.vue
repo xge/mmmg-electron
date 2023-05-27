@@ -26,6 +26,19 @@ export default defineComponent({
   computed: {
     diff() {
       return this.moduleGraphStore.diff;
+    },
+    changeType(): "FIRST" | "SECOND" | "BOTH" | "UNCHANGED" | undefined {
+      if (this.diff.supergraph) {
+        const changes = this.diff.supergraph.modules.find(module => module.name === this.mod.name);
+
+        if (changes && changes.diff && changes.diff.length === 0) {
+          return "UNCHANGED";
+        }
+
+        return changes?.isin;
+      } else {
+        return undefined;
+      }
     }
   },
   methods: {
@@ -34,9 +47,9 @@ export default defineComponent({
       parent.classList.add(cssclass);
     }
   },
-  mounted() {},
-  watch: {
-    diff() {}
+  mounted() {
+    const cssclass = this.changeType;
+    if (cssclass) this.setClass(cssclass);
   }
 });
 </script>
