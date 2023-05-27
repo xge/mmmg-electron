@@ -21,7 +21,7 @@
     "@types/bootstrap": "^5.2.6",
     "@types/d3": "6",
     "@types/drawflow": "^0.0.5",
-    "@types/node": "^20.2.4",
+    "@types/node": "^20.2.5",
     "@types/workerpool": "^6.4.0",
     "@vitejs/plugin-vue": "^4.2.3",
     "@vue/devtools": "^6.5.0",
