@@ -126,7 +126,6 @@ export default defineComponent({
         },
         yAxis: {
           type: "value",
-          inverse: true,
           splitNumber: 3,
           axisLabel: {
             formatter: (value: number) => `${value.toFixed(2)} ms`
@@ -181,6 +180,7 @@ export default defineComponent({
               animation: false,
               label: {
                 show: true,
+                formatter: "Event at Frame {c}",
                 position: "middle"
               },
               lineStyle: {

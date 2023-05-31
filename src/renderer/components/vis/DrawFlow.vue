@@ -80,7 +80,13 @@ export default defineComponent({
       this.references = this.mg.calls
         .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
         .map(call => call.parent);
-      this.reference = this.references[0];
+      this.reference = this.mg.calls
+        .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
+        .sort(
+          (a, b) =>
+            b.time[this.moduleGraphStore.currentFrame][this.metric] -
+            a.time[this.moduleGraphStore.currentFrame][this.metric]
+        )[0].parent;
       this.metricPinned = false;
     },
     reference() {
@@ -396,19 +402,27 @@ export default defineComponent({
 .drawflow_content_node {
   display: flex;
   &.FIRST {
-    box-shadow: 0px 0px 10px 4px var(--bs-red);
+    header {
+      background-color: var(--bs-red);
+    }
   }
 
   &.SECOND {
-    box-shadow: 0px 0px 10px 4px var(--bs-green);
+    header {
+      background-color: var(--bs-green);
+    }
   }
 
   &.BOTH {
-    box-shadow: 0px 0px 10px 4px var(--bs-yellow);
+    header {
+      background-color: var(--bs-yellow);
+    }
   }
 
   &.UNCHANGED {
-    box-shadow: 0px 0px 10px 4px var(--bs-primary);
+    header {
+      background-color: var(--bs-primary);
+    }
   }
 }
 

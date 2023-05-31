@@ -74,6 +74,8 @@ export default defineComponent({
 
       const callbacks: string[] = Array.from(new Set(frames.map(f => f.name)));
       const frameNumbers: number[] = Array.from(new Set(frames.map(f => f.frame)));
+      const global_cpu = this.moduleGraphStore.globalData.frametime.filter(g => frameNumbers.includes(g.frame));
+      const global_gl = this.moduleGraphStore.globalData.frametime_gl.filter(g => frameNumbers.includes(g.frame));
 
       const xAxes: XAXisOption[] = [];
       const yAxes: YAXisOption[] = [];
@@ -90,14 +92,33 @@ export default defineComponent({
           if (hf.frame_indices.length > 1) {
             chartType = "BAND";
           }
-          timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
+          timeSeries.push([
+            hf.st_min,
+            hf.st_median,
+            hf.st_max,
+            global_cpu.find(g => g.frame === f)!.total_time,
+            global_gl.find(g => g.frame === f)!.total_time
+          ]);
         }
+
+        const ref_data =
+          this.api === "CPU" ? timeSeries.map(ts => ts[3].toFixed(2)) : timeSeries.map(ts => ts[4].toFixed(2));
+
+        series.push({
+          name: `Global FrameTime${this.api !== "CPU" ? "_GL" : ""}`,
+          type: "line",
+          symbol: "none",
+          data: ref_data,
+          xAxisIndex: idx,
+          yAxisIndex: idx,
+          connectNulls: true
+        });
 
         xAxes.push({
           type: "category",
           data: frameNumbers,
           gridIndex: idx,
-          show: false
+          show: true
         });
         yAxes.push({
           type: "value",
@@ -105,25 +126,11 @@ export default defineComponent({
           show: true,
           alignTicks: true,
           splitNumber: 3,
-          inverse: true,
           axisLabel: {
             formatter: (value: number) => `${value.toFixed(2)} ms`
           }
         });
         if (chartType === "BAND") {
-          // @ts-ignore
-          series.push({
-            name: `${cb}: Min`,
-            type: "line",
-            data: timeSeries.map(ts => ts[0].toFixed(2)),
-            xAxisIndex: idx,
-            yAxisIndex: idx,
-            stack: "confidence-band",
-            symbol: "none",
-            lineStyle: {
-              width: 0
-            }
-          });
           // @ts-ignore
           series.push({
             name: `${cb}: Median`,
@@ -136,6 +143,11 @@ export default defineComponent({
             markLine: {
               symbol: "none",
               animation: false,
+              lineStyle: {
+                color: "rgb(242, 239, 238)",
+                type: "solid",
+                width: 1
+              },
               data: [
                 {
                   xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
@@ -145,6 +157,19 @@ export default defineComponent({
               label: {
                 show: false
               }
+            }
+          });
+          // @ts-ignore
+          series.push({
+            name: `${cb}: Min`,
+            type: "line",
+            data: timeSeries.map(ts => ts[0].toFixed(2)),
+            xAxisIndex: idx,
+            yAxisIndex: idx,
+            stack: "confidence-band",
+            symbol: "none",
+            lineStyle: {
+              width: 0
             }
           });
           legendData.push(`${cb}: Median`);
@@ -204,6 +229,7 @@ export default defineComponent({
           });
           legendData.push(cb);
         }
+
         grids.push({
           top: `${10 + idx * Math.ceil(100 / callbacks.length)}%`,
           height: `${Math.ceil(100 / callbacks.length) - 15}%`,
@@ -222,10 +248,7 @@ export default defineComponent({
           fontSize: 10
         },
         tooltip: {
-          trigger: "axis",
-          axisPointer: {
-            animation: false
-          }
+          trigger: "axis"
         },
         axisPointer: {
           link: [
