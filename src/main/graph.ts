@@ -99,10 +99,12 @@ export default class Graph {
       const oldValue = supergraph.calls.filter(c => c.parent === call.parent);
       if (oldValue.length === 1) {
         oldValue[0].isin = "BOTH";
-        oldValue[0].diff = {
-          total_time: oldValue[0].time[first]?.total_time - call.time[second]?.total_time,
-          self_time: oldValue[0].time[first]?.self_time - call.time[second]?.self_time
-        };
+        if (Object.keys(oldValue[0].time).includes(`${first}`) && Object.keys(call.time).includes(`${second}`)) {
+          oldValue[0].diff = {
+            total_time: oldValue[0].time[first].total_time - call.time[second].total_time,
+            self_time: oldValue[0].time[first].self_time - call.time[second].self_time
+          };
+        }
       } else if (oldValue.length === 0) {
         call.isin = "SECOND";
         supergraph.calls.push(call);

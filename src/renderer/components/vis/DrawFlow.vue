@@ -100,9 +100,9 @@ export default defineComponent({
   methods: {
     colorCalls() {
       /**
-       * TODO: differenct coloring for single and diff view
+       * differenct coloring for single and diff view
        *  - single view: one call as global reference
-       *  - diff view: per-call diff is already included in data. no reference needed
+       *  - diff view: per-call diff is already included in data. domain is [min, 0.0, max]!
        */
 
       if (this.mode === "SINGLE") {
@@ -116,22 +116,49 @@ export default defineComponent({
           Math.max(...domain_values)
         ];
         this.mg.calls.forEach(c => {
-          const svg = this.getSvgForCall(c);
+          const svg = this.getSvgForCall(c)!;
 
           if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
             const temp = c.time[this.moduleGraphStore.currentFrame][this.metric];
             const color = this.getCallScale(domain);
-            if (svg !== null) {
-              svg.querySelector("path")!.style.stroke = color(temp);
-            }
+            svg.querySelector("path")!.style.stroke = color(temp);
           } else {
-            if (svg !== null) {
-              svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
-              svg.querySelector("path")!.style.strokeDasharray = "24";
-            }
+            svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
+            svg.querySelector("path")!.style.strokeDasharray = "24";
           }
         });
 
+        this.updateColorLegend(domain);
+      } else if (this.mode === "DIFF") {
+        const domain_values = this.mg.calls
+          .filter(call => Object.keys(call).includes("diff"))
+          .map(call => call.diff![this.metric]);
+        let domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
+        this.mg.calls.forEach(c => {
+          const svg = this.getSvgForCall(c)!;
+          switch (c.isin!) {
+            case "FIRST": {
+              svg.querySelector("path")!.style.stroke = "var(--bs-red)";
+              break;
+            }
+            case "SECOND": {
+              svg.querySelector("path")!.style.stroke = "var(--bs-green)";
+              break;
+            }
+            case "BOTH": {
+              if (Object.hasOwn(c, "diff")) {
+                const temp = c.diff![this.metric];
+                const color = this.getCallScale(domain);
+                svg.querySelector("path")!.style.stroke = color(temp);
+              } else {
+                svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
+                svg.querySelector("path")!.style.strokeDasharray = "24";
+              }
+              break;
+            }
+          }
+        });
+        console.log(domain);
         this.updateColorLegend(domain);
       }
     },
