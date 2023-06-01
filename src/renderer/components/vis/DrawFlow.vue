@@ -8,7 +8,7 @@ import * as d3 from "d3";
 import type {ConnectionEvent, DrawflowExport} from "drawflow";
 import Drawflow from "drawflow";
 import {defineComponent, getCurrentInstance, h, render} from "vue";
-import type {ModuleGraph, ModuleGraphCall} from "~shared/types";
+import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "~shared/types";
 import {useModuleGraphStore} from "../../stores/modulegraph";
 
 export default defineComponent({
@@ -62,7 +62,11 @@ export default defineComponent({
     this.editor.on("connectionSelected", link => this.selectCall(link));
   },
   watch: {
-    diff() {
+    diff(newVal: GraphDiff, oldVal: GraphDiff) {
+      // Prevent re-drawing on de-selection of second event
+      if (Object.keys(newVal).length === 0) {
+        return;
+      }
       this.mode = "DIFF";
       this.mg = this.diff.supergraph;
       this.drawGraph();
@@ -328,7 +332,7 @@ export default defineComponent({
             </div>
           </div>
           <div class="col-1">
-            <button type="button" class="btn btn-secondary" @click="pinMetric()">
+            <button type="button" class="btn btn-secondary" @click="pinMetric()" :disabled="mode === 'DIFF'">
               <i :class="{'bi bi-pin-angle': !metricPinned, 'bi bi-pin-fill': metricPinned}"></i>
             </button>
           </div>

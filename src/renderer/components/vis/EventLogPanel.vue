@@ -33,6 +33,15 @@ export default defineComponent({
     currentEvent() {
       return this.moduleGraphStore.currentEvent;
     },
+    currentFrame() {
+      return this.moduleGraphStore.currentFrame;
+    },
+    secondEvent() {
+      return this.moduleGraphStore.secondEvent;
+    },
+    secondFrame() {
+      return this.moduleGraphStore.secondFrame;
+    },
     globalData(): GlobalData {
       return this.moduleGraphStore.globalData;
     },
@@ -133,16 +142,16 @@ export default defineComponent({
             <th scope="col">
               Reference
               <br />
-              <div class="btn-group btn-group-sm" v-if="moduleGraphStore.currentEvent.frame">
-                <button class="btn btn-primary btn-sm">Event {{ moduleGraphStore.currentEvent.frame }}</button>
+              <div class="btn-group btn-group-sm" v-if="currentEvent.frame">
+                <button class="btn btn-primary btn-sm">Event {{ currentEvent.frame }}</button>
                 <button class="btn btn-primary btn-sm" @click="scrollTo('first')"><i class="bi bi-search"></i></button>
               </div>
             </th>
             <th scope="col">
               Compare to
               <br />
-              <div class="btn-group btn-group-sm" v-if="moduleGraphStore.secondEvent.frame">
-                <button class="btn btn-secondary btn-sm">Event {{ moduleGraphStore.secondEvent.frame }}</button>
+              <div class="btn-group btn-group-sm" v-if="secondEvent.frame">
+                <button class="btn btn-secondary btn-sm">Event {{ secondEvent.frame }}</button>
                 <button class="btn btn-secondary btn-sm" @click="scrollTo('second')">
                   <i class="bi bi-search"></i>
                 </button>
@@ -158,8 +167,8 @@ export default defineComponent({
             v-for="event in rows"
             :key="event.frame"
             :class="{
-              'table-primary': moduleGraphStore.currentEvent.frame === event.frame,
-              'table-secondary': moduleGraphStore.secondEvent.frame === event.frame
+              'table-primary': currentEvent.frame === event.frame,
+              'table-secondary': secondEvent.frame === event.frame
             }"
           >
             <td>{{ event.frame }}</td>
@@ -213,11 +222,9 @@ export default defineComponent({
                 type="button"
                 class="btn btn-secondary btn-sm"
                 :disabled="
-                  !moduleGraphStore.currentEvent.frame ||
-                  moduleGraphStore.currentEvent.frame === event.frame ||
-                  moduleGraphStore.secondEvent.frame === event.frame
+                  !currentEvent.frame || currentEvent.frame === event.frame || secondEvent.frame === event.frame
                 "
-                @click="moduleGraphStore.loadDiff(moduleGraphStore.currentFrame, event.frame)"
+                @click="moduleGraphStore.loadDiff(currentFrame, event.frame)"
               >
                 Compare
               </button>

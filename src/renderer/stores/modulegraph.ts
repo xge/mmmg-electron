@@ -39,9 +39,11 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       q.clear();
     },
     deselectSecond() {
-      this.secondFrame = -1;
-      this.secondEvent = {} as EventRow;
-      this.diff = {} as GraphDiff;
+      this.loadFrame(this.currentFrame, "FIRST").then(() => {
+        this.secondFrame = -1;
+        this.secondEvent = {} as EventRow;
+        this.diff = {} as GraphDiff;
+      });
     },
     async getGlobalData() {
       this.loading = true;
