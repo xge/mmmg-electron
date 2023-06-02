@@ -6,7 +6,7 @@ export default interface ElectronApi {
   openDataDir: () => Promise<string>;
   saveFile: (filename: string) => Promise<any>;
   checkDir: (path: string) => Promise<any>;
-  loadData: (directory: string) => Promise<any>;
+  loadData: (directory: string) => Promise<void>;
   getGlobalData: () => Promise<GlobalResult>;
   getSsim: (first: number, second: number) => Promise<number>;
   loadFrameData: (frame: number) => Promise<ModuleGraph>;

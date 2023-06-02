@@ -5,64 +5,64 @@
   </div>
 </template>
 <script lang="ts">
-import {jsPanel} from "jspanel4/es6module/jspanel.js";
-import {defineComponent} from "vue";
+  import {jsPanel} from "jspanel4/es6module/jspanel.js";
+  import {defineComponent} from "vue";
 
-export default defineComponent({
-  name: "JsPanel",
+  export default defineComponent({
+    name: "JsPanel",
 
-  props: {
-    visible: {
-      type: Boolean,
-      default: false
+    props: {
+      visible: {
+        type: Boolean,
+        default: false
+      },
+
+      options: {
+        type: Object,
+        default: () => ({})
+      }
     },
 
-    options: {
-      type: Object,
-      default: () => ({})
-    }
-  },
+    computed: {
+      panelOptions() {
+        return Object.assign({onclosed: this.close}, this.options);
+      }
+    },
 
-  computed: {
-    panelOptions() {
-      return Object.assign({onclosed: this.close}, this.options);
-    }
-  },
+    watch: {
+      visible(isVisible) {
+        if (isVisible) {
+          this.createPanel();
+        }
+      }
+    },
 
-  watch: {
-    visible(isVisible) {
-      if (isVisible) {
+    mounted() {
+      if (this.visible) {
         this.createPanel();
       }
-    }
-  },
-
-  mounted() {
-    if (this.visible) {
-      this.createPanel();
-    }
-  },
-
-  methods: {
-    async createPanel() {
-      await this.$nextTick();
-
-      let options = Object.assign({content: this.$refs.default}, this.panelOptions);
-
-      if (this.$slots.headerToolbar) {
-        options = Object.assign({headerToolbar: this.$slots.headerToolbar()[0].el}, options);
-      }
-      jsPanel.create(options);
     },
 
-    close() {
-      this.$emit("close");
-      this.$emit("update:visible", false);
+    methods: {
+      async createPanel() {
+        await this.$nextTick();
+
+        let options = Object.assign({content: this.$refs.default}, this.panelOptions);
+
+        if (this.$slots.headerToolbar) {
+          options = Object.assign({headerToolbar: this.$slots.headerToolbar()[0].el}, options);
+        }
+        jsPanel.create(options);
+      },
+
+      close() {
+        this.$emit("close");
+        this.$emit("update:visible", false);
+      }
     }
-  }
-});
+  });
 </script>
 
 <style lang="scss">
-@import "jspanel4/es6module/jspanel.css";
+  @import "jspanel4/es6module/jspanel.css";
 </style>

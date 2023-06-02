@@ -1,40 +1,40 @@
 <script lang="ts">
-import {defineComponent} from "vue";
-import {useModuleGraphStore} from "../../stores/modulegraph";
-import GlobalTimeline from "./GlobalTimeline.vue";
-import FullscreenSpinner from "../FullscreenSpinner.vue";
-import DrawFlow from "./DrawFlow.vue";
-import EventLogPanel from "./EventLogPanel.vue";
+  import {defineComponent} from "vue";
+  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import GlobalTimeline from "./GlobalTimeline.vue";
+  import FullscreenSpinner from "../FullscreenSpinner.vue";
+  import DrawFlow from "./DrawFlow.vue";
+  import EventLogPanel from "./EventLogPanel.vue";
 
-export default defineComponent({
-  name: "VisualizationComponent",
-  components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel},
-  setup() {
-    const moduleGraphStore = useModuleGraphStore();
-    moduleGraphStore.getGlobalData();
+  export default defineComponent({
+    name: "VisualizationComponent",
+    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel},
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      moduleGraphStore.getGlobalData();
 
-    return {moduleGraphStore};
-  },
-  computed: {
-    diff() {
-      return this.moduleGraphStore.diff;
+      return {moduleGraphStore};
     },
-    loading() {
-      return this.moduleGraphStore.loading;
-    }
-  },
-  methods: {
-    handleKey(key: string) {
-      if (this.loading) {
-        return;
+    computed: {
+      diff() {
+        return this.moduleGraphStore.diff;
+      },
+      loading() {
+        return this.moduleGraphStore.loading;
       }
-      this.moduleGraphStore.clearQueue();
-      const currentFrame = this.moduleGraphStore.currentFrame;
-      const nextFrame = key === "left" ? currentFrame - 1 : currentFrame + 1;
-      this.moduleGraphStore.loadFrame(nextFrame);
+    },
+    methods: {
+      handleKey(key: string) {
+        if (this.loading) {
+          return;
+        }
+        this.moduleGraphStore.clearQueue();
+        const currentFrame = this.moduleGraphStore.currentFrame;
+        const nextFrame = key === "left" ? currentFrame - 1 : currentFrame + 1;
+        this.moduleGraphStore.loadFrame(nextFrame);
+      }
     }
-  }
-});
+  });
 </script>
 
 <template>
@@ -47,10 +47,10 @@ export default defineComponent({
 </template>
 
 <style scoped>
-#app-container {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  width: 100vw;
-}
+  #app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
 </style>

@@ -1,348 +1,360 @@
 <script lang="ts">
-import Legend from "./assets/Legend.js";
-import CallPanel from "./CallPanel.vue";
-import DrawFlowModule from "./DrawFlowModule.vue";
-import * as dagre from "@pintora/dagre";
-import * as graphlib from "@pintora/graphlib";
-import * as d3 from "d3";
-import type {ConnectionEvent, DrawflowExport} from "drawflow";
-import Drawflow from "drawflow";
-import {defineComponent, getCurrentInstance, h, render} from "vue";
-import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "~shared/types";
-import {useModuleGraphStore} from "../../stores/modulegraph";
+  import Legend from "./assets/Legend.js";
+  import CallPanel from "./CallPanel.vue";
+  import DrawFlowModule from "./DrawFlowModule.vue";
+  import * as dagre from "@pintora/dagre";
+  import * as graphlib from "@pintora/graphlib";
+  import * as d3 from "d3";
+  import type {ConnectionEvent, DrawflowExport} from "drawflow";
+  import Drawflow from "drawflow";
+  import {defineComponent, getCurrentInstance, h, render} from "vue";
+  import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "~shared/types";
+  import {useModuleGraphStore} from "../../stores/modulegraph";
 
-export default defineComponent({
-  setup() {
-    const moduleGraphStore = useModuleGraphStore();
-    return {moduleGraphStore};
-  },
-  components: {
-    CallPanel
-  },
-  data: () => ({
-    editor: {} as Drawflow,
-    minimap: {},
-    nodeIds: {} as {[key: string]: number},
-    callIds: [] as {parent: string; outputNodeId: string; inputNodeId: string; outputName: string; inputName: string}[],
-    reference: "",
-    references: [] as string[],
-    metric: "self_time" as "self_time" | "total_time",
-    metricPinned: false,
-    metrics: [
-      {key: "self_time", value: "Self time"},
-      {key: "total_time", value: "Total time"}
-    ],
-    mg: {} as ModuleGraph,
-    mode: "SINGLE" as "SINGLE" | "DIFF"
-  }),
-  computed: {
-    calls() {
-      return this.moduleGraphStore.selectedCalls;
+  export default defineComponent({
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
     },
-    diff() {
-      return this.moduleGraphStore.diff;
+    components: {
+      CallPanel
     },
-    moduleGraph() {
-      return this.moduleGraphStore.moduleGraph;
-    }
-  },
-  mounted() {
-    const vueWrapper = {version: 3, h, render};
-    const internalInstance = getCurrentInstance()!;
-    internalInstance.appContext.app._context.config.globalProperties.$df = this.editor;
-
-    const id = document.getElementById("drawflow")!;
-    this.editor = new Drawflow(id, vueWrapper, internalInstance.appContext.app._context);
-
-    this.editor.start();
-    // this.editor.editor_mode = "view";
-    this.editor.reroute = true;
-    this.editor.reroute_fix_curvature = true;
-    this.editor.on("nodeSelected", nodeId => this.selectModule(nodeId));
-    this.editor.on("connectionSelected", link => this.selectCall(link));
-  },
-  watch: {
-    diff(newVal: GraphDiff, oldVal: GraphDiff) {
-      // Prevent re-drawing on de-selection of second event
-      if (Object.keys(newVal).length === 0) {
-        return;
+    data: () => ({
+      editor: {} as Drawflow,
+      minimap: {},
+      nodeIds: {} as {[key: string]: number},
+      callIds: [] as {
+        parent: string;
+        outputNodeId: string;
+        inputNodeId: string;
+        outputName: string;
+        inputName: string;
+      }[],
+      reference: "",
+      references: [] as string[],
+      metric: "self_time" as "self_time" | "total_time",
+      metricPinned: false,
+      metrics: [
+        {key: "self_time", value: "Self time"},
+        {key: "total_time", value: "Total time"}
+      ],
+      mg: {} as ModuleGraph,
+      mode: "SINGLE" as "SINGLE" | "DIFF"
+    }),
+    computed: {
+      calls() {
+        return this.moduleGraphStore.selectedCalls;
+      },
+      diff() {
+        return this.moduleGraphStore.diff;
+      },
+      moduleGraph() {
+        return this.moduleGraphStore.moduleGraph;
       }
-      this.mode = "DIFF";
-      this.mg = this.diff.supergraph;
-      this.drawGraph();
-      this.references = [`Frame: ${this.moduleGraphStore.currentFrame}`];
-      this.reference = this.references[0];
-      this.metricPinned = true;
     },
-    metric() {
-      this.colorCalls();
+    mounted() {
+      const vueWrapper = {version: 3, h, render};
+      const internalInstance = getCurrentInstance()!;
+      internalInstance.appContext.app._context.config.globalProperties.$df = this.editor;
+
+      const id = document.getElementById("drawflow")!;
+      this.editor = new Drawflow(id, vueWrapper, internalInstance.appContext.app._context);
+
+      this.editor.start();
+      // this.editor.editor_mode = "view";
+      this.editor.reroute = true;
+      this.editor.reroute_fix_curvature = true;
+      this.editor.on("nodeSelected", nodeId => this.selectModule(nodeId));
+      this.editor.on("connectionSelected", link => this.selectCall(link));
     },
-    moduleGraph() {
-      this.mode = "SINGLE";
-      this.mg = this.moduleGraph;
-      this.drawGraph();
-      this.references = this.mg.calls
-        .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
-        .map(call => call.parent);
-      this.reference = this.mg.calls
-        .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
-        .sort(
-          (a, b) =>
-            b.time[this.moduleGraphStore.currentFrame][this.metric] -
-            a.time[this.moduleGraphStore.currentFrame][this.metric]
-        )[0].parent;
-      this.metricPinned = false;
+    watch: {
+      diff(newVal: GraphDiff) {
+        // Prevent re-drawing on de-selection of second event
+        if (Object.keys(newVal).length === 0) {
+          return;
+        }
+        this.mode = "DIFF";
+        this.mg = this.diff.supergraph;
+        this.drawGraph();
+        this.references = [`Frame: ${this.moduleGraphStore.currentFrame}`];
+        this.reference = this.references[0];
+        this.metricPinned = true;
+      },
+      metric() {
+        this.colorCalls();
+      },
+      moduleGraph() {
+        this.mode = "SINGLE";
+        this.mg = this.moduleGraph;
+        this.drawGraph();
+        this.references = this.mg.calls
+          .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
+          .map(call => call.parent);
+        this.reference = this.mg.calls
+          .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
+          .sort(
+            (a, b) =>
+              b.time[this.moduleGraphStore.currentFrame][this.metric] -
+              a.time[this.moduleGraphStore.currentFrame][this.metric]
+          )[0].parent;
+        this.metricPinned = false;
+      },
+      reference() {
+        this.colorCalls();
+      }
     },
-    reference() {
-      this.colorCalls();
-    }
-  },
-  methods: {
-    colorCalls() {
-      /**
-       * differenct coloring for single and diff view
-       *  - single view: one call as global reference
-       *  - diff view: per-call diff is already included in data. domain is [min, 0.0, max]!
-       */
+    methods: {
+      colorCalls() {
+        /**
+         * differenct coloring for single and diff view
+         *  - single view: one call as global reference
+         *  - diff view: per-call diff is already included in data. domain is [min, 0.0, max]!
+         */
 
-      if (this.mode === "SINGLE") {
-        const domain_values = this.mg.calls
-          .filter(call => Object.keys(call.time).length > 0)
-          .map(call => call.time[this.moduleGraphStore.currentFrame][this.metric]);
-        const referenceValue = this.mg.calls.find(call => call.parent === this.reference)!;
-        let domain = [
-          Math.min(...domain_values),
-          referenceValue.time[this.moduleGraphStore.currentFrame][this.metric],
-          Math.max(...domain_values)
-        ];
-        this.mg.calls.forEach(c => {
-          const svg = this.getSvgForCall(c)!;
+        if (this.mode === "SINGLE") {
+          const domain_values = this.mg.calls
+            .filter(call => Object.keys(call.time).length > 0)
+            .map(call => call.time[this.moduleGraphStore.currentFrame][this.metric]);
+          const referenceValue = this.mg.calls.find(call => call.parent === this.reference)!;
+          let domain = [
+            Math.min(...domain_values),
+            referenceValue.time[this.moduleGraphStore.currentFrame][this.metric],
+            Math.max(...domain_values)
+          ];
+          this.mg.calls.forEach(c => {
+            const svg = this.getSvgForCall(c)!;
 
-          if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
-            const temp = c.time[this.moduleGraphStore.currentFrame][this.metric];
-            const color = this.getCallScale(domain);
-            svg.querySelector("path")!.style.stroke = color(temp);
-          } else {
-            svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
-            svg.querySelector("path")!.style.strokeDasharray = "24";
-          }
-        });
-
-        this.updateColorLegend(domain);
-      } else if (this.mode === "DIFF") {
-        const domain_values = this.mg.calls
-          .filter(call => Object.keys(call).includes("diff"))
-          .map(call => call.diff![this.metric]);
-        let domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
-        this.mg.calls.forEach(c => {
-          const svg = this.getSvgForCall(c)!;
-          switch (c.isin!) {
-            case "FIRST": {
-              svg.querySelector("path")!.style.stroke = "var(--bs-red)";
-              break;
+            if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
+              const temp = c.time[this.moduleGraphStore.currentFrame][this.metric];
+              const color = this.getCallScale(domain);
+              svg.querySelector("path")!.style.stroke = color(temp);
+            } else {
+              svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
+              svg.querySelector("path")!.style.strokeDasharray = "24";
             }
-            case "SECOND": {
-              svg.querySelector("path")!.style.stroke = "var(--bs-green)";
-              break;
-            }
-            case "BOTH": {
-              if (Object.hasOwn(c, "diff")) {
-                const temp = c.diff![this.metric];
-                const color = this.getCallScale(domain);
-                svg.querySelector("path")!.style.stroke = color(temp);
-              } else {
-                svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
-                svg.querySelector("path")!.style.strokeDasharray = "24";
+          });
+
+          this.updateColorLegend(domain);
+        } else if (this.mode === "DIFF") {
+          const domain_values = this.mg.calls
+            .filter(call => Object.keys(call).includes("diff"))
+            .map(call => call.diff![this.metric]);
+          let domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
+          this.mg.calls.forEach(c => {
+            const svg = this.getSvgForCall(c)!;
+            switch (c.isin!) {
+              case "FIRST": {
+                svg.querySelector("path")!.style.stroke = "var(--bs-red)";
+                break;
               }
-              break;
+              case "SECOND": {
+                svg.querySelector("path")!.style.stroke = "var(--bs-green)";
+                break;
+              }
+              case "BOTH": {
+                if (Object.hasOwn(c, "diff")) {
+                  const temp = c.diff![this.metric];
+                  const color = this.getCallScale(domain);
+                  svg.querySelector("path")!.style.stroke = color(temp);
+                } else {
+                  svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
+                  svg.querySelector("path")!.style.strokeDasharray = "24";
+                }
+                break;
+              }
             }
-          }
-        });
-        console.log(domain);
-        this.updateColorLegend(domain);
-      }
-    },
-    drawGraph() {
-      this.editor.clear();
-      this.moduleGraphStore.selectedCalls.clear();
-      this.references = [];
-      this.nodeIds = {};
+          });
+          console.log(domain);
+          this.updateColorLegend(domain);
+        }
+      },
+      drawGraph() {
+        this.editor.clear();
+        this.moduleGraphStore.selectedCalls.clear();
+        this.references = [];
+        this.nodeIds = {};
 
-      for (const mod of this.mg.modules) {
-        const OUT = mod.slots.filter(s => s.type === "OUT");
-        const IN = mod.slots.filter(s => s.type === "IN");
+        for (const mod of this.mg.modules) {
+          const OUT = mod.slots.filter(s => s.type === "OUT");
+          const IN = mod.slots.filter(s => s.type === "IN");
 
-        this.editor.registerNode(mod.name, DrawFlowModule, {mod: mod}, {});
-        const n = this.editor.addNode(mod.name, IN.length, OUT.length, mod.x, mod.y, mod.type, {}, mod.name, "vue");
-        this.nodeIds[mod.name] = n;
-      }
+          this.editor.registerNode(mod.name, DrawFlowModule, {mod: mod}, {});
+          const n = this.editor.addNode(mod.name, IN.length, OUT.length, mod.x, mod.y, mod.type, {}, mod.name, "vue");
+          this.nodeIds[mod.name] = n;
+        }
 
-      for (const c of this.mg.calls) {
+        for (const c of this.mg.calls) {
+          const id_output = this.nodeIds[c.sourceModule];
+          const output_slot_id = this.getSlotId(c.sourceModule, c.sourceSlot, "OUT");
+
+          const id_input = this.nodeIds[c.targetModule];
+          const input_slot_id = this.getSlotId(c.targetModule, c.targetSlot, "IN");
+
+          // addConnection(id_output, id_input, output_class, input_class)
+          this.editor.addConnection(
+            `${id_output}`,
+            `${id_input}`,
+            `output_${output_slot_id + 1}`,
+            `input_${input_slot_id + 1}`
+          );
+          this.callIds.push({
+            parent: c.parent,
+            outputNodeId: `${id_output}`,
+            inputNodeId: `${id_input}`,
+            outputName: `output_${output_slot_id + 1}`,
+            inputName: `input_${input_slot_id + 1}`
+          });
+        }
+
+        const layout = this.layoutGraph(this.editor.export());
+        this.editor.clear();
+        this.editor.import(layout);
+      },
+      getCallFromLink(l: ConnectionEvent): ModuleGraphCall {
+        const c = this.callIds.find(
+          x =>
+            x.outputNodeId === l.output_id &&
+            x.inputNodeId == l.input_id &&
+            x.outputName === l.output_class &&
+            x.inputName === l.input_class
+        );
+        return this.mg.calls.find(call => call.parent === c!.parent)!;
+      },
+      getCallScale: (domain: number[]) => {
+        if (domain[0] === domain[1]) {
+          // ref is lowest value -> everything else is more expensive -> use red scale
+          return d3
+            .scaleLinear<string>()
+            .domain([domain[1], domain[2]])
+            .range(["rgb(103, 0, 31)", "rgb(242, 239, 238)"]);
+        }
+        if (domain[1] === domain[2]) {
+          // ref is highest value -> everything else is cheaper -> use blue scale
+          return d3
+            .scaleLinear<string>()
+            .domain([domain[1], domain[0]])
+            .range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
+        } else {
+          // we need a diverging scale
+          return d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
+        }
+      },
+      getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
+        const id = this.nodeIds[source];
+        const node = this.editor.getNodeFromId(id);
+        const module = this.mg.modules.filter(m => m.name === node.name)[0];
+        const module_slot = module.slots.filter(s => s.type === direction);
+        return module_slot.map(s => s.name).indexOf(slot);
+      },
+      getSvgForCall(c: ModuleGraphCall): SVGElement | null {
         const id_output = this.nodeIds[c.sourceModule];
+        const node_output = this.editor.getNodeFromId(id_output);
         const output_slot_id = this.getSlotId(c.sourceModule, c.sourceSlot, "OUT");
 
         const id_input = this.nodeIds[c.targetModule];
+        const node_input = this.editor.getNodeFromId(id_input);
         const input_slot_id = this.getSlotId(c.targetModule, c.targetSlot, "IN");
 
-        // addConnection(id_output, id_input, output_class, input_class)
-        this.editor.addConnection(
-          `${id_output}`,
-          `${id_input}`,
-          `output_${output_slot_id + 1}`,
-          `input_${input_slot_id + 1}`
+        return document.querySelector<SVGElement>(
+          `svg.connection.node_in_node-${node_input.id}.node_out_node-${node_output.id}.output_${
+            output_slot_id + 1
+          }.input_${input_slot_id + 1}`
         );
-        this.callIds.push({
-          parent: c.parent,
-          outputNodeId: `${id_output}`,
-          inputNodeId: `${id_input}`,
-          outputName: `output_${output_slot_id + 1}`,
-          inputName: `input_${input_slot_id + 1}`
-        });
-      }
+      },
+      layoutGraph(graph: DrawflowExport): DrawflowExport {
+        const g = new graphlib.Graph({directed: true, multigraph: true});
+        g.setGraph({rankdir: "LR", ranker: "longest-path", nodesep: 150, ranksep: 250, edgesep: 20});
 
-      const layout = this.layoutGraph(this.editor.export());
-      this.editor.clear();
-      this.editor.import(layout);
-    },
-    getCallFromLink(l: ConnectionEvent): ModuleGraphCall {
-      const c = this.callIds.find(
-        x =>
-          x.outputNodeId === l.output_id &&
-          x.inputNodeId == l.input_id &&
-          x.outputName === l.output_class &&
-          x.inputName === l.input_class
-      );
-      return this.mg.calls.find(call => call.parent === c!.parent)!;
-    },
-    getCallScale: (domain: number[]) => {
-      if (domain[0] === domain[1]) {
-        // ref is lowest value -> everything else is more expensive -> use red scale
-        return d3.scaleLinear<string>().domain([domain[1], domain[2]]).range(["rgb(103, 0, 31)", "rgb(242, 239, 238)"]);
-      }
-      if (domain[1] === domain[2]) {
-        // ref is highest value -> everything else is cheaper -> use blue scale
-        return d3.scaleLinear<string>().domain([domain[1], domain[0]]).range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
-      } else {
-        // we need a diverging scale
-        return d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
-      }
-    },
-    getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
-      const id = this.nodeIds[source];
-      const node = this.editor.getNodeFromId(id);
-      const module = this.mg.modules.filter(m => m.name === node.name)[0];
-      const module_slot = module.slots.filter(s => s.type === direction);
-      return module_slot.map(s => s.name).indexOf(slot);
-    },
-    getSvgForCall(c: ModuleGraphCall): SVGElement | null {
-      const id_output = this.nodeIds[c.sourceModule];
-      const node_output = this.editor.getNodeFromId(id_output);
-      const output_slot_id = this.getSlotId(c.sourceModule, c.sourceSlot, "OUT");
+        const exported = graph;
+        const df = exported.drawflow.Home;
+        for (const key of Object.keys(df.data)) {
+          const node = df.data[key];
+          const el = document.querySelector<HTMLDivElement>(`#node-${node.id}`)!;
+          const w = el.offsetWidth;
+          const h = el.offsetHeight;
+          g.setNode(node.name, {label: node.class, width: w, height: h});
+        }
 
-      const id_input = this.nodeIds[c.targetModule];
-      const node_input = this.editor.getNodeFromId(id_input);
-      const input_slot_id = this.getSlotId(c.targetModule, c.targetSlot, "IN");
+        this.mg.calls.forEach(c =>
+          g.setEdge(
+            c.sourceModule,
+            c.targetModule,
+            {
+              labelpos: "c",
+              parent: c.parent
+            },
+            c.parent
+          )
+        );
 
-      return document.querySelector<SVGElement>(
-        `svg.connection.node_in_node-${node_input.id}.node_out_node-${node_output.id}.output_${
-          output_slot_id + 1
-        }.input_${input_slot_id + 1}`
-      );
-    },
-    layoutGraph(graph: DrawflowExport): DrawflowExport {
-      const g = new graphlib.Graph({directed: true, multigraph: true});
-      g.setGraph({rankdir: "LR", ranker: "longest-path", nodesep: 150, ranksep: 250, edgesep: 20});
+        dagre.default.layout(g);
 
-      const exported = graph;
-      const df = exported.drawflow.Home;
-      for (const key of Object.keys(df.data)) {
-        const node = df.data[key];
-        const el = document.querySelector<HTMLDivElement>(`#node-${node.id}`)!;
-        const w = el.offsetWidth;
-        const h = el.offsetHeight;
-        g.setNode(node.name, {label: node.class, width: w, height: h});
-      }
+        for (const key of Object.keys(df.data)) {
+          const node = df.data[key];
+          const g_node = g.node(node.name);
+          node.pos_x = g_node.x;
+          node.pos_y = g_node.y;
+        }
 
-      this.mg.calls.forEach(c =>
-        g.setEdge(
-          c.sourceModule,
-          c.targetModule,
-          {
-            labelpos: "c",
-            parent: c.parent
-          },
-          c.parent
-        )
-      );
+        return exported;
+      },
+      pinMetric() {
+        this.metricPinned = !this.metricPinned;
+      },
+      selectModule(drawflowId: number) {
+        const drawflowNode = this.editor.getNodeFromId(drawflowId);
+        console.log(drawflowNode);
+      },
+      selectCall(drawflowLink: ConnectionEvent) {
+        const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
+        if (Object.keys(c.time).length > 0) {
+          this.moduleGraphStore.selectCall(c);
+          if (!this.metricPinned) {
+            this.reference = c.parent;
+            this.colorCalls();
+          }
+        }
+      },
+      updateColorLegend(domain: number[]) {
+        const minTickValue = domain[0];
+        const midTickValue = domain[1];
+        const maxTickValue = domain[2];
+        const tickFormatter = (value: number) => tickLabels.get(value);
+        const tickLabels = new Map<number, string>();
+        tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`);
+        tickLabels.set(domain[1], `${midTickValue.toFixed(3)} ms`);
+        if (!tickLabels.has(domain[2])) {
+          tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(3)} ms`);
+        }
 
-      dagre.default.layout(g);
-
-      for (const key of Object.keys(df.data)) {
-        const node = df.data[key];
-        const g_node = g.node(node.name);
-        node.pos_x = g_node.x;
-        node.pos_y = g_node.y;
-      }
-
-      return exported;
-    },
-    pinMetric() {
-      this.metricPinned = !this.metricPinned;
-    },
-    selectModule(drawflowId: number) {
-      const drawflowNode = this.editor.getNodeFromId(drawflowId);
-      console.log(drawflowNode);
-    },
-    selectCall(drawflowLink: ConnectionEvent) {
-      const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
-      if (Object.keys(c.time).length > 0) {
-        this.moduleGraphStore.selectCall(c);
-        if (!this.metricPinned) {
-          this.reference = c.parent;
-          this.colorCalls();
+        const s = this.getCallScale(domain);
+        if (domain[0] === domain[1]) {
+          // ref is lowest value -> everything else is more expensive -> use red scale
+          const l: SVGElement = Legend(s, {
+            ticks: 2,
+            tickValues: [domain[2], domain[1]],
+            tickFormat: tickFormatter
+          });
+          document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
+        } else if (domain[1] === domain[2]) {
+          // ref is highest value -> everything else is cheaper -> use blue scale
+          const l: SVGElement = Legend(s, {
+            ticks: 2,
+            tickValues: [domain[1], domain[0]],
+            tickFormat: tickFormatter
+          });
+          document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
+        } else {
+          const l: SVGElement = Legend(s, {
+            ticks: 3,
+            tickValues: domain.reverse(),
+            tickFormat: tickFormatter
+          });
+          document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
         }
       }
-    },
-    updateColorLegend(domain: number[]) {
-      const minTickValue = domain[0];
-      const midTickValue = domain[1];
-      const maxTickValue = domain[2];
-      const tickFormatter = (value: number) => tickLabels.get(value);
-      const tickLabels = new Map<number, string>();
-      tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`);
-      tickLabels.set(domain[1], `${midTickValue.toFixed(3)} ms`);
-      if (!tickLabels.has(domain[2])) {
-        tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(3)} ms`);
-      }
-
-      const s = this.getCallScale(domain);
-      if (domain[0] === domain[1]) {
-        // ref is lowest value -> everything else is more expensive -> use red scale
-        const l: SVGElement = Legend(s, {
-          ticks: 2,
-          tickValues: [domain[2], domain[1]],
-          tickFormat: tickFormatter
-        });
-        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
-      } else if (domain[1] === domain[2]) {
-        // ref is highest value -> everything else is cheaper -> use blue scale
-        const l: SVGElement = Legend(s, {
-          ticks: 2,
-          tickValues: [domain[1], domain[0]],
-          tickFormat: tickFormatter
-        });
-        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
-      } else {
-        const l: SVGElement = Legend(s, {
-          ticks: 3,
-          tickValues: domain.reverse(),
-          tickFormat: tickFormatter
-        });
-        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
-      }
     }
-  }
-});
+  });
 </script>
 
 <template>
@@ -384,80 +396,80 @@ export default defineComponent({
 </template>
 
 <style lang="scss">
-@import "./assets/drawflow.scss";
+  @import "./assets/drawflow.scss";
 
-#canvas {
-  flex: 1 0 650px;
-  position: relative;
-}
-
-#drawflowLegend {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  z-index: 2;
-}
-
-#drawflow {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  z-index: 1;
-}
-
-.colorLegend {
-  padding-left: 2rem;
-}
-
-.drawflow {
-  .drawflow-node {
-    width: auto;
-    min-width: 160px;
-    background-color: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-
-    .output {
-      background-color: #162842;
-      border: 2px solid #535353;
-    }
-
-    .input {
-      background-color: #162842;
-      border: 2px solid #535353;
-    }
+  #canvas {
+    flex: 1 0 650px;
+    position: relative;
   }
-}
 
-.drawflow_content_node {
-  display: flex;
-  &.FIRST {
-    header {
-      background-color: var(--bs-red);
+  #drawflowLegend {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 2;
+  }
+
+  #drawflow {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  .colorLegend {
+    padding-left: 2rem;
+  }
+
+  .drawflow {
+    .drawflow-node {
+      width: auto;
+      min-width: 160px;
+      background-color: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+
+      .output {
+        background-color: #162842;
+        border: 2px solid #535353;
+      }
+
+      .input {
+        background-color: #162842;
+        border: 2px solid #535353;
+      }
     }
   }
 
-  &.SECOND {
-    header {
-      background-color: var(--bs-green);
+  .drawflow_content_node {
+    display: flex;
+    &.FIRST {
+      header {
+        background-color: var(--bs-red);
+      }
+    }
+
+    &.SECOND {
+      header {
+        background-color: var(--bs-green);
+      }
+    }
+
+    &.BOTH {
+      header {
+        background-color: var(--bs-yellow);
+      }
+    }
+
+    &.UNCHANGED {
+      header {
+        background-color: var(--bs-primary);
+      }
     }
   }
 
-  &.BOTH {
-    header {
-      background-color: var(--bs-yellow);
-    }
+  path.selected {
+    stroke-width: 15px !important;
   }
-
-  &.UNCHANGED {
-    header {
-      background-color: var(--bs-primary);
-    }
-  }
-}
-
-path.selected {
-  stroke-width: 15px !important;
-}
 </style>

@@ -1,72 +1,72 @@
 <script lang="ts">
-import {Collapse, Modal, Tooltip} from "bootstrap";
-import {defineComponent} from "vue";
-import {useModuleGraphStore} from "../../stores/modulegraph";
-import FullscreenSpinner from "../FullscreenSpinner.vue";
+  import {Collapse, Modal, Tooltip} from "bootstrap";
+  import {defineComponent} from "vue";
+  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import FullscreenSpinner from "../FullscreenSpinner.vue";
 
-export default defineComponent({
-  name: "PickerComponent",
-  components: {FullscreenSpinner},
-  data: () => ({
-    dataLoaded: false,
-    error: "",
-    path: "",
-    perf_log_headers: false,
-    perf_log_st_check: false,
-    sane: false,
-    screenshots_check: false
-  }),
-  setup() {
-    const moduleGraphStore = useModuleGraphStore();
-    return {moduleGraphStore};
-  },
-  computed: {
-    loading: {
-      get() {
-        return this.moduleGraphStore.loading;
-      },
-      set(value: boolean) {
-        this.moduleGraphStore.loading = value;
+  export default defineComponent({
+    name: "PickerComponent",
+    components: {FullscreenSpinner},
+    data: () => ({
+      dataLoaded: false,
+      error: "",
+      path: "",
+      perf_log_headers: false,
+      perf_log_st_check: false,
+      sane: false,
+      screenshots_check: false
+    }),
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
+    },
+    computed: {
+      loading: {
+        get() {
+          return this.moduleGraphStore.loading;
+        },
+        set(value: boolean) {
+          this.moduleGraphStore.loading = value;
+        }
       }
-    }
-  },
+    },
 
-  methods: {
-    chooseDataDir(event: Event) {
-      event.preventDefault();
-      window.electron.openDataDir().then(async path => {
-        this.path = path;
-        console.log(path);
-        const result = await window.electron.checkDir(path);
-        this.perf_log_st_check = result.perf_log_st_check;
-        this.perf_log_headers = result.perf_log_headers;
-        this.screenshots_check = result.screenshots_check;
-        this.sane = this.perf_log_st_check && this.perf_log_headers && this.screenshots_check;
-      });
-    },
-    save() {
-      window.electron.saveFile("add_selftime.py");
-    },
-    loadData() {
-      this.loading = true;
-      window.electron
-        .loadData(this.path)
-        .then(() => {
-          this.loading = false;
-          this.$router.push("/vis");
-        })
-        .catch(reason => {
-          this.loading = false;
-          this.error = reason;
-          new Modal(".modal", {backdrop: "static"}).show();
+    methods: {
+      chooseDataDir(event: Event) {
+        event.preventDefault();
+        window.electron.openDataDir().then(async path => {
+          this.path = path;
+          console.log(path);
+          const result = await window.electron.checkDir(path);
+          this.perf_log_st_check = result.perf_log_st_check;
+          this.perf_log_headers = result.perf_log_headers;
+          this.screenshots_check = result.screenshots_check;
+          this.sane = this.perf_log_st_check && this.perf_log_headers && this.screenshots_check;
         });
+      },
+      save() {
+        window.electron.saveFile("add_selftime.py");
+      },
+      loadData() {
+        this.loading = true;
+        window.electron
+          .loadData(this.path)
+          .then(() => {
+            this.loading = false;
+            this.$router.push("/vis");
+          })
+          .catch(reason => {
+            this.loading = false;
+            this.error = reason;
+            new Modal(".modal", {backdrop: "static"}).show();
+          });
+      }
+    },
+    mounted() {
+      document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
+      document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
     }
-  },
-  mounted() {
-    document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
-    document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
-  }
-});
+  });
 </script>
 
 <template>

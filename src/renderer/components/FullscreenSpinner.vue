@@ -1,10 +1,10 @@
 <script lang="ts">
-import {defineComponent} from "vue";
+  import {defineComponent} from "vue";
 
-export default defineComponent({
-  name: "FullscreenSpinner",
-  props: ["show"]
-});
+  export default defineComponent({
+    name: "FullscreenSpinner",
+    props: ["show"]
+  });
 </script>
 
 <template>
@@ -18,26 +18,26 @@ export default defineComponent({
 </template>
 
 <style scoped>
-.text-center {
-  width: 100%;
-  position: relative;
-  height: 100%;
-}
+  .text-center {
+    width: 100%;
+    position: relative;
+    height: 100%;
+  }
 
-.spinner-border {
-  display: block;
-  position: fixed;
-  top: calc(50% - (58px / 2));
-  right: calc(50% - (58px / 2));
-  /* color: red; */
-}
+  .spinner-border {
+    display: block;
+    position: fixed;
+    top: calc(50% - (58px / 2));
+    right: calc(50% - (58px / 2));
+    /* color: red; */
+  }
 
-#backdrop {
-  position: absolute;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 999;
-  background-color: rgba(33, 37, 41, 0.96);
-}
+  #backdrop {
+    position: absolute;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 999;
+    background-color: rgba(33, 37, 41, 0.96);
+  }
 </style>

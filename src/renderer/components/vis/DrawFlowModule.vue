@@ -1,57 +1,57 @@
 <script lang="ts">
-import type {PropType} from "vue";
-import {defineComponent} from "vue";
-import type {Module, ModuleParamDiff} from "~shared/types";
-import {useModuleGraphStore} from "../../stores/modulegraph";
+  import type {PropType} from "vue";
+  import {defineComponent} from "vue";
+  import type {Module, ModuleParamDiff} from "~shared/types";
+  import {useModuleGraphStore} from "../../stores/modulegraph";
 
-export default defineComponent({
-  name: "DrawFlowModule",
-  setup() {
-    const moduleGraphStore = useModuleGraphStore();
-    return {moduleGraphStore};
-  },
-  props: {
-    mod: {
-      type: Object as PropType<Module>,
-      required: true
-    }
-  },
-  data: () => ({
-    added: false,
-    diffValues: {},
-    deleted: false,
-    updated: false,
-    myDiff: [] as ModuleParamDiff[]
-  }),
-  computed: {
-    diff() {
-      return this.moduleGraphStore.diff;
+  export default defineComponent({
+    name: "DrawFlowModule",
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
     },
-    changeType(): "FIRST" | "SECOND" | "BOTH" | "UNCHANGED" | undefined {
-      if (this.diff.supergraph) {
-        const changes = this.diff.supergraph.modules.find(module => module.name === this.mod.name);
-
-        if (changes && changes.diff && changes.diff.length === 0) {
-          return "UNCHANGED";
-        }
-
-        return changes?.isin;
-      } else {
-        return undefined;
+    props: {
+      mod: {
+        type: Object as PropType<Module>,
+        required: true
       }
+    },
+    data: () => ({
+      added: false,
+      diffValues: {},
+      deleted: false,
+      updated: false,
+      myDiff: [] as ModuleParamDiff[]
+    }),
+    computed: {
+      diff() {
+        return this.moduleGraphStore.diff;
+      },
+      changeType(): "FIRST" | "SECOND" | "BOTH" | "UNCHANGED" | undefined {
+        if (this.diff.supergraph) {
+          const changes = this.diff.supergraph.modules.find(module => module.name === this.mod.name);
+
+          if (changes && changes.diff && changes.diff.length === 0) {
+            return "UNCHANGED";
+          }
+
+          return changes?.isin;
+        } else {
+          return undefined;
+        }
+      }
+    },
+    methods: {
+      setClass(cssclass: string) {
+        const parent = this.$el.parentNode as HTMLDivElement;
+        parent.classList.add(cssclass);
+      }
+    },
+    mounted() {
+      const cssclass = this.changeType;
+      if (cssclass) this.setClass(cssclass);
     }
-  },
-  methods: {
-    setClass(cssclass: string) {
-      const parent = this.$el.parentNode as HTMLDivElement;
-      parent.classList.add(cssclass);
-    }
-  },
-  mounted() {
-    const cssclass = this.changeType;
-    if (cssclass) this.setClass(cssclass);
-  }
-});
+  });
 </script>
 
 <template>
@@ -82,40 +82,40 @@ export default defineComponent({
 </template>
 
 <style lang="scss">
-.DrawflowModule {
-  border: 1px solid var(--bs-secondary);
-  color: white;
-  text-align: center;
+  .DrawflowModule {
+    border: 1px solid var(--bs-secondary);
+    color: white;
+    text-align: center;
 
-  header {
-    padding: 4px;
-    font-weight: bold;
-    background-color: #28548c;
-  }
+    header {
+      padding: 4px;
+      font-weight: bold;
+      background-color: #28548c;
+    }
 
-  .body {
-    padding: 4px;
-    background-color: #162842;
-  }
+    .body {
+      padding: 4px;
+      background-color: #162842;
+    }
 
-  footer {
-    width: 100%;
-  }
+    footer {
+      width: 100%;
+    }
 
-  footer.updated {
-    background-color: var(--bs-yellow);
-    .content {
-      padding-left: 4px;
-      text-align: left;
+    footer.updated {
+      background-color: var(--bs-yellow);
+      .content {
+        padding-left: 4px;
+        text-align: left;
+      }
+    }
+
+    footer.added {
+      background-color: var(--bs-green);
+    }
+
+    footer.deleted {
+      background-color: var(--bs-red);
     }
   }
-
-  footer.added {
-    background-color: var(--bs-green);
-  }
-
-  footer.deleted {
-    background-color: var(--bs-red);
-  }
-}
 </style>

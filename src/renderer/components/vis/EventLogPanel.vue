@@ -1,109 +1,109 @@
 <script lang="ts">
-import {Tooltip} from "bootstrap";
-import {interpolateRdBu, scaleSequential} from "d3";
-import {defineComponent} from "vue";
-import type {EventRow, GlobalData} from "~shared/types";
-import {useModuleGraphStore} from "../../stores/modulegraph";
-import DivergentBar from "./DivergentBar.vue";
-import JsPanel from "./JsPanel.vue";
+  import {Tooltip} from "bootstrap";
+  import {interpolateRdBu, scaleSequential} from "d3";
+  import {defineComponent} from "vue";
+  import type {EventRow, GlobalData} from "~shared/types";
+  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import DivergentBar from "./DivergentBar.vue";
+  import JsPanel from "./JsPanel.vue";
 
-const LABEL_DELIMITER = "^";
-const EVENT_DELIMITER = "|";
+  const LABEL_DELIMITER = "^";
+  const EVENT_DELIMITER = "|";
 
-type EventLogRow = EventRow & {
-  ssim?: number;
-};
+  type EventLogRow = EventRow & {
+    ssim?: number;
+  };
 
-export default defineComponent({
-  setup() {
-    const moduleGraphStore = useModuleGraphStore();
-    return {moduleGraphStore};
-  },
-  data: () => ({
-    eventDelimiter: EVENT_DELIMITER,
-    labelDelimiter: LABEL_DELIMITER,
-    ssimCache: {} as {
-      [key: string]: number;
+  export default defineComponent({
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
     },
-    targetTime: 33.33,
-    targetTimes: [8.33, 16.67, 33.33, 100]
-  }),
-  components: {DivergentBar, JsPanel},
-  computed: {
-    currentEvent() {
-      return this.moduleGraphStore.currentEvent;
-    },
-    currentFrame() {
-      return this.moduleGraphStore.currentFrame;
-    },
-    secondEvent() {
-      return this.moduleGraphStore.secondEvent;
-    },
-    secondFrame() {
-      return this.moduleGraphStore.secondFrame;
-    },
-    globalData(): GlobalData {
-      return this.moduleGraphStore.globalData;
-    },
-    loading: {
-      get() {
-        return this.moduleGraphStore.loading;
+    data: () => ({
+      eventDelimiter: EVENT_DELIMITER,
+      labelDelimiter: LABEL_DELIMITER,
+      ssimCache: {} as {
+        [key: string]: number;
       },
-      set(value: boolean) {
-        this.moduleGraphStore.loading = value;
+      targetTime: 33.33,
+      targetTimes: [8.33, 16.67, 33.33, 100]
+    }),
+    components: {DivergentBar, JsPanel},
+    computed: {
+      currentEvent() {
+        return this.moduleGraphStore.currentEvent;
+      },
+      currentFrame() {
+        return this.moduleGraphStore.currentFrame;
+      },
+      secondEvent() {
+        return this.moduleGraphStore.secondEvent;
+      },
+      secondFrame() {
+        return this.moduleGraphStore.secondFrame;
+      },
+      globalData(): GlobalData {
+        return this.moduleGraphStore.globalData;
+      },
+      loading: {
+        get() {
+          return this.moduleGraphStore.loading;
+        },
+        set(value: boolean) {
+          this.moduleGraphStore.loading = value;
+        }
+      },
+      options() {
+        return this.moduleGraphStore.panelDefaultOptions;
+      },
+      panelOptions() {
+        return {
+          config: this.options,
+          headerTitle: "Event Log",
+          contentSize: "1400 600"
+        };
+      },
+      perfData() {
+        const result: {
+          [key: number]: number;
+        } = {};
+        this.globalData.frametime.forEach(ft => {
+          const k = ft.frame;
+          const v = ft.total_time;
+          result[k] = v;
+        });
+        return result;
+      },
+      rows() {
+        return this.moduleGraphStore.events as EventLogRow[];
+      },
+      ssim() {
+        return this.moduleGraphStore.ssim;
       }
     },
-    options() {
-      return this.moduleGraphStore.panelDefaultOptions;
+    mounted() {
+      document.querySelectorAll("#ssimTooltip").forEach(el => new Tooltip(el));
     },
-    panelOptions() {
-      return {
-        config: this.options,
-        headerTitle: "Event Log",
-        contentSize: "1400 600"
-      };
+    watch: {
+      currentEvent() {
+        this.moduleGraphStore.loadSsim();
+      }
     },
-    perfData() {
-      const result: {
-        [key: number]: number;
-      } = {};
-      this.globalData.frametime.forEach(ft => {
-        const k = ft.frame;
-        const v = ft.total_time;
-        result[k] = v;
-      });
-      return result;
-    },
-    rows() {
-      return this.moduleGraphStore.events as EventLogRow[];
-    },
-    ssim() {
-      return this.moduleGraphStore.ssim;
+    methods: {
+      getRed(value: number) {
+        const c = scaleSequential(interpolateRdBu);
+        return `background-color: ${c(value)}; color: black;`;
+      },
+      scrollTo(event: "first" | "second") {
+        const selector = event === "first" ? "tr[class='table-primary']" : "tr[class='table-secondary']";
+        const elem: HTMLTableRowElement = document.querySelector(selector)!;
+        elem.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+      }
     }
-  },
-  mounted() {
-    document.querySelectorAll("#ssimTooltip").forEach(el => new Tooltip(el));
-  },
-  watch: {
-    currentEvent() {
-      this.moduleGraphStore.loadSsim();
-    }
-  },
-  methods: {
-    getRed(value: number) {
-      const c = scaleSequential(interpolateRdBu);
-      return `background-color: ${c(value)}; color: black;`;
-    },
-    scrollTo(event: "first" | "second") {
-      const selector = event === "first" ? "tr[class='table-primary']" : "tr[class='table-secondary']";
-      const elem: HTMLTableRowElement = document.querySelector(selector)!;
-      elem.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-      });
-    }
-  }
-});
+  });
 </script>
 
 <template>
@@ -237,25 +237,25 @@ export default defineComponent({
 </template>
 
 <style lang="scss" scoped>
-#eventlog {
-  font-size: 0.8rem;
-}
+  #eventlog {
+    font-size: 0.8rem;
+  }
 
-.w-150 {
-  width: 150px;
-}
+  .w-150 {
+    width: 150px;
+  }
 
-th {
-  vertical-align: top;
-}
+  th {
+    vertical-align: top;
+  }
 
-thead {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-}
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
 
-tr {
-  height: 2rem;
-}
+  tr {
+    height: 2rem;
+  }
 </style>

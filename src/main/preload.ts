@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld("electron", {
   openDataDir: () => ipcRenderer.invoke("dialog:openDirectory"),
   saveFile: (filename: string) => ipcRenderer.invoke("dialog:saveFile", filename),
   checkDir: (path: string) => ipcRenderer.invoke("checkDataDir", path),
-  loadData: (directory: string) => ipcRenderer.invoke("loadData", directory),
+  loadData: async (directory: string): Promise<void> => ipcRenderer.invoke("loadData", directory),
   getGlobalData: () => ipcRenderer.invoke("getGlobalData") as Promise<GlobalResult>,
   getSsim: (first: number, second: number) => ipcRenderer.invoke("getSsim", first, second) as Promise<number>,
   loadFrameData: (frame: number) => ipcRenderer.invoke("loadFrameData", frame) as Promise<ModuleGraph>,

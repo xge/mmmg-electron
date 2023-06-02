@@ -6,12 +6,21 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
-import type {GlobalResult, GraphDiff, History, HistoryFrame, ModuleGraph, PerfLogRow, Result} from "~shared/types";
+import type {
+  GlobalResult,
+  GraphDiff,
+  History,
+  HistoryFrame,
+  Image,
+  ModuleGraph,
+  PerfLogRow,
+  Result
+} from "~shared/types";
 import Graph from "./graph";
 import {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
 
-const screenshots = new Map<number, string>();
+const screenshots = new Map<number, Image>();
 const ssim_cache = new Map<string, number>();
 let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
@@ -21,7 +30,7 @@ const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`, {
   workerType: "process"
 });
 const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
-  maxWorkers: 4,
+  maxWorkers: os.availableParallelism(),
   workerType: "process"
 });
 
@@ -156,17 +165,22 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   };
 }
 
-async function loadData(event: IpcMainInvokeEvent, directory: string) {
+async function loadData(event: IpcMainInvokeEvent, directory: string): Promise<void> {
   console.time("loadData");
   const directory_content = await fs.promises.readdir(directory);
 
+  const promises: any[] = [];
   directory_content
     .filter(file => file.endsWith(".png"))
     .forEach(filename => {
-      const key = parseInt(path.parse(filename).name);
-      const val = path.join(directory, filename);
-      screenshots.set(key, val);
+      const i = pool_i.exec<typeof load>("load", [path.join(directory, filename)]).then(async img_p => {
+        const img = await img_p;
+        screenshots.set(img.frame, img);
+        console.debug(`Image ${img.path} contains frame ${img.frame}.`);
+      });
+      promises.push(i);
     });
+  await Promise.allSettled(promises);
 
   const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
   return pool_lp
@@ -215,11 +229,9 @@ async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<
   const ev = getEventForFrame(frame);
   const ss = getScreenshotForFrame(frame);
   console.log(`Frame ${frame} is mapped to event ${ev} and contains screenshot ${ss}.`);
-  const img = await pool_i.exec<typeof load>("load", [screenshots.get(ss)!]);
+  const img = screenshots.get(ss)!;
   const g = new Graph(img.graph_definition);
   const mg = g.asModuleGraph({frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
-
-  // const ev = getEventForScreenshot(ss);
   const e = parseResult.events.find(event => event.frame === ev);
   mg.event = e;
 
@@ -262,7 +274,7 @@ function findClosestBefore(needle: number, stack: number[]): number {
 
 async function getImg(event: IpcMainInvokeEvent, frame: number): Promise<string> {
   const ev = getScreenshotForFrame(frame);
-  const img = await pool_i.exec<typeof load>("load", [screenshots.get(ev)!]);
+  const img = screenshots.get(ev)!;
   return img.b64;
 }
 
@@ -320,29 +332,25 @@ async function getHistory(
 
 async function getDiff(event: IpcMainInvokeEvent, first: number, second: number): Promise<GraphDiff> {
   const ssim_val = await getSsim(event, first, second);
-  const first_p = screenshots.get(getScreenshotForFrame(first))!;
-  const second_p = screenshots.get(getScreenshotForFrame(second))!;
-  return Promise.all([pool_i.exec<typeof load>("load", [first_p]), pool_i.exec<typeof load>("load", [second_p])]).then(
-    ([first_i, second_i]) => {
-      const first_g = new Graph(first_i.graph_definition);
-      const first_mg = first_g.asModuleGraph({
-        frame: first,
-        history_size: 1,
-        perf_log: parseResult.perf_log,
-        threshold: 0.0
-      });
-      const second_g = new Graph(second_i.graph_definition);
-      const second_mg = second_g.asModuleGraph({
-        frame: second,
-        history_size: 1,
-        perf_log: parseResult.perf_log,
-        threshold: 0.0
-      });
-      const supergraph = Graph.diff(first, first_mg, second, second_mg);
-      return {
-        supergraph: supergraph,
-        ssim: ssim_val
-      };
-    }
-  );
+  const first_i = screenshots.get(getScreenshotForFrame(first))!;
+  const second_i = screenshots.get(getScreenshotForFrame(second))!;
+  const first_g = new Graph(first_i.graph_definition);
+  const first_mg = first_g.asModuleGraph({
+    frame: first,
+    history_size: 1,
+    perf_log: parseResult.perf_log,
+    threshold: 0.0
+  });
+  const second_g = new Graph(second_i.graph_definition);
+  const second_mg = second_g.asModuleGraph({
+    frame: second,
+    history_size: 1,
+    perf_log: parseResult.perf_log,
+    threshold: 0.0
+  });
+  const supergraph = Graph.diff(first, first_mg, second, second_mg);
+  return {
+    supergraph: supergraph,
+    ssim: ssim_val
+  };
 }

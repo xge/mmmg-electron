@@ -1,10 +1,8 @@
-import Metadata from "@vivaxy/png/lib/helpers/metadata";
-
 export type Image = {
   path: string;
   graph_definition: string;
-  data: Metadata;
   b64: string;
+  frame: number;
 };
 
 type CallApiType = "CPU" | "OpenGL";

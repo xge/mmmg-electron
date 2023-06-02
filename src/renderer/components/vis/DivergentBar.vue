@@ -1,56 +1,56 @@
 <script lang="ts">
-import {defineComponent} from "vue";
-import * as d3 from "d3";
-import {Tooltip} from "bootstrap";
+  import {defineComponent} from "vue";
+  import * as d3 from "d3";
+  import {Tooltip} from "bootstrap";
 
-export default defineComponent({
-  data: () => ({
-    width: 100
-  }),
-  props: {
-    value: {
-      type: Number,
-      required: true
-    },
-    target: {
-      type: Number,
-      required: true
-    }
-  },
-  mounted() {
-    const container = this.$refs.container as HTMLDivElement;
-    this.width = container.offsetWidth;
-    container.querySelectorAll('div.bar[data-bs-toggle="tooltip"]').forEach(el => new Tooltip(el));
-  },
-  computed: {
-    barStyle() {
-      if (this.value > this.target) {
-        const widthTotal = Math.min((this.value / this.max) * 100, 100);
-        const left = 50;
-        const color = this.getBlue(widthTotal);
-        return `left: ${left}%; width: ${widthTotal - 50}%; background-color: ${color}`;
-      } else {
-        const widthTotal = (this.value / this.max) * 100;
-        const left = (this.value / this.max) * 100;
-        const color = this.getBlue(widthTotal);
-        return `left: ${left}%; width: ${50 - widthTotal}%; background-color: ${color}`;
+  export default defineComponent({
+    data: () => ({
+      width: 100
+    }),
+    props: {
+      value: {
+        type: Number,
+        required: true
+      },
+      target: {
+        type: Number,
+        required: true
       }
     },
-    markerStyle() {
-      const left = Math.floor(this.width / 2);
-      return `left: ${left}px`;
+    mounted() {
+      const container = this.$refs.container as HTMLDivElement;
+      this.width = container.offsetWidth;
+      container.querySelectorAll('div.bar[data-bs-toggle="tooltip"]').forEach(el => new Tooltip(el));
     },
-    max(): number {
-      return this.target * 2;
+    computed: {
+      barStyle() {
+        if (this.value > this.target) {
+          const widthTotal = Math.min((this.value / this.max) * 100, 100);
+          const left = 50;
+          const color = this.getBlue(widthTotal);
+          return `left: ${left}%; width: ${widthTotal - 50}%; background-color: ${color}`;
+        } else {
+          const widthTotal = (this.value / this.max) * 100;
+          const left = (this.value / this.max) * 100;
+          const color = this.getBlue(widthTotal);
+          return `left: ${left}%; width: ${50 - widthTotal}%; background-color: ${color}`;
+        }
+      },
+      markerStyle() {
+        const left = Math.floor(this.width / 2);
+        return `left: ${left}px`;
+      },
+      max(): number {
+        return this.target * 2;
+      }
+    },
+    methods: {
+      getBlue(value: number): string {
+        const s = d3.scaleDiverging(d3.interpolateRdBu).domain([100, 50, 0]);
+        return s(value);
+      }
     }
-  },
-  methods: {
-    getBlue(value: number): string {
-      const s = d3.scaleDiverging(d3.interpolateRdBu).domain([100, 50, 0]);
-      return s(value);
-    }
-  }
-});
+  });
 </script>
 
 <template>
@@ -61,25 +61,25 @@ export default defineComponent({
 </template>
 
 <style lang="scss">
-.bar-container {
-  position: relative;
-  background-color: var(--bs-dark);
-  height: 1rem;
-  width: 100%;
-}
-.bar {
-  background-color: fuchsia;
-  position: absolute;
-  top: 0px;
-  z-index: 1;
-  height: 100%;
-}
-.marker {
-  width: 2px;
-  height: 100%;
-  background-color: white;
-  position: absolute;
-  top: 0px;
-  z-index: 2;
-}
+  .bar-container {
+    position: relative;
+    background-color: var(--bs-dark);
+    height: 1rem;
+    width: 100%;
+  }
+  .bar {
+    background-color: fuchsia;
+    position: absolute;
+    top: 0px;
+    z-index: 1;
+    height: 100%;
+  }
+  .marker {
+    width: 2px;
+    height: 100%;
+    background-color: white;
+    position: absolute;
+    top: 0px;
+    z-index: 2;
+  }
 </style>

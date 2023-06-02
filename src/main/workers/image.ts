@@ -8,27 +8,29 @@ import type {Image} from "~shared/types";
 
 export type ImageLoader = {
   load(fullPath: string): Promise<Image>;
-  ssim(first: string, second: string): Promise<number>;
+  ssim(first: Image, second: Image): Promise<number>;
 };
 
 export async function load(fullPath: string): Promise<Image> {
   const buffer = await fs.promises.readFile(fullPath);
   const data = png.decode(buffer);
   const graph_definition = data.compressedText!["MegaMol project"];
+  const frame = parseInt(data.text!["Frame ID"]);
   return {
-    data: data,
     graph_definition: graph_definition,
     path: fullPath,
-    b64: `data:image/png;base64,${buffer.toString("base64")}`
+    b64: `data:image/png;base64,${buffer.toString("base64")}`,
+    frame: frame
   };
 }
 
-export async function ssim(firstFullPath: string, secondFullPath: string): Promise<number> {
-  const first = await load(firstFullPath);
+export async function ssim(first_i: Image, second_i: Image): Promise<number> {
+  const first_f = await fs.promises.readFile(first_i.path);
+  const first = png.decode(first_f);
   const IIMAGE_1 = {
-    data: first.data.data,
-    width: first.data.width,
-    height: first.data.height,
+    data: first.data,
+    width: first.width,
+    height: first.height,
     channels: 4
   };
   const first_r = {
@@ -39,11 +41,12 @@ export async function ssim(firstFullPath: string, secondFullPath: string): Promi
   };
   ImageResizeLinear.linear(IIMAGE_1, first_r);
 
-  const second = await load(secondFullPath);
+  const second_f = await fs.promises.readFile(second_i.path);
+  const second = png.decode(second_f);
   const IIMAGE_2 = {
-    data: second.data.data,
-    width: second.data.width,
-    height: second.data.height,
+    data: second.data,
+    width: second.width,
+    height: second.height,
     channels: 4
   };
   const second_r = {
