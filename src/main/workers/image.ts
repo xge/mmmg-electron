@@ -1,63 +1,78 @@
 import * as png from "@vivaxy/png";
+import Metadata from "@vivaxy/png/lib/helpers/metadata";
 import ImageResizeLinear from "image-resize-linear";
+const ImageMSSSIM = require("image-ms-ssim");
 import * as fs from "node:fs";
 import workerpool from "workerpool";
-const ImageMSSSIM = require("image-ms-ssim");
+import {Buffer} from "node:buffer";
 
 import type {Image} from "~shared/types";
 
 export type ImageLoader = {
-  load(fullPath: string): Promise<Image>;
-  ssim(first: Image, second: Image): Promise<number>;
+  load(fullPath: string): Image;
+  ssim(first: Image, second: Image): number;
 };
 
-export async function load(fullPath: string): Promise<Image> {
-  const buffer = await fs.promises.readFile(fullPath);
+function resize(original: Metadata): Uint8Array {
+  const from = {
+    data: original.data,
+    width: original.width,
+    height: original.height,
+    channels: 4
+  };
+
+  const to = {
+    data: [] as ImageResizeLinear.Data,
+    width: 640,
+    height: 360,
+    channels: 4
+  };
+
+  ImageResizeLinear.linear(from, to);
+
+  // @ts-expect-error
+  original.data = to.data;
+  original.width = to.width;
+  original.height = to.height;
+  original.text = {};
+  original.compressedText = {};
+
+  return png.encode(original);
+}
+
+function b64toiimg(from: string): ImageResizeLinear.IImage {
+  const prefix = "data:image/png;base64,";
+  const b = Buffer.from(from.substring(prefix.length), "base64");
+  const img = png.decode(b);
+  const iimg = {
+    data: img.data,
+    width: img.width,
+    height: img.height,
+    channels: 4
+  };
+  return iimg;
+}
+
+export function load(fullPath: string): Image {
+  const buffer = fs.readFileSync(fullPath);
   const data = png.decode(buffer);
   const graph_definition = data.compressedText!["MegaMol project"];
   const frame = parseInt(data.text!["Frame ID"]);
+
+  const b = Buffer.from(resize(data));
+
   return {
     graph_definition: graph_definition,
     path: fullPath,
-    b64: `data:image/png;base64,${buffer.toString("base64")}`,
+    b64: `data:image/png;base64,${b.toString("base64")}`,
     frame: frame
   };
 }
 
-export async function ssim(first_i: Image, second_i: Image): Promise<number> {
-  const first_f = await fs.promises.readFile(first_i.path);
-  const first = png.decode(first_f);
-  const IIMAGE_1 = {
-    data: first.data,
-    width: first.width,
-    height: first.height,
-    channels: 4
-  };
-  const first_r = {
-    data: [],
-    width: 640,
-    height: 360,
-    channels: 4
-  };
-  ImageResizeLinear.linear(IIMAGE_1, first_r);
-
-  const second_f = await fs.promises.readFile(second_i.path);
-  const second = png.decode(second_f);
-  const IIMAGE_2 = {
-    data: second.data,
-    width: second.width,
-    height: second.height,
-    channels: 4
-  };
-  const second_r = {
-    data: [],
-    width: 640,
-    height: 360,
-    channels: 4
-  };
-  ImageResizeLinear.linear(IIMAGE_2, second_r);
-
-  const difference = ImageMSSSIM.compare(first_r, second_r);
+export function ssim(first_i: Image, second_i: Image): number {
+  const iimg1 = b64toiimg(first_i.b64);
+  const iimg2 = b64toiimg(second_i.b64);
+  const difference = ImageMSSSIM.compare(iimg1, iimg2);
   return difference.msssim as number;
 }
 

@@ -2,7 +2,7 @@ import {defineStore} from "pinia";
 import type {EventRow, GlobalData, GraphDiff, ModuleGraph, ModuleGraphCall} from "~shared/types";
 import PQueue from "p-queue";
 
-export const q = new PQueue({concurrency: 4});
+export const q = new PQueue({concurrency: 8});
 
 export const useModuleGraphStore = defineStore("modulegraph", {
   state: () => {

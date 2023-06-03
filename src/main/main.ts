@@ -17,7 +17,7 @@ import type {
   Result
 } from "~shared/types";
 import Graph from "./graph";
-import {load, ssim} from "./workers/image";
+import type {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
 
 const screenshots = new Map<number, Image>();
@@ -173,8 +173,7 @@ async function loadData(event: IpcMainInvokeEvent, directory: string): Promise<v
   directory_content
     .filter(file => file.endsWith(".png"))
     .forEach(filename => {
-      const i = pool_i.exec<typeof load>("load", [path.join(directory, filename)]).then(async img_p => {
-        const img = await img_p;
+      const i = pool_i.exec<typeof load>("load", [path.join(directory, filename)]).then(img => {
         screenshots.set(img.frame, img);
         console.debug(`Image ${img.path} contains frame ${img.frame}.`);
       });
@@ -216,9 +215,9 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
   console.time(`ssim: ${cache_key}`);
   const first_p = screenshots.get(getScreenshotForFrame(first))!;
   const second_p = screenshots.get(getScreenshotForFrame(second))!;
-  return pool_i.exec<typeof ssim>("ssim", [first_p, second_p]).then(async result => {
+  return pool_i.exec<typeof ssim>("ssim", [first_p, second_p]).then(result => {
     console.timeEnd(`ssim: ${cache_key}`);
-    const ssim_val = await result;
+    const ssim_val = result;
     ssim_cache.set(cache_key, ssim_val);
     return result;
   });
