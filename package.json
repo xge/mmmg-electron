@@ -4,6 +4,7 @@
   "description": "Standalone MMMG Impl",
   "main": "build/main/main.js",
   "scripts": {
+    "preinstall": "npx only-allow pnpm",
     "format": "prettier --config .prettierrc src/**/*.ts src/**/*.vue --write",
     "lint": "eslint -c .eslintrc.cjs src --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
     "dev": "node scripts/dev-server.js",
@@ -43,6 +44,7 @@
   "dependencies": {
     "@img-comparison-slider/vue": "^8.0.0",
     "@pintora/dagre": "^0.10.10",
+    "@pintora/graphlib": "^2.2.2",
     "@popperjs/core": "^2.11.8",
     "@trodi/electron-splashscreen": "^1.0.2",
     "@vivaxy/png": "^1.3.0",

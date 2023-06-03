@@ -1,5 +1,5 @@
 import * as Splashscreen from "@trodi/electron-splashscreen";
-import * as d3 from "d3-array";
+import * as d3 from "d3";
 import {BrowserWindow, IpcMainInvokeEvent, app, dialog, ipcMain, session} from "electron";
 import * as fs from "node:fs";
 import * as os from "node:os";
