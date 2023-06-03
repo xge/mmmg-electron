@@ -2,7 +2,7 @@
   import {Tooltip} from "bootstrap";
   import {interpolateRdBu, scaleSequential} from "d3";
   import {defineComponent} from "vue";
-  import type {EventRow, GlobalData} from "~shared/types";
+  import type {EventRow, GlobalData} from "../../../types";
   import {useModuleGraphStore} from "../../stores/modulegraph";
   import DivergentBar from "./DivergentBar.vue";
   import JsPanel from "./JsPanel.vue";
@@ -15,6 +15,7 @@
   };
 
   export default defineComponent({
+    components: {DivergentBar, JsPanel},
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       return {moduleGraphStore};
@@ -28,7 +29,6 @@
       targetTime: 33.33,
       targetTimes: [8.33, 16.67, 33.33, 100]
     }),
-    components: {DivergentBar, JsPanel},
     computed: {
       currentEvent() {
         return this.moduleGraphStore.currentEvent;
@@ -81,13 +81,13 @@
         return this.moduleGraphStore.ssim;
       }
     },
-    mounted() {
-      document.querySelectorAll("#ssimTooltip").forEach(el => new Tooltip(el));
-    },
     watch: {
       currentEvent() {
         this.moduleGraphStore.loadSsim();
       }
+    },
+    mounted() {
+      document.querySelectorAll("#ssimTooltip").forEach(el => new Tooltip(el));
     },
     methods: {
       getRed(value: number) {
@@ -130,19 +130,19 @@
               <br />
               <form>
                 <select
+                  id="targetTimeSelect"
                   v-model="targetTime"
                   class="form-select form-select-sm"
-                  id="targetTimeSelect"
                   name="targetTimeSelect"
                 >
-                  <option v-for="t in targetTimes" :value="t" :key="t">Target: {{ t }} ms</option>
+                  <option v-for="t in targetTimes" :key="t" :value="t">Target: {{ t }} ms</option>
                 </select>
               </form>
             </th>
             <th scope="col">
               Reference
               <br />
-              <div class="btn-group btn-group-sm" v-if="currentEvent.frame">
+              <div v-if="currentEvent.frame" class="btn-group btn-group-sm">
                 <button class="btn btn-primary btn-sm">Event {{ currentEvent.frame }}</button>
                 <button class="btn btn-primary btn-sm" @click="scrollTo('first')"><i class="bi bi-search"></i></button>
               </div>
@@ -150,7 +150,7 @@
             <th scope="col">
               Compare to
               <br />
-              <div class="btn-group btn-group-sm" v-if="secondEvent.frame">
+              <div v-if="secondEvent.frame" class="btn-group btn-group-sm">
                 <button class="btn btn-secondary btn-sm">Event {{ secondEvent.frame }}</button>
                 <button class="btn btn-secondary btn-sm" @click="scrollTo('second')">
                   <i class="bi bi-search"></i>
@@ -200,9 +200,9 @@
             <td class="w-150 p-0">
               <div class="progress">
                 <div
+                  v-if="ssim[event.frame]"
                   class="progress-bar"
                   :style="`width: ${ssim[event.frame] * 100}%`"
-                  v-if="ssim[event.frame]"
                   :title="`MS-SSIM: ${ssim[event.frame].toFixed(3)}`"
                 >
                   {{ ssim[event.frame].toFixed(3) }}

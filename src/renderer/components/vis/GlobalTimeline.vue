@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type {ECElementEvent} from "echarts/core";
   import MEGAMOL_THEME from "../../megamol.echarts.json";
   import {useModuleGraphStore} from "../../stores/modulegraph";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
@@ -32,21 +33,20 @@
 
   export default defineComponent({
     name: "GlobalTimeline",
-    data: () => ({
-      option: {} as EChartsOption
-    }),
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
     components: {
       ScreenshotComponent,
       VChart
     },
     provide: {
-      /* @ts-ignore */
-      [THEME_KEY]: "megamol"
+      [THEME_KEY.toString()]: "megamol"
     },
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
+    },
+    data: () => ({
+      option: {} as EChartsOption
+    }),
     computed: {
       currentEvent() {
         return this.moduleGraphStore.currentEvent;
@@ -85,6 +85,14 @@
         return eventsData;
       }
     },
+    watch: {
+      currentFrame() {
+        this.updateChart();
+      },
+      globalData() {
+        this.updateChart();
+      }
+    },
     methods: {
       updateChart: function () {
         const date = this.chartDataFrameTime.map(v => v[0]);
@@ -110,7 +118,7 @@
           },
           tooltip: {
             trigger: "axis",
-            position: function (pt: [number, number]) {
+            position: (pt: [number, number]): (string | number)[] => {
               return [pt[0] + 10, "25%"];
             }
           },
@@ -122,7 +130,7 @@
             type: "value",
             splitNumber: 3,
             axisLabel: {
-              formatter: (value: number) => `${value.toFixed(2)} ms`
+              formatter: (value: number): string => `${value.toFixed(2)} ms`
             }
           },
           dataZoom: [
@@ -191,20 +199,12 @@
         //   endValue: end
         // });
       },
-      selectFrame(args: any) {
-        if (args.componentType === "markLine") {
-          this.moduleGraphStore.loadFrame(args.value);
+      selectFrame(params: ECElementEvent): void {
+        if (params.componentType === "markLine") {
+          this.moduleGraphStore.loadFrame(params.value as number);
         } else {
-          this.moduleGraphStore.loadFrame(args.dataIndex);
+          this.moduleGraphStore.loadFrame(params.dataIndex);
         }
-      }
-    },
-    watch: {
-      currentFrame() {
-        this.updateChart();
-      },
-      globalData() {
-        this.updateChart();
       }
     }
   });
@@ -213,7 +213,7 @@
 <template>
   <div id="GlobalTimeline">
     <div id="GlobalTimelineInnerContainer">
-      <v-chart :option="option" autoresize class="chart" @click="selectFrame" ref="globalTimeline" />
+      <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="selectFrame" />
       <div class="ControlsContainer">
         <ScreenshotComponent />
       </div>

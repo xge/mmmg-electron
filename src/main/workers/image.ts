@@ -1,12 +1,19 @@
 import * as png from "@vivaxy/png";
 import Metadata from "@vivaxy/png/lib/helpers/metadata";
-import ImageResizeLinear from "image-resize-linear";
+const ImageResizeLinear = require("image-resize-linear");
 const ImageMSSSIM = require("image-ms-ssim");
 import * as fs from "node:fs";
 import workerpool from "workerpool";
 import {Buffer} from "node:buffer";
+import type {Image} from "../../types";
 
-import type {Image} from "~shared/types";
+type Data = number[];
+interface IImage {
+  data: Data;
+  width: number;
+  height: number;
+  channels: number;
+}
 
 export type ImageLoader = {
   load(fullPath: string): Image;
@@ -22,7 +29,7 @@ function resize(original: Metadata): Uint8Array {
   };
 
   const to = {
-    data: [] as ImageResizeLinear.Data,
+    data: [] as Data,
     width: 640,
     height: 360,
     channels: 4
@@ -30,7 +37,6 @@ function resize(original: Metadata): Uint8Array {
 
   ImageResizeLinear.linear(from, to);
 
-  // @ts-expect-error
   original.data = to.data;
   original.width = to.width;
   original.height = to.height;
@@ -40,7 +46,7 @@ function resize(original: Metadata): Uint8Array {
   return png.encode(original);
 }
 
-function b64toiimg(from: string): ImageResizeLinear.IImage {
+function b64toiimg(from: string): IImage {
   const prefix = "data:image/png;base64,";
   const b = Buffer.from(from.substring(prefix.length), "base64");
   const img = png.decode(b);

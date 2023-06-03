@@ -7,6 +7,10 @@
   export default defineComponent({
     name: "PickerComponent",
     components: {FullscreenSpinner},
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
+    },
     data: () => ({
       dataLoaded: false,
       error: "",
@@ -16,10 +20,6 @@
       sane: false,
       screenshots_check: false
     }),
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
     computed: {
       loading: {
         get() {
@@ -30,14 +30,18 @@
         }
       }
     },
+    mounted() {
+      document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
+      document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
+    },
 
     methods: {
       chooseDataDir(event: Event) {
         event.preventDefault();
-        window.electron.openDataDir().then(async path => {
+        window.api.openDataDir().then(async path => {
           this.path = path;
           console.log(path);
-          const result = await window.electron.checkDir(path);
+          const result = await window.api.checkDir(path);
           this.perf_log_st_check = result.perf_log_st_check;
           this.perf_log_headers = result.perf_log_headers;
           this.screenshots_check = result.screenshots_check;
@@ -45,11 +49,11 @@
         });
       },
       save() {
-        window.electron.saveFile("add_selftime.py");
+        window.api.saveFile("add_selftime.py");
       },
       loadData() {
         this.loading = true;
-        window.electron
+        window.api
           .loadData(this.path)
           .then(() => {
             this.loading = false;
@@ -61,10 +65,6 @@
             new Modal(".modal", {backdrop: "static"}).show();
           });
       }
-    },
-    mounted() {
-      document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
-      document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
     }
   });
 </script>
@@ -80,16 +80,16 @@
     <div class="row mb-4">
       <div class="col">
         <input
+          id="datadirinput"
           type="text"
           class="form-control"
-          id="datadirinput"
           placeholder="Data Directory (has to include annotated performance log and all of the screenshots)"
           :value="path"
           disabled
         />
       </div>
       <div class="col">
-        <button type="button" @click="chooseDataDir" class="btn btn-primary">Choose</button>
+        <button type="button" class="btn btn-primary" @click="chooseDataDir">Choose</button>
         <button type="button" class="btn btn-link" data-bs-toggle="collapse" data-bs-target="#collapseInfo">
           <i
             class="bi bi-question-circle tt"
@@ -177,8 +177,8 @@
     </div>
   </div>
   <div
-    class="modal fade"
     id="staticBackdrop"
+    class="modal fade"
     data-bs-backdrop="static"
     data-bs-keyboard="false"
     tabindex="-1"
@@ -188,7 +188,7 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h1 class="modal-title fs-5" id="staticBackdropLabel">Something went wrong!</h1>
+          <h1 id="staticBackdropLabel" class="modal-title fs-5">Something went wrong!</h1>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">

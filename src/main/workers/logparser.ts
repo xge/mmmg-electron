@@ -1,6 +1,6 @@
 import workerpool from "workerpool";
 import * as fs from "node:fs";
-import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "~shared/types";
+import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "../../types";
 import csv from "csv-parser";
 
 const LABEL_DELIMITER = "^";
@@ -74,9 +74,7 @@ function handleEvents(events: EventRow[]): EventRow[] {
 
 function handleCall(row: Row): PerfLogRow {
   const [source, target] = row.parent.split("->");
-  /* eslint-disable @typescript-eslint/no-unused-vars */
   const [_s, source_module, source_slot] = source.split("::");
-  /* eslint-disable @typescript-eslint/no-unused-vars */
   const [_t, target_module, target_slot] = target.split("::");
   return {
     frame: row.frame,
@@ -98,21 +96,20 @@ function handleCall(row: Row): PerfLogRow {
   };
 }
 
-function mapValues(data: {header: string; index: number; value: string}) {
-  const {header, index, value} = data;
-  switch (header) {
+function mapValues(data: {header: string; index: number; value: string}): number | string {
+  switch (data.header) {
     case "frame":
     case "global_index":
     case "frame_index":
-      return parseInt(value);
+      return parseInt(data.value);
     case "start":
     case "total_time":
     case "total_time_scaled":
     case "self_time":
     case "self_time_scaled":
-      return parseFloat(value);
+      return parseFloat(data.value);
     default:
-      return value;
+      return data.value;
   }
 }
 

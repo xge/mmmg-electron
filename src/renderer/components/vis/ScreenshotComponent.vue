@@ -6,12 +6,12 @@
 
   export default defineComponent({
     name: "ScreenshotPanel",
+    components: {
+      ImgComparisonSlider
+    },
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       return {moduleGraphStore};
-    },
-    components: {
-      ImgComparisonSlider
     },
     data: () => ({
       first: "-1",
@@ -25,26 +25,26 @@
         return this.moduleGraphStore.secondFrame;
       }
     },
-    methods: {
-      getRed(value: number) {
-        const c = scaleSequential(interpolateRdBu);
-        return `background-color: ${c(value)}; color: black;`;
-      }
-    },
     watch: {
       currentFrame() {
         if (this.currentFrame === -1) {
           this.first = "-1";
           return;
         }
-        q.add(() => window.electron.getImg(this.currentFrame), {priority: 1}).then(result => (this.first = result!));
+        q.add(() => window.api.getImg(this.currentFrame), {priority: 1}).then(result => (this.first = result!));
       },
       secondFrame() {
         if (this.secondFrame === -1) {
           this.second = "-1";
           return;
         }
-        q.add(() => window.electron.getImg(this.secondFrame), {priority: 1}).then(result => (this.second = result!));
+        q.add(() => window.api.getImg(this.secondFrame), {priority: 1}).then(result => (this.second = result!));
+      }
+    },
+    methods: {
+      getRed(value: number) {
+        const c = scaleSequential(interpolateRdBu);
+        return `background-color: ${c(value)}; color: black;`;
       }
     }
   });
@@ -53,8 +53,8 @@
   <img v-if="second === '-1' && first !== '-1'" :src="first" class="img-fluid" />
   <div v-if="second !== '-1'" class="comp">
     <ImgComparisonSlider>
-      <img :src="first" slot="first" class="img-fluid" />
-      <img :src="second" slot="second" class="img-fluid" />
+      <img slot="first" :src="first" class="img-fluid" />
+      <img slot="second" :src="second" class="img-fluid" />
     </ImgComparisonSlider>
     <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
       MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}

@@ -1,3 +1,9 @@
+export type CheckResult = {
+  perf_log_st_check: boolean;
+  perf_log_headers: boolean;
+  screenshots_check: boolean;
+};
+
 export type Image = {
   path: string;
   graph_definition: string;

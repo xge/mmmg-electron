@@ -4,9 +4,6 @@
   import {Tooltip} from "bootstrap";
 
   export default defineComponent({
-    data: () => ({
-      width: 100
-    }),
     props: {
       value: {
         type: Number,
@@ -17,11 +14,9 @@
         required: true
       }
     },
-    mounted() {
-      const container = this.$refs.container as HTMLDivElement;
-      this.width = container.offsetWidth;
-      container.querySelectorAll('div.bar[data-bs-toggle="tooltip"]').forEach(el => new Tooltip(el));
-    },
+    data: () => ({
+      width: 100
+    }),
     computed: {
       barStyle() {
         if (this.value > this.target) {
@@ -44,6 +39,11 @@
         return this.target * 2;
       }
     },
+    mounted() {
+      const container = this.$refs.container as HTMLDivElement;
+      this.width = container.offsetWidth;
+      container.querySelectorAll('div.bar[data-bs-toggle="tooltip"]').forEach(el => new Tooltip(el));
+    },
     methods: {
       getBlue(value: number): string {
         const s = d3.scaleDiverging(d3.interpolateRdBu).domain([100, 50, 0]);
@@ -54,7 +54,7 @@
 </script>
 
 <template>
-  <div class="bar-container" ref="container">
+  <div ref="container" class="bar-container">
     <div class="bar" :style="barStyle" data-bs-toggle="tooltip" :data-bs-title="`${value.toFixed(3)} ms`"></div>
     <div class="marker" :style="markerStyle"></div>
   </div>

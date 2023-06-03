@@ -1,20 +1,20 @@
 <script lang="ts">
   import type {PropType} from "vue";
   import {defineComponent} from "vue";
-  import type {Module, ModuleParamDiff} from "~shared/types";
+  import type {Module, ModuleParamDiff} from "../../../types";
   import {useModuleGraphStore} from "../../stores/modulegraph";
 
   export default defineComponent({
     name: "DrawFlowModule",
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
     props: {
       mod: {
         type: Object as PropType<Module>,
         required: true
       }
+    },
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
     },
     data: () => ({
       added: false,
@@ -41,15 +41,15 @@
         }
       }
     },
+    mounted() {
+      const cssclass = this.changeType;
+      if (cssclass) this.setClass(cssclass);
+    },
     methods: {
       setClass(cssclass: string) {
         const parent = this.$el.parentNode as HTMLDivElement;
         parent.classList.add(cssclass);
       }
-    },
-    mounted() {
-      const cssclass = this.changeType;
-      if (cssclass) this.setClass(cssclass);
     }
   });
 </script>
@@ -62,8 +62,8 @@
     <div class="body">
       {{ mod.name }}
     </div>
-    <footer class="added" v-if="added">Added</footer>
-    <footer class="updated" v-if="updated">
+    <footer v-if="added" class="added">Added</footer>
+    <footer v-if="updated" class="updated">
       <details>
         <summary>Parameters changed</summary>
         <div class="content">
@@ -77,7 +77,7 @@
         </div>
       </details>
     </footer>
-    <footer class="deleted" v-if="deleted">Deleted</footer>
+    <footer v-if="deleted" class="deleted">Deleted</footer>
   </div>
 </template>
 

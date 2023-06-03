@@ -10,7 +10,6 @@
 
   export default defineComponent({
     name: "JsPanel",
-
     props: {
       visible: {
         type: Boolean,
@@ -22,7 +21,7 @@
         default: () => ({})
       }
     },
-
+    emits: ["close", "update:visible"],
     computed: {
       panelOptions() {
         return Object.assign({onclosed: this.close}, this.options);

@@ -1,12 +1,13 @@
-import * as Splashscreen from "@trodi/electron-splashscreen";
 import * as d3 from "d3";
-import {BrowserWindow, IpcMainInvokeEvent, app, dialog, ipcMain, session} from "electron";
+import {BrowserWindow, IpcMainInvokeEvent, app, shell, dialog, ipcMain} from "electron";
+import {electronApp, optimizer, is} from "@electron-toolkit/utils";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
 import type {
+  CheckResult,
   GlobalResult,
   GraphDiff,
   History,
@@ -15,7 +16,7 @@ import type {
   ModuleGraph,
   PerfLogRow,
   Result
-} from "~shared/types";
+} from "../types";
 import Graph from "./graph";
 import type {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";
@@ -25,45 +26,53 @@ const ssim_cache = new Map<string, number>();
 let parseResult = {} as Result;
 let mainWindow: BrowserWindow;
 
-const pool_lp = workerpool.pool(`${__dirname}/workers/logparser.js`, {
+const pool_lp = workerpool.pool(path.resolve(__dirname, "./logparser.js"), {
   maxWorkers: 1,
   workerType: "process"
 });
-const pool_i = workerpool.pool(`${__dirname}/workers/image.js`, {
+const pool_i = workerpool.pool(path.resolve(__dirname, "./image.js"), {
   maxWorkers: os.availableParallelism(),
   workerType: "process"
 });
 
 function createWindow(): void {
-  const mainOpts: Electron.BrowserWindowConstructorOptions = {
+  // Create the browser window.
+  const mainWindow = new BrowserWindow({
     width: 1920,
     height: 1080,
+    show: false,
+    autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      nodeIntegration: false,
-      contextIsolation: true
+      preload: path.join(__dirname, "../preload/index.js"),
+      sandbox: false
     }
-  };
-  const config: Splashscreen.Config = {
-    windowOpts: mainOpts,
-    templateUrl: `${__dirname}/static/splash-screen.html`,
-    splashScreenOpts: {
-      width: 450,
-      height: 150
-    }
-  };
-  mainWindow = Splashscreen.initSplashScreen(config);
+  });
 
-  if (process.env.NODE_ENV === "development") {
-    const rendererPort = process.argv[2];
-    mainWindow.loadURL(`http://localhost:${rendererPort}`);
-    mainWindow.webContents.openDevTools();
+  mainWindow.on("ready-to-show", () => {
+    mainWindow.show();
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(details => {
+    shell.openExternal(details.url);
+    return {action: "deny"};
+  });
+
+  // HMR for renderer base on electron-vite cli.
+  // Load the remote URL for development or the local html file for production.
+  if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
+    mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
   } else {
-    mainWindow.loadFile(path.join(app.getAppPath(), "renderer", "index.html"));
+    mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
   }
 }
 
+// This method will be called when Electron has finished
+// initialization and is ready to create browser windows.
+// Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  // Set app user model id for windows
+  electronApp.setAppUserModelId("com.electron");
+
   ipcMain.handle("dialog:openDirectory", handleDirOpen);
   ipcMain.handle("dialog:saveFile", handleSaveFile);
   ipcMain.handle("checkDataDir", checkDataDir);
@@ -75,30 +84,30 @@ app.whenReady().then(() => {
   ipcMain.handle("getHistory", getHistory);
   ipcMain.handle("getDiff", getDiff);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
-  createWindow();
 
-  if (process.env.NODE_ENV === "production") {
-    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-      callback({
-        responseHeaders: {
-          ...details.responseHeaders,
-          "Content-Security-Policy": ["script-src 'self'"]
-        }
-      });
-    });
-  }
+  // Default open or close DevTools by F12 in development
+  // and ignore CommandOrControl + R in production.
+  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
+  app.on("browser-window-created", (_, window) => {
+    optimizer.watchWindowShortcuts(window);
+  });
+
+  createWindow();
 
   app.on("activate", function () {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
-app.on("window-all-closed", function () {
-  if (process.platform !== "darwin") app.quit();
+// Quit when all windows are closed, except on macOS. There, it's common
+// for applications and their menu bar to stay active until the user quits
+// explicitly with Cmd + Q.
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
 });
 
 async function getFirstLine(pathToFile: string): Promise<string> {
@@ -114,7 +123,7 @@ async function getFirstLine(pathToFile: string): Promise<string> {
   return line as string;
 }
 
-export async function handleDirOpen() {
+export async function handleDirOpen(): Promise<string> {
   const {canceled, filePaths} = await dialog.showOpenDialog({properties: ["openDirectory"]});
   if (canceled) {
     return "";
@@ -123,7 +132,7 @@ export async function handleDirOpen() {
   }
 }
 
-export async function handleSaveFile() {
+export async function handleSaveFile(): Promise<void> {
   const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {
     filters: [{name: "Python file", extensions: ["py"]}]
   });
@@ -133,7 +142,7 @@ export async function handleSaveFile() {
   }
 }
 
-async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
+async function checkDataDir(_event: IpcMainInvokeEvent, directory: string): Promise<CheckResult> {
   const files = await fs.promises.readdir(directory);
 
   // check if path contains an annotated performance log.
@@ -165,10 +174,11 @@ async function checkDataDir(event: IpcMainInvokeEvent, directory: string) {
   };
 }
 
-async function loadData(event: IpcMainInvokeEvent, directory: string): Promise<void> {
+async function loadData(_event: IpcMainInvokeEvent, directory: string): Promise<void> {
   console.time("loadData");
   const directory_content = await fs.promises.readdir(directory);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const promises: any[] = [];
   directory_content
     .filter(file => file.endsWith(".png"))
@@ -190,7 +200,7 @@ async function loadData(event: IpcMainInvokeEvent, directory: string): Promise<v
     .then(() => console.timeEnd("loadData"));
 }
 
-function getGlobalData(): GlobalResult {
+async function getGlobalData(): Promise<GlobalResult> {
   return parseResult.global_log;
 }
 
@@ -223,7 +233,7 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
   });
 }
 
-async function loadFrameData(event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
+async function loadFrameData(_event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
   console.time(`Get frame data for f${frame}`);
   const ev = getEventForFrame(frame);
   const ss = getScreenshotForFrame(frame);
@@ -271,17 +281,17 @@ function findClosestBefore(needle: number, stack: number[]): number {
   return f;
 }
 
-async function getImg(event: IpcMainInvokeEvent, frame: number): Promise<string> {
+async function getImg(_event: IpcMainInvokeEvent, frame: number): Promise<string> {
   const ev = getScreenshotForFrame(frame);
   const img = screenshots.get(ev)!;
   return img.b64;
 }
 
 async function getHistory(
-  event: IpcMainInvokeEvent,
+  _event: IpcMainInvokeEvent,
   parent: string,
   frame: number,
-  historySize: number = 30
+  historySize = 30
 ): Promise<History> {
   const start = Math.max(frame - historySize, 0);
   const includedFrames = parseResult.perf_log.map(row => row.frame);

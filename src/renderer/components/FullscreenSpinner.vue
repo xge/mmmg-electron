@@ -3,12 +3,12 @@
 
   export default defineComponent({
     name: "FullscreenSpinner",
-    props: ["show"]
+    props: {show: {required: true, type: Boolean}}
   });
 </script>
 
 <template>
-  <div id="backdrop" v-if="show">
+  <div v-if="show" id="backdrop">
     <div class="text-center loading">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

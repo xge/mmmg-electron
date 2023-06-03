@@ -7,26 +7,25 @@
   import {useModuleGraphStore, q} from "../../stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
   import {graphic, use} from "echarts/core";
-  import type {ModuleGraphCall, History, HistoryFrame} from "~shared/types";
-  import type {EChartsOption, GridOption, SeriesOption, XAXisOption, YAXisOption} from "echarts/types/dist/shared";
+  import type {ModuleGraphCall, History, HistoryFrame} from "../../../types";
+  import type {EChartsOption, GridOption, LineSeriesOption, XAXisOption, YAXisOption} from "echarts/types/dist/shared";
 
   use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
 
   export default defineComponent({
     name: "CallPanel",
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
     components: {
       JsPanel,
       VChart
     },
     provide: {
-      /* @ts-ignore */
-      [THEME_KEY]: "megamol"
+      [THEME_KEY.toString()]: "megamol"
     },
     props: {parent: {type: String, required: true}},
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
+    },
     data: () => ({
       api: "CPU",
       apis: ["CPU", "OpenGL"],
@@ -48,7 +47,7 @@
             maximize: "remove",
             close: {size: "sm"}
           },
-          onclosed: () => {
+          onclosed: (): void => {
             this.moduleGraphStore.selectCall(this.call);
           }
         };
@@ -62,6 +61,31 @@
       title() {
         return `API: ${this.api}`;
       }
+    },
+    watch: {
+      api: function () {
+        this.updateChart();
+      },
+      currentFrame: async function () {
+        q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
+          this.history = data!;
+          this.nr_entries = data!.frames.length;
+          this.nr_callbacks = data!.callbacks.length;
+          this.nr_apis = data!.apis.length;
+          this.updateChart();
+        });
+      }
+    },
+    mounted() {
+      q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
+        this.history = data!;
+        this.nr_entries = data!.frames.length;
+        this.nr_callbacks = data!.callbacks.length;
+        this.nr_apis = data!.apis.length;
+        const el = this.$refs.main as HTMLElement;
+        el.style.height = `${this.history.callbacks.length * 180}px`;
+        this.updateChart();
+      });
     },
     methods: {
       updateChart() {
@@ -80,13 +104,13 @@
         const xAxes: XAXisOption[] = [];
         const yAxes: YAXisOption[] = [];
         const grids: GridOption[] = [];
-        const series: SeriesOption[] = [];
+        const series: LineSeriesOption[] = [];
         const legendData: string[] = [];
 
         callbacks.forEach((cb, idx) => {
           let chartType: "SINGLE" | "BAND" = "SINGLE";
           const data = frames.filter(f => f.name == cb);
-          const timeSeries = [];
+          const timeSeries: number[][] = [];
           for (const f of frameNumbers) {
             const hf = data.find(hf => hf.frame === f)!;
             if (hf.frame_indices.length > 1) {
@@ -131,7 +155,6 @@
             }
           });
           if (chartType === "BAND") {
-            // @ts-ignore
             series.push({
               name: `${cb}: Median`,
               type: "line",
@@ -151,7 +174,7 @@
                 data: [
                   {
                     xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
-                    name: this.moduleGraphStore.currentFrame
+                    name: `Frame: ${this.moduleGraphStore.currentFrame}`
                   }
                 ],
                 label: {
@@ -159,7 +182,6 @@
                 }
               }
             });
-            // @ts-ignore
             series.push({
               name: `${cb}: Min`,
               type: "line",
@@ -173,7 +195,6 @@
               }
             });
             legendData.push(`${cb}: Median`);
-            // @ts-ignore
             series.push({
               name: `${cb}: Max`,
               type: "line",
@@ -199,7 +220,6 @@
               }
             });
           } else if (chartType === "SINGLE") {
-            // @ts-ignore
             series.push({
               name: cb,
               type: "line",
@@ -219,7 +239,7 @@
                 data: [
                   {
                     xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
-                    name: this.moduleGraphStore.currentFrame
+                    name: `Frame: ${this.moduleGraphStore.currentFrame}`
                   }
                 ],
                 label: {
@@ -267,31 +287,6 @@
           grid: grids
         };
       }
-    },
-    mounted() {
-      q.add(() => window.electron.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
-        this.history = data!;
-        this.nr_entries = data!.frames.length;
-        this.nr_callbacks = data!.callbacks.length;
-        this.nr_apis = data!.apis.length;
-        const el = this.$refs.main as HTMLElement;
-        el.style.height = `${this.history.callbacks.length * 180}px`;
-        this.updateChart();
-      });
-    },
-    watch: {
-      api: function () {
-        this.updateChart();
-      },
-      currentFrame: async function () {
-        q.add(() => window.electron.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
-          this.history = data!;
-          this.nr_entries = data!.frames.length;
-          this.nr_callbacks = data!.callbacks.length;
-          this.nr_apis = data!.apis.length;
-          this.updateChart();
-        });
-      }
     }
   });
 </script>
@@ -307,7 +302,7 @@
         <div>
           <label for="selectApi">API:</label>
           <select id="selectApi" v-model="api">
-            <option v-for="api in apis" :key="api" :value="api">{{ api }}</option>
+            <option v-for="a in apis" :key="a" :value="a">{{ a }}</option>
           </select>
         </div>
       </header>

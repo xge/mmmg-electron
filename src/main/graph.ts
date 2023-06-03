@@ -1,4 +1,4 @@
-import {Module, ModuleGraph, ModuleGraphCall, ModuleParamDiff, ModuleParameters, PerfLogRow, Slot} from "~shared/types";
+import {Module, ModuleGraph, ModuleGraphCall, ModuleParamDiff, ModuleParameters, PerfLogRow, Slot} from "../types";
 
 type AnnotateOpts = {
   perf_log: PerfLogRow[];
@@ -18,7 +18,7 @@ type View = {
  * @param n Number of chars to remove. Default: 1.
  * @returns The input without the first n and last n characters.
  */
-function unpad(input: string, n: number = 1): string {
+function unpad(input: string, n = 1): string {
   const result = input;
   return result.substring(n, result.length - n);
 }
@@ -26,8 +26,8 @@ function unpad(input: string, n: number = 1): string {
 export default class Graph {
   private modules: Module[];
   private calls: ModuleGraphCall[];
-  private min_val: number = 0.0;
-  private max_val: number = 0.0;
+  private min_val = 0.0;
+  private max_val = 0.0;
 
   constructor(definition: string) {
     const result = this.parse(definition);
@@ -139,7 +139,7 @@ export default class Graph {
    * Mutates the graph to include performance data for frame `frame` ± `history_size`.
    * @param opts Config options.
    */
-  private annotate(opts: AnnotateOpts) {
+  private annotate(opts: AnnotateOpts): void {
     const perf_log = opts.perf_log;
     const frame = opts.frame;
     const history_size = opts.history_size;
@@ -183,9 +183,6 @@ export default class Graph {
     const calls = [] as ModuleGraphCall[];
     const view = {name: "initial", moduleName: "initial"} as View;
 
-    /* eslint-disable @typescript-eslint/no-unused-vars */
-    let version = "HEAD";
-
     for (const line of definition.split("\n")) {
       if (line === "") {
         continue;
@@ -199,7 +196,6 @@ export default class Graph {
 
       switch (call_name) {
         case "mmCheckVersion": {
-          version = unpad(params);
           break;
         }
         case "mmCreateView": {
@@ -304,7 +300,7 @@ export default class Graph {
             if (!Object.keys(module.parameters).includes(group_name)) {
               module.parameters[group_name] = {};
             }
-            const group = module.parameters[group_name] as {[key: string]: any};
+            const group = module.parameters[group_name] as Record<string, string>;
             group[parameter_name] = value;
           }
           break;
@@ -314,7 +310,7 @@ export default class Graph {
           const obj = JSON.parse(value);
           const obj_modules = Object.entries(obj.GraphStates.Project.Modules);
           for (const [obj_name, obj_module] of obj_modules) {
-            const pos = (obj_module as {[key: string]: any}).graph_position as number[];
+            const pos = (obj_module as Record<string, number[]>).graph_position;
             const begin_module_name = obj_name.lastIndexOf("::") + 2;
             const module = modules.find(m => m.name === obj_name.substring(begin_module_name))!;
             module.x = pos[0];

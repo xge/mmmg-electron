@@ -8,16 +8,16 @@
   import type {ConnectionEvent, DrawflowExport} from "drawflow";
   import Drawflow from "drawflow";
   import {defineComponent, getCurrentInstance, h, render} from "vue";
-  import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "~shared/types";
+  import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "../../../types";
   import {useModuleGraphStore} from "../../stores/modulegraph";
 
   export default defineComponent({
+    components: {
+      CallPanel
+    },
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       return {moduleGraphStore};
-    },
-    components: {
-      CallPanel
     },
     data: () => ({
       editor: {} as Drawflow,
@@ -51,21 +51,6 @@
       moduleGraph() {
         return this.moduleGraphStore.moduleGraph;
       }
-    },
-    mounted() {
-      const vueWrapper = {version: 3, h, render};
-      const internalInstance = getCurrentInstance()!;
-      internalInstance.appContext.app._context.config.globalProperties.$df = this.editor;
-
-      const id = document.getElementById("drawflow")!;
-      this.editor = new Drawflow(id, vueWrapper, internalInstance.appContext.app._context);
-
-      this.editor.start();
-      // this.editor.editor_mode = "view";
-      this.editor.reroute = true;
-      this.editor.reroute_fix_curvature = true;
-      this.editor.on("nodeSelected", nodeId => this.selectModule(nodeId));
-      this.editor.on("connectionSelected", link => this.selectCall(link));
     },
     watch: {
       diff(newVal: GraphDiff) {
@@ -103,6 +88,21 @@
         this.colorCalls();
       }
     },
+    mounted() {
+      const vueWrapper = {version: 3, h, render};
+      const internalInstance = getCurrentInstance()!;
+      internalInstance.appContext.app._context.config.globalProperties.$df = this.editor;
+
+      const id = document.getElementById("drawflow")!;
+      this.editor = new Drawflow(id, vueWrapper, internalInstance.appContext.app._context);
+
+      this.editor.start();
+      // this.editor.editor_mode = "view";
+      this.editor.reroute = true;
+      this.editor.reroute_fix_curvature = true;
+      this.editor.on("nodeSelected", nodeId => this.selectModule(nodeId));
+      this.editor.on("connectionSelected", link => this.selectCall(link));
+    },
     methods: {
       colorCalls() {
         /**
@@ -116,7 +116,7 @@
             .filter(call => Object.keys(call.time).length > 0)
             .map(call => call.time[this.moduleGraphStore.currentFrame][this.metric]);
           const referenceValue = this.mg.calls.find(call => call.parent === this.reference)!;
-          let domain = [
+          const domain = [
             Math.min(...domain_values),
             referenceValue.time[this.moduleGraphStore.currentFrame][this.metric],
             Math.max(...domain_values)
@@ -139,7 +139,7 @@
           const domain_values = this.mg.calls
             .filter(call => Object.keys(call).includes("diff"))
             .map(call => call.diff![this.metric]);
-          let domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
+          const domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
           this.mg.calls.forEach(c => {
             const svg = this.getSvgForCall(c)!;
             switch (c.isin!) {
@@ -319,7 +319,7 @@
         const minTickValue = domain[0];
         const midTickValue = domain[1];
         const maxTickValue = domain[2];
-        const tickFormatter = (value: number) => tickLabels.get(value);
+        const tickFormatter = (value: number): string => tickLabels.get(value)!;
         const tickLabels = new Map<number, string>();
         tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`);
         tickLabels.set(domain[1], `${midTickValue.toFixed(3)} ms`);
@@ -364,14 +364,14 @@
         <div class="row mb-2">
           <div class="col-11">
             <div class="form-floating">
-              <select v-model="reference" class="form-select" id="referenceSelect" :disabled="metricPinned">
-                <option v-for="r in references" :value="r" :key="r">{{ r }}</option>
+              <select id="referenceSelect" v-model="reference" class="form-select" :disabled="metricPinned">
+                <option v-for="r in references" :key="r" :value="r">{{ r }}</option>
               </select>
               <label for="referenceSelect">Reference</label>
             </div>
           </div>
           <div class="col-1">
-            <button type="button" class="btn btn-secondary" @click="pinMetric()" :disabled="mode === 'DIFF'">
+            <button type="button" class="btn btn-secondary" :disabled="mode === 'DIFF'" @click="pinMetric()">
               <i :class="{'bi bi-pin-angle': !metricPinned, 'bi bi-pin-fill': metricPinned}"></i>
             </button>
           </div>
@@ -379,8 +379,8 @@
         <div class="row mb-2">
           <div class="col">
             <div class="form-floating">
-              <select v-model="metric" class="form-select" id="metricSelect">
-                <option v-for="m in metrics" :value="m.key" :key="m.key">{{ m.value }}</option>
+              <select id="metricSelect" v-model="metric" class="form-select">
+                <option v-for="m in metrics" :key="m.key" :value="m.key">{{ m.value }}</option>
               </select>
               <label for="metricSelect">Metric</label>
             </div>

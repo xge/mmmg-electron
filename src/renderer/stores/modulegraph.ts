@@ -1,5 +1,5 @@
 import {defineStore} from "pinia";
-import type {EventRow, GlobalData, GraphDiff, ModuleGraph, ModuleGraphCall} from "~shared/types";
+import type {EventRow, GlobalData, GraphDiff, ModuleGraph, ModuleGraphCall} from "../../types";
 import PQueue from "p-queue";
 
 export const q = new PQueue({concurrency: 8});
@@ -26,7 +26,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         },
         setStatus: "normalized",
         theme: "bootstrap-dark filleddark"
-      } as {},
+      } as object,
       secondFrame: -1,
       secondEvent: {} as EventRow,
       selectedCalls: new Set<string>(),
@@ -47,7 +47,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     },
     async getGlobalData() {
       this.loading = true;
-      q.add(window.electron.getGlobalData, {priority: 1}).then(data => {
+      q.add(window.api.getGlobalData, {priority: 1}).then(data => {
         this.globalData = data!.global;
         this.events = data!.events;
         this.globalMaxVal = data!.max_val;
@@ -55,7 +55,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       });
     },
     async loadDiff(first: number, second: number) {
-      q.add(() => window.electron.getDiff(first, second), {priority: 1}).then(graphDiff => {
+      q.add(() => window.api.getDiff(first, second), {priority: 1}).then(graphDiff => {
         this.loadFrame(second, "SECOND");
         this.diff = graphDiff!;
         this.ssim[second] = graphDiff!.ssim;
@@ -63,7 +63,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
       this.loading = true;
-      q.add(() => window.electron.loadFrameData(frame), {priority: 1}).then(mg => {
+      q.add(() => window.api.loadFrameData(frame), {priority: 1}).then(mg => {
         if (slot === "FIRST") {
           this.currentFrame = frame;
 
@@ -100,7 +100,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         i++;
       }
       list.forEach(s =>
-        q.add(() => window.electron.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)), {
+        q.add(() => window.api.getSsim(this.currentEvent.frame, s).then(value => (this.ssim[s] = value)), {
           priority: 0
         })
       );

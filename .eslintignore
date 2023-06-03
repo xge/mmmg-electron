@@ -1,6 +1,5 @@
 .DS_Store
 node_modules
-/build
 /.svelte-kit
 /package
 .env
@@ -17,3 +16,4 @@ yarn.lock
 # Custom
 
 dist
+out
