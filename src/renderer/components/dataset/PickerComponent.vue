@@ -48,9 +48,6 @@
           this.sane = this.perf_log_st_check && this.perf_log_headers && this.screenshots_check;
         });
       },
-      save() {
-        window.api.saveFile("add_selftime.py");
-      },
       loadData() {
         this.loading = true;
         window.api
@@ -111,10 +108,7 @@
               and
               <code>tqdm</code>
               installed. Download the necessary Python script to transform a raw MegaMol profiling log:
-              <a href="#" @click="save">
-                <i class="bi bi-save"></i>
-                add_selftime.py
-              </a>
+              <em>add_selftime.py</em>
               and then edit the script to replace the hardcoded file paths to point to your MegaMol performance log.
             </p>
             <p>

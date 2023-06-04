@@ -4,7 +4,6 @@ import type {GlobalResult, GraphDiff, History, ModuleGraph, CheckResult} from ".
 
 export interface API {
   openDataDir: () => Promise<string>;
-  saveFile: (filename: string) => Promise<void>;
   checkDir: (path: string) => Promise<CheckResult>;
   loadData: (directory: string) => Promise<void>;
   getGlobalData: () => Promise<GlobalResult>;
@@ -17,7 +16,6 @@ export interface API {
 
 const api: API = {
   openDataDir: () => ipcRenderer.invoke("dialog:openDirectory"),
-  saveFile: filename => ipcRenderer.invoke("dialog:saveFile", filename),
   checkDir: path => ipcRenderer.invoke("checkDataDir", path),
   loadData: directory => ipcRenderer.invoke("loadData", directory),
   getGlobalData: () => ipcRenderer.invoke("getGlobalData"),

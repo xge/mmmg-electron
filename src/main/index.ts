@@ -24,7 +24,6 @@ import type {parse} from "./workers/logparser";
 const screenshots = new Map<number, Image>();
 const ssim_cache = new Map<string, number>();
 let parseResult = {} as Result;
-let mainWindow: BrowserWindow;
 
 const pool_lp = workerpool.pool(path.resolve(__dirname, "./logparser.js"), {
   maxWorkers: 1,
@@ -74,7 +73,6 @@ app.whenReady().then(() => {
   electronApp.setAppUserModelId("com.electron");
 
   ipcMain.handle("dialog:openDirectory", handleDirOpen);
-  ipcMain.handle("dialog:saveFile", handleSaveFile);
   ipcMain.handle("checkDataDir", checkDataDir);
   ipcMain.handle("loadData", loadData);
   ipcMain.handle("getGlobalData", getGlobalData);
@@ -129,16 +127,6 @@ export async function handleDirOpen(): Promise<string> {
     return "";
   } else {
     return filePaths[0];
-  }
-}
-
-export async function handleSaveFile(): Promise<void> {
-  const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {
-    filters: [{name: "Python file", extensions: ["py"]}]
-  });
-  if (!canceled) {
-    const content = await fs.promises.readFile("src/main/static/add_selftime.py");
-    await fs.promises.writeFile(filePath!, content, "utf-8");
   }
 }
 
