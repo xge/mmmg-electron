@@ -3,12 +3,13 @@
   import {useModuleGraphStore} from "../../stores/modulegraph";
   import GlobalTimeline from "./GlobalTimeline.vue";
   import FullscreenSpinner from "../FullscreenSpinner.vue";
+  import CallPanel from "./CallPanel.vue";
   import DrawFlow from "./DrawFlow.vue";
   import EventLogPanel from "./EventLogPanel.vue";
 
   export default defineComponent({
     name: "VisualizationComponent",
-    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel},
+    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, CallPanel},
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       moduleGraphStore.getGlobalData();
@@ -16,6 +17,9 @@
       return {moduleGraphStore};
     },
     computed: {
+      calls() {
+        return this.moduleGraphStore.selectedCalls;
+      },
       diff() {
         return this.moduleGraphStore.diff;
       },
@@ -44,9 +48,10 @@
     <draw-flow />
   </div>
   <event-log-panel />
+  <CallPanel v-for="call in calls" :key="call" :parent="call" />
 </template>
 
-<style scoped>
+<style>
   #app-container {
     display: flex;
     flex-direction: column;

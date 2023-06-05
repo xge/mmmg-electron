@@ -52,7 +52,7 @@
 <template>
   <img v-if="second === '-1' && first !== '-1'" :src="first" class="img-fluid" />
   <div v-if="second !== '-1'" class="comp">
-    <ImgComparisonSlider>
+    <ImgComparisonSlider hover="hover">
       <img slot="first" :src="first" class="img-fluid" />
       <img slot="second" :src="second" class="img-fluid" />
     </ImgComparisonSlider>
@@ -66,10 +66,10 @@
 
 <style>
   img-comparison-slider {
+    --divider-width: 9px;
     --divider-color: var(--bs-primary);
-    --default-handle-color: var(--bs-primary);
-    --default-handle-shadow: 0px 0px 5px rgb(255, 255, 255);
-    --divider-shadow: 0px 0px 5px rgba(255, 255, 255, 0.5);
+    --divider-shadow: 0px 0px 8px var(--bs-secondary);
+    --default-handle-opacity: 0;
   }
 
   .comp {

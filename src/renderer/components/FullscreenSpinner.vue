@@ -17,7 +17,7 @@
   </div>
 </template>
 
-<style scoped>
+<style>
   .text-center {
     width: 100%;
     position: relative;

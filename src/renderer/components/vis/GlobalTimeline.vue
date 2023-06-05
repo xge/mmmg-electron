@@ -151,8 +151,13 @@
               name: "FrameTime",
               type: "line",
               sampling: "lttb",
-              animation: false,
               data: this.chartDataFrameTime.map(v => v[1].toFixed(2)),
+              lineStyle: {
+                color: "gainsboro"
+              },
+              itemStyle: {
+                color: "gainsboro"
+              },
               markLine: {
                 symbol: "none",
                 animation: false,
@@ -174,7 +179,12 @@
               name: "FrameTimeGL",
               type: "line",
               sampling: "lttb",
-              animation: false,
+              lineStyle: {
+                color: "gray"
+              },
+              itemStyle: {
+                color: "gray"
+              },
               data: this.chartDataFrameTimeGL.map(v => v[1].toFixed(2)),
               markLine: {
                 symbol: "diamond",

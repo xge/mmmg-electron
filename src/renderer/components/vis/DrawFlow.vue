@@ -1,6 +1,6 @@
 <script lang="ts">
   import Legend from "./assets/Legend.js";
-  import CallPanel from "./CallPanel.vue";
+
   import DrawFlowModule from "./DrawFlowModule.vue";
   import * as dagre from "@pintora/dagre";
   import * as graphlib from "@pintora/graphlib";
@@ -12,9 +12,6 @@
   import {useModuleGraphStore} from "../../stores/modulegraph";
 
   export default defineComponent({
-    components: {
-      CallPanel
-    },
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       return {moduleGraphStore};
@@ -42,9 +39,6 @@
       mode: "SINGLE" as "SINGLE" | "DIFF"
     }),
     computed: {
-      calls() {
-        return this.moduleGraphStore.selectedCalls;
-      },
       diff() {
         return this.moduleGraphStore.diff;
       },
@@ -100,7 +94,6 @@
       // this.editor.editor_mode = "view";
       this.editor.reroute = true;
       this.editor.reroute_fix_curvature = true;
-      this.editor.on("nodeSelected", nodeId => this.selectModule(nodeId));
       this.editor.on("connectionSelected", link => this.selectCall(link));
     },
     methods: {
@@ -164,7 +157,6 @@
               }
             }
           });
-          console.log(domain);
           this.updateColorLegend(domain);
         }
       },
@@ -236,7 +228,7 @@
             .range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
         } else {
           // we need a diverging scale
-          return d3.scaleDiverging<string>(d3.interpolateRdBu).domain(domain.reverse());
+          return d3.scaleDiverging<string>(d3.interpolateRdBu).domain([domain[2], domain[1], domain[0]]);
         }
       },
       getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
@@ -300,10 +292,6 @@
       },
       pinMetric() {
         this.metricPinned = !this.metricPinned;
-      },
-      selectModule(drawflowId: number) {
-        const drawflowNode = this.editor.getNodeFromId(drawflowId);
-        console.log(drawflowNode);
       },
       selectCall(drawflowLink: ConnectionEvent) {
         const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
@@ -391,7 +379,6 @@
       <div class="colorLegend"></div>
     </div>
     <div id="drawflow"></div>
-    <CallPanel v-for="call in calls" :key="call" :parent="call" />
   </div>
 </template>
 

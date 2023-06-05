@@ -275,16 +275,13 @@ async function getImg(_event: IpcMainInvokeEvent, frame: number): Promise<string
   return img.b64;
 }
 
-async function getHistory(
-  _event: IpcMainInvokeEvent,
-  parent: string,
-  frame: number,
-  historySize = 30
-): Promise<History> {
-  const start = Math.max(frame - historySize, 0);
+async function getHistory(_event: IpcMainInvokeEvent, parent: string): Promise<History> {
+  const timerLabel = `Get History for ${parent}.`;
+  console.time(timerLabel);
+  const start = 0;
   const includedFrames = parseResult.perf_log.map(row => row.frame);
   const maxIncludedFrame: number = includedFrames[includedFrames.length - 1];
-  const end = Math.min(frame + historySize, maxIncludedFrame);
+  const end = maxIncludedFrame;
   const result = parseResult.perf_log.filter(row => row.parent === parent && row.frame > start && row.frame <= end);
   // api, name, frame, self_time
   const d3r = d3.group(
@@ -324,6 +321,7 @@ async function getHistory(
     callbacks: callbacks,
     frames: frames
   };
+  console.timeEnd(timerLabel);
   return h;
 }
 

@@ -33,7 +33,8 @@
       nr_apis: 0,
       nr_callbacks: 0,
       nr_entries: 0,
-      option: {} as EChartsOption
+      option: {} as EChartsOption,
+      visible: true
     }),
     computed: {
       call() {
@@ -46,9 +47,6 @@
           headerControls: {
             maximize: "remove",
             close: {size: "sm"}
-          },
-          onclosed: (): void => {
-            this.moduleGraphStore.selectCall(this.call);
           }
         };
       },
@@ -77,7 +75,7 @@
       }
     },
     mounted() {
-      q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
+      q.add(() => window.api.getHistory(this.parent), {priority: 1}).then(data => {
         this.history = data!;
         this.nr_entries = data!.frames.length;
         this.nr_callbacks = data!.callbacks.length;
@@ -95,6 +93,9 @@
             frames.push(value);
           }
         }
+
+        const dzStart = Math.max(0, this.currentFrame - 30);
+        const dzEnd = Math.min(Math.max(...frames.map(f => f.frame)), this.currentFrame + 30);
 
         const callbacks: string[] = Array.from(new Set(frames.map(f => f.name)));
         const frameNumbers: number[] = Array.from(new Set(frames.map(f => f.frame)));
@@ -129,7 +130,13 @@
             this.api === "CPU" ? timeSeries.map(ts => ts[3].toFixed(2)) : timeSeries.map(ts => ts[4].toFixed(2));
 
           series.push({
-            name: `Global FrameTime${this.api !== "CPU" ? "_GL" : ""}`,
+            name: `Global ${this.api === "CPU" ? "FramteTime" : "FrameTimeGL"}`,
+            lineStyle: {
+              color: this.api === "CPU" ? "gainsboro" : "gray"
+            },
+            itemStyle: {
+              color: this.api === "CPU" ? "gainsboro" : "gray"
+            },
             type: "line",
             symbol: "none",
             data: ref_data,
@@ -151,7 +158,7 @@
             alignTicks: true,
             splitNumber: 3,
             axisLabel: {
-              formatter: (value: number) => `${value.toFixed(2)} ms`
+              formatter: (value: number) => `${Math.ceil(value)} ms`
             }
           });
           if (chartType === "BAND") {
@@ -165,7 +172,6 @@
               symbol: "none",
               markLine: {
                 symbol: "none",
-                animation: false,
                 lineStyle: {
                   color: "rgb(242, 239, 238)",
                   type: "solid",
@@ -230,7 +236,6 @@
               symbol: "none",
               markLine: {
                 symbol: "none",
-                animation: false,
                 lineStyle: {
                   color: "rgb(242, 239, 238)",
                   type: "solid",
@@ -270,6 +275,15 @@
           tooltip: {
             trigger: "axis"
           },
+          dataZoom: [
+            {
+              type: "inside",
+              rangeMode: ["value", "value"],
+              startValue: dzStart,
+              endValue: dzEnd,
+              xAxisIndex: xAxes.map(x => x.gridIndex!)
+            }
+          ],
           axisPointer: {
             link: [
               {
@@ -291,7 +305,7 @@
   });
 </script>
 <template>
-  <JsPanel :visible="true" :options="callOptions">
+  <JsPanel :visible="visible" :options="callOptions" @close="moduleGraphStore.selectCall(call)">
     <div class="CallDetail">
       <header>
         <div>

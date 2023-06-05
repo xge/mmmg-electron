@@ -10,7 +10,7 @@ export interface API {
   getSsim: (first: number, second: number) => Promise<number>;
   loadFrameData: (frame: number) => Promise<ModuleGraph>;
   getImg: (frame: number) => Promise<string>;
-  getHistory: (parent: string, frame: number) => Promise<History>;
+  getHistory: (parent: string) => Promise<History>;
   getDiff: (first: number, second: number) => Promise<GraphDiff>;
 }
 
@@ -22,7 +22,7 @@ const api: API = {
   getSsim: (first, second) => ipcRenderer.invoke("getSsim", first, second),
   loadFrameData: frame => ipcRenderer.invoke("loadFrameData", frame),
   getImg: frame => ipcRenderer.invoke("getImg", frame),
-  getHistory: (parent, frame) => ipcRenderer.invoke("getHistory", parent, frame),
+  getHistory: parent => ipcRenderer.invoke("getHistory", parent),
   getDiff: (first, second) => ipcRenderer.invoke("getDiff", first, second)
 };
 

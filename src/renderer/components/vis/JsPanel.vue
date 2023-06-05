@@ -22,6 +22,9 @@
       }
     },
     emits: ["close", "update:visible"],
+    data: () => ({
+      panel: {} as object
+    }),
     computed: {
       panelOptions() {
         return Object.assign({onclosed: this.close}, this.options);
@@ -42,6 +45,11 @@
       }
     },
 
+    beforeUnmount() {
+      console.log("bye");
+      this.panel.close();
+    },
+
     methods: {
       async createPanel() {
         await this.$nextTick();
@@ -51,7 +59,7 @@
         if (this.$slots.headerToolbar) {
           options = Object.assign({headerToolbar: this.$slots.headerToolbar()[0].el}, options);
         }
-        jsPanel.create(options);
+        this.panel = jsPanel.create(options);
       },
 
       close() {
