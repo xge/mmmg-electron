@@ -53,7 +53,7 @@
   </div>
   <event-log-panel />
   <CallPanel v-for="call in calls" :key="call" :parent="call" />
-  <ParamDiffPanel v-for="diff in paramDiffs" :key="diff" :module-name="diff" />
+  <ParamDiffPanel v-for="paramDiff in paramDiffs" :key="paramDiff" :module-name="paramDiff" />
 </template>
 
 <style>

@@ -7,6 +7,11 @@
   export default defineComponent({
     name: "ParamDiffPanel",
     components: {JsPanel},
+    props: {moduleName: {type: String, required: true}},
+    setup() {
+      const moduleGraphStore = useModuleGraphStore();
+      return {moduleGraphStore};
+    },
     data: () => ({
       parameters: [] as ModuleParamDiff[]
     }),
@@ -24,11 +29,6 @@
           }
         };
       }
-    },
-    props: {moduleName: {type: String, required: true}},
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
     },
     mounted() {
       const m = this.moduleGraphStore.diff.supergraph.modules.find(m => m.name === this.moduleName);
