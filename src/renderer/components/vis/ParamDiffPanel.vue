@@ -2,7 +2,7 @@
   import {defineComponent} from "vue";
   import {useModuleGraphStore} from "../../stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
-  import {ModuleParamDiff} from "src/types";
+  import {Module, ModuleParamDiff} from "src/types";
 
   export default defineComponent({
     name: "ParamDiffPanel",
@@ -13,6 +13,7 @@
       return {moduleGraphStore};
     },
     data: () => ({
+      mod: {} as Module,
       parameters: [] as ModuleParamDiff[]
     }),
     computed: {
@@ -32,16 +33,26 @@
     },
     mounted() {
       const m = this.moduleGraphStore.diff.supergraph.modules.find(m => m.name === this.moduleName);
+      this.mod = m!;
       this.parameters = m!.diff!;
+    },
+    methods: {
+      paramToString(param: number | string): string {
+        let result = param;
+        if (typeof param === "string") {
+          result = JSON.parse(param);
+        }
+        return JSON.stringify(result, undefined, 4);
+      }
     }
   });
 </script>
 
 <template>
-  <JsPanel :visible="true" :options="panelOptions">
+  <JsPanel :visible="true" :options="panelOptions" @close="moduleGraphStore.selectParamDiff(mod)">
     <div v-for="parameter in parameters" :key="parameter.name" class="mb-4">
       <p class="param-label">Parameter: {{ parameter.name }}</p>
-      <Diff :prev="JSON.stringify(parameter.oldValue)" :current="JSON.stringify(parameter.newValue)" language="json" />
+      <Diff :prev="paramToString(parameter.oldValue)" :current="paramToString(parameter.newValue)" language="json" />
     </div>
   </JsPanel>
 </template>
