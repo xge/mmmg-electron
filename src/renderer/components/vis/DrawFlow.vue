@@ -137,11 +137,12 @@
             const svg = this.getSvgForCall(c)!;
             switch (c.isin!) {
               case "FIRST": {
-                svg.querySelector("path")!.style.stroke = "var(--bs-red)";
+                svg.querySelector("path")!.style.strokeDasharray = "24";
+                svg.querySelector("path")!.style.stroke = "var(--bs-danger-bg-subtle)";
                 break;
               }
               case "SECOND": {
-                svg.querySelector("path")!.style.stroke = "var(--bs-green)";
+                svg.querySelector("path")!.style.stroke = "var(--bs-success-bg-subtle)";
                 break;
               }
               case "BOTH": {
@@ -433,19 +434,19 @@
     display: flex;
     &.FIRST {
       header {
-        background-color: var(--bs-red);
+        background-color: var(--bs-danger);
       }
     }
 
     &.SECOND {
       header {
-        background-color: var(--bs-green);
+        background-color: var(--bs-success);
       }
     }
 
     &.BOTH {
       header {
-        background-color: var(--bs-yellow);
+        background-color: var(--bs-warning);
       }
     }
 

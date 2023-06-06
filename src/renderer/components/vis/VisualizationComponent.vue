@@ -6,10 +6,11 @@
   import CallPanel from "./CallPanel.vue";
   import DrawFlow from "./DrawFlow.vue";
   import EventLogPanel from "./EventLogPanel.vue";
+  import ParamDiffPanel from "./ParamDiffPanel.vue";
 
   export default defineComponent({
     name: "VisualizationComponent",
-    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, CallPanel},
+    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, CallPanel, ParamDiffPanel},
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       moduleGraphStore.getGlobalData();
@@ -25,6 +26,9 @@
       },
       loading() {
         return this.moduleGraphStore.loading;
+      },
+      paramDiffs() {
+        return this.moduleGraphStore.selectedParamDiffs;
       }
     },
     methods: {
@@ -49,6 +53,7 @@
   </div>
   <event-log-panel />
   <CallPanel v-for="call in calls" :key="call" :parent="call" />
+  <ParamDiffPanel v-for="diff in paramDiffs" :key="diff" :module-name="diff" />
 </template>
 
 <style>

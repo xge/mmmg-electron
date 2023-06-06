@@ -72,4 +72,7 @@
 
 <style lang="scss">
   @import "jspanel4/es6module/jspanel.css";
+  .jsPanel-content {
+    font-family: system-ui, sans-serif;
+  }
 </style>

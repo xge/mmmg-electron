@@ -1,5 +1,5 @@
 import {defineStore} from "pinia";
-import type {EventRow, GlobalData, GraphDiff, ModuleGraph, ModuleGraphCall} from "../../types";
+import type {EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall} from "../../types";
 import PQueue from "p-queue";
 
 export const q = new PQueue({concurrency: 8});
@@ -30,6 +30,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       secondFrame: -1,
       secondEvent: {} as EventRow,
       selectedCalls: new Set<string>(),
+      selectedParamDiffs: new Set<string>(),
       ssim: {} as {[key: number]: number}
     };
   },
@@ -110,6 +111,13 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         this.selectedCalls.delete(call.parent);
       } else {
         this.selectedCalls.add(call.parent);
+      }
+    },
+    selectParamDiff(module: Module) {
+      if (this.selectedParamDiffs.has(module.name)) {
+        this.selectedParamDiffs.delete(module.name);
+      } else {
+        this.selectedParamDiffs.add(module.name);
       }
     }
   }

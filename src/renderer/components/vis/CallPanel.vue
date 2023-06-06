@@ -65,7 +65,7 @@
         this.updateChart();
       },
       currentFrame: async function () {
-        q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
+        q.add(() => window.api.getHistory(this.parent), {priority: 1}).then(data => {
           this.history = data!;
           this.nr_entries = data!.frames.length;
           this.nr_callbacks = data!.callbacks.length;
