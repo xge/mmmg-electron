@@ -8,7 +8,7 @@ The **M**ega**M**ol**M**odule**G**raph Electron variant.
 
 Currently only Windows is supported. Obtain a copy from the [Releases tab](https://github.com/xge/mmmg-electron/releases) (standalone exe or compressed zip file) and start the application.
 
-**Prerequesites: datasets.** Either convert your own data using the [transformer python script](src/main/static//add_selftime.py) or download and extract the sample data:
+**Prerequesites: datasets.** Either convert your own data using the [transformer python script](resources/add_selftime.py) or download and extract the sample data:
 
 - [messung-parcos](https://files.xgerdax.de/messung-parcos.zip), taken from the supplemental of Becher et al.[^1]
 - [messung-sc](https://files.xgerdax.de/messung-sc.zip), taken from the supplemental of Schatz et al.[^2]

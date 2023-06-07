@@ -12,6 +12,7 @@ export interface API {
   getImg: (frame: number) => Promise<string>;
   getHistory: (parent: string) => Promise<History>;
   getDiff: (first: number, second: number) => Promise<GraphDiff>;
+  saveFile: (filename: string) => Promise<void>;
 }
 
 const api: API = {
@@ -23,7 +24,8 @@ const api: API = {
   loadFrameData: frame => ipcRenderer.invoke("loadFrameData", frame),
   getImg: frame => ipcRenderer.invoke("getImg", frame),
   getHistory: parent => ipcRenderer.invoke("getHistory", parent),
-  getDiff: (first, second) => ipcRenderer.invoke("getDiff", first, second)
+  getDiff: (first, second) => ipcRenderer.invoke("getDiff", first, second),
+  saveFile: filename => ipcRenderer.invoke("dialog:saveFile", filename)
 };
 
 // Use `contextBridge` APIs to expose Electron APIs to

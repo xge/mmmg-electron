@@ -6,6 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
+import add_selftime from "../../build/add_selftime.py?asset";
 import type {
   CheckResult,
   GlobalResult,
@@ -34,9 +35,10 @@ const pool_i = workerpool.pool(path.resolve(__dirname, "./image.js"), {
   workerType: "process"
 });
 
+let mainWindow;
 function createWindow(): void {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1920,
     height: 1080,
     show: false,
@@ -81,6 +83,7 @@ app.whenReady().then(() => {
   ipcMain.handle("getImg", getImg);
   ipcMain.handle("getHistory", getHistory);
   ipcMain.handle("getDiff", getDiff);
+  ipcMain.handle("dialog:saveFile", handleSaveFile);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
 
   // Default open or close DevTools by F12 in development
@@ -107,6 +110,16 @@ app.on("window-all-closed", () => {
     app.quit();
   }
 });
+
+async function handleSaveFile(): Promise<void> {
+  const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {
+    filters: [{name: "Python file", extensions: ["py"]}]
+  });
+  if (!canceled) {
+    const content = await fs.promises.readFile(add_selftime);
+    await fs.promises.writeFile(filePath!, content, "utf-8");
+  }
+}
 
 async function getFirstLine(pathToFile: string): Promise<string> {
   const readable = fs.createReadStream(pathToFile);

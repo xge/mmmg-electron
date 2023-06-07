@@ -54,6 +54,9 @@
       currentFrame() {
         return this.moduleGraphStore.currentFrame;
       },
+      secondFrame() {
+        return this.moduleGraphStore.secondFrame;
+      },
       globalData() {
         return this.moduleGraphStore.globalData;
       },
@@ -89,6 +92,9 @@
       currentFrame() {
         this.updateChart();
       },
+      secondFrame() {
+        this.updateChart();
+      },
       globalData() {
         this.updateChart();
       }
@@ -109,6 +115,11 @@
           dzStart = Math.max(0, this.currentFrame - 30);
           dzEnd = Math.min(dzEnd, this.currentFrame + 30);
           dzCurrent = this.currentFrame;
+        }
+
+        const secondFrameSelected = this.secondFrame !== -1;
+        if (secondFrameSelected) {
+          dzEnd = this.secondFrame;
         }
 
         this.option = {
@@ -189,7 +200,7 @@
               markLine: {
                 symbol: "diamond",
                 data: markLines,
-                animation: false,
+                // animation: false,
                 label: {
                   show: true,
                   formatter: "Event at Frame {c}",

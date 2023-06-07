@@ -94,6 +94,13 @@
           }
         }
 
+        /**
+         * For each callback of the current api plot the following:
+         *  - global perf as line
+         *  - parent perf (single or band)
+         *  - if diff: ???
+         */
+
         const dzStart = Math.max(0, this.currentFrame - 30);
         const dzEnd = Math.min(Math.max(...frames.map(f => f.frame)), this.currentFrame + 30);
 

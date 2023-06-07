@@ -52,7 +52,13 @@
   <JsPanel :visible="true" :options="panelOptions" @close="moduleGraphStore.selectParamDiff(mod)">
     <div v-for="parameter in parameters" :key="parameter.name" class="mb-4">
       <p class="param-label">Parameter: {{ parameter.name }}</p>
-      <Diff :prev="paramToString(parameter.oldValue)" :current="paramToString(parameter.newValue)" language="json" />
+      <Diff
+        :prev="paramToString(parameter.oldValue)"
+        :current="paramToString(parameter.newValue)"
+        language="json"
+        :folding="true"
+        :virtual-scroll="true"
+      />
     </div>
   </JsPanel>
 </template>

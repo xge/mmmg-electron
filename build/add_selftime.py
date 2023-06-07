@@ -1,3 +1,9 @@
+"""
+Instructions:
+    - install dependencies: pandas, scikit-learn, tqdm
+    - change paths to input files, see `files` in `main()`
+    - run (optional: set logging level)
+"""
 import argparse
 import csv
 import logging
@@ -77,8 +83,8 @@ if __name__ == "__main__":
 
     files = [
         "messung-sc\\sc2019_profiling_log.csv",
-        # "messung-splom\\splom_profiling_log.csv",
-        # "messung-parcos\\parcos_profiling_log.csv",
+        "messung-splom\\splom_profiling_log.csv",
+        "messung-parcos\\parcos_profiling_log.csv",
     ]
     for file in files:
         logging.info(f"Parsing {file}")

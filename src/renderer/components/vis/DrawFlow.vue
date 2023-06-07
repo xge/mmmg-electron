@@ -142,6 +142,7 @@
                 break;
               }
               case "SECOND": {
+                svg.querySelector("path")!.style.strokeDasharray = "24";
                 svg.querySelector("path")!.style.stroke = "var(--bs-success-bg-subtle)";
                 break;
               }
