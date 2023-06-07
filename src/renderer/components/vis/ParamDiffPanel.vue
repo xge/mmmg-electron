@@ -2,7 +2,7 @@
   import {defineComponent} from "vue";
   import {useModuleGraphStore} from "../../stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
-  import {Module, ModuleParamDiff} from "src/types";
+  import {Module, ModuleParamDiff} from "../../../types";
 
   export default defineComponent({
     name: "ParamDiffPanel",
@@ -39,8 +39,10 @@
     methods: {
       paramToString(param: number | string): string {
         let result = param;
-        if (typeof param === "string") {
-          result = JSON.parse(param);
+        try {
+          result = JSON.parse(param as string);
+        } catch (error) {
+          console.error(`Unable to parse ${param}: ${error}`);
         }
         return JSON.stringify(result, undefined, 4);
       }

@@ -7,7 +7,7 @@
   import * as d3 from "d3";
   import type {ConnectionEvent, DrawflowExport} from "drawflow";
   import Drawflow from "drawflow";
-  import {defineComponent, getCurrentInstance, h, render} from "vue";
+  import {defineComponent, getCurrentInstance, h, render, markRaw} from "vue";
   import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "../../../types";
   import {useModuleGraphStore} from "../../stores/modulegraph";
 
@@ -172,7 +172,7 @@
           const OUT = mod.slots.filter(s => s.type === "OUT");
           const IN = mod.slots.filter(s => s.type === "IN");
 
-          this.editor.registerNode(mod.name, DrawFlowModule, {mod: mod}, {});
+          this.editor.registerNode(mod.name, markRaw(DrawFlowModule), {mod: mod}, {});
           const n = this.editor.addNode(mod.name, IN.length, OUT.length, mod.x, mod.y, mod.type, {}, mod.name, "vue");
           this.nodeIds[mod.name] = n;
         }
