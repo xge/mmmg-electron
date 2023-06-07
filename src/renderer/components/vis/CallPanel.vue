@@ -137,7 +137,7 @@
             this.api === "CPU" ? timeSeries.map(ts => ts[3].toFixed(2)) : timeSeries.map(ts => ts[4].toFixed(2));
 
           series.push({
-            name: `Global ${this.api === "CPU" ? "FramteTime" : "FrameTimeGL"}`,
+            name: `Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"}`,
             lineStyle: {
               color: this.api === "CPU" ? "gainsboro" : "gray"
             },
