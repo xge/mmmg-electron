@@ -292,13 +292,14 @@ async function getImg(_event: IpcMainInvokeEvent, frame: number): Promise<string
   return img.b64;
 }
 
-async function getHistory(_event: IpcMainInvokeEvent, parent: string): Promise<History> {
+async function getHistory(_event: IpcMainInvokeEvent, parent: string, frame: number): Promise<History> {
   const timerLabel = `Get History for ${parent}.`;
   console.time(timerLabel);
-  const start = 0;
+  const historySize = 90;
+  const start = Math.max(frame - historySize, 0);
   const includedFrames = parseResult.perf_log.map(row => row.frame);
   const maxIncludedFrame: number = includedFrames[includedFrames.length - 1];
-  const end = maxIncludedFrame;
+  const end = Math.min(frame + historySize, maxIncludedFrame);
   const result = parseResult.perf_log.filter(row => row.parent === parent && row.frame > start && row.frame <= end);
   // api, name, frame, self_time
   const d3r = d3.group(

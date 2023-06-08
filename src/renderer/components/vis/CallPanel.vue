@@ -65,7 +65,7 @@
         this.updateChart();
       },
       currentFrame: async function () {
-        q.add(() => window.api.getHistory(this.parent), {priority: 1}).then(data => {
+        q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
           this.history = data!;
           this.nr_entries = data!.frames.length;
           this.nr_callbacks = data!.callbacks.length;
@@ -75,7 +75,7 @@
       }
     },
     mounted() {
-      q.add(() => window.api.getHistory(this.parent), {priority: 1}).then(data => {
+      q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
         this.history = data!;
         this.nr_entries = data!.frames.length;
         this.nr_callbacks = data!.callbacks.length;
@@ -286,8 +286,8 @@
             {
               type: "inside",
               rangeMode: ["value", "value"],
-              startValue: dzStart,
-              endValue: dzEnd,
+              startValue: frameNumbers.indexOf(dzStart),
+              endValue: frameNumbers.indexOf(dzEnd),
               xAxisIndex: xAxes.map(x => x.gridIndex!)
             }
           ],
@@ -307,6 +307,7 @@
           },
           grid: grids
         };
+        console.debug(`CallPanel for ${this.parent} at f${this.currentFrame} is zoomed to [${dzStart},${dzEnd}].`);
       }
     }
   });
