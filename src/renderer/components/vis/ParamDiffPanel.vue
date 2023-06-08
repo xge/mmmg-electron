@@ -51,7 +51,7 @@
 </script>
 
 <template>
-  <JsPanel :visible="true" :options="panelOptions" @close="moduleGraphStore.selectParamDiff(mod)">
+  <JsPanel :visible="true" :options="panelOptions" @close="moduleGraphStore.deselectParamDiff(mod)">
     <div v-for="parameter in parameters" :key="parameter.name" class="mb-4">
       <p class="param-label">Parameter: {{ parameter.name }}</p>
       <Diff

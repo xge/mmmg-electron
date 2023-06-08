@@ -51,7 +51,7 @@
         parent.classList.add(cssclass);
       },
       showDiff() {
-        this.moduleGraphStore.selectParamDiff(this.mod);
+        this.moduleGraphStore.toggleParamDiff(this.mod);
       }
     }
   });

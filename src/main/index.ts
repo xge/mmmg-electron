@@ -293,6 +293,10 @@ async function getImg(_event: IpcMainInvokeEvent, frame: number): Promise<string
 }
 
 async function getHistory(_event: IpcMainInvokeEvent, parent: string, frame: number): Promise<History> {
+  if (frame === -1) {
+    return {} as History;
+  }
+
   const timerLabel = `Get History for ${parent}.`;
   console.time(timerLabel);
   const historySize = 90;

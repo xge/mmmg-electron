@@ -60,7 +60,12 @@
         return {
           config: this.options,
           headerTitle: "Event Log",
-          contentSize: "1400 600"
+          contentSize: "1400 600",
+          headerControls: {
+            smallify: "remove",
+            maximize: "remove",
+            close: "remove"
+          }
         };
       },
       perfData() {

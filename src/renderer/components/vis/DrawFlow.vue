@@ -298,7 +298,7 @@
       selectCall(drawflowLink: ConnectionEvent) {
         const c: ModuleGraphCall = this.getCallFromLink(drawflowLink);
         if (Object.keys(c.time).length > 0) {
-          this.moduleGraphStore.selectCall(c);
+          this.moduleGraphStore.toggleCall(c);
           if (!this.metricPinned) {
             this.reference = c.parent;
             this.colorCalls();

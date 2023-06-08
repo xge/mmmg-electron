@@ -21,7 +21,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
           height: "360px"
         },
         headerControls: {
-          close: "remove",
+          smallify: "remove",
           maximize: "remove"
         },
         setStatus: "normalized",
@@ -106,14 +106,20 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         })
       );
     },
-    selectCall(call: ModuleGraphCall) {
+    deselectCall(call: ModuleGraphCall) {
+      this.selectedCalls.delete(call.parent);
+    },
+    toggleCall(call: ModuleGraphCall) {
       if (this.selectedCalls.has(call.parent)) {
         this.selectedCalls.delete(call.parent);
       } else {
         this.selectedCalls.add(call.parent);
       }
     },
-    selectParamDiff(module: Module) {
+    deselectParamDiff(module: Module) {
+      this.selectedParamDiffs.delete(module.name);
+    },
+    toggleParamDiff(module: Module) {
       if (this.selectedParamDiffs.has(module.name)) {
         this.selectedParamDiffs.delete(module.name);
       } else {

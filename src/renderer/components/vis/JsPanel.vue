@@ -46,9 +46,8 @@
     },
 
     beforeUnmount() {
-      console.log("bye");
       /* @ts-ignore no types for JsPanel available */
-      this.panel.close();
+      this.panel?.close();
     },
 
     methods: {

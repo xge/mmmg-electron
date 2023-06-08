@@ -1,16 +1,26 @@
 <script lang="ts">
-  import VChart, {THEME_KEY} from "vue-echarts";
-  import {LegendComponent, SingleAxisComponent, TitleComponent, TooltipComponent} from "echarts/components";
-  import {CanvasRenderer} from "echarts/renderers";
   import {LineChart} from "echarts/charts";
-  import {defineComponent} from "vue";
-  import {useModuleGraphStore, q} from "../../stores/modulegraph";
-  import JsPanel from "./JsPanel.vue";
+  import {LegendComponent, SingleAxisComponent, TitleComponent, TooltipComponent} from "echarts/components";
   import {graphic, use} from "echarts/core";
-  import type {ModuleGraphCall, History, HistoryFrame} from "../../../types";
-  import type {EChartsOption, GridOption, LineSeriesOption, XAXisOption, YAXisOption} from "echarts/types/dist/shared";
+  import {CanvasRenderer} from "echarts/renderers";
+  import type {
+    EChartsOption,
+    GridOption,
+    LineSeriesOption,
+    MarkLineOption,
+    XAXisOption,
+    YAXisOption
+  } from "echarts/types/dist/shared";
+  import {defineComponent} from "vue";
+  import VChart, {THEME_KEY} from "vue-echarts";
+  import type {History, HistoryFrame, ModuleGraphCall} from "../../../types";
+  import {q, useModuleGraphStore} from "../../stores/modulegraph";
+  import JsPanel from "./JsPanel.vue";
 
   use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
+
+  type ChartType = "SINGLE" | "BAND";
+  type Slot = "FIRST" | "SECOND";
 
   export default defineComponent({
     name: "CallPanel",
@@ -29,10 +39,10 @@
     data: () => ({
       api: "CPU",
       apis: ["CPU", "OpenGL"],
-      history: {} as History,
-      nr_apis: 0,
-      nr_callbacks: 0,
-      nr_entries: 0,
+      currentColor: "#28548c",
+      currentHistory: {} as History,
+      secondColor: "#1b9e77",
+      secondHistory: {} as History,
       option: {} as EChartsOption,
       visible: true
     }),
@@ -43,15 +53,14 @@
       callOptions() {
         return {
           config: this.options,
-          headerTitle: this.call.parent,
-          headerControls: {
-            maximize: "remove",
-            close: {size: "sm"}
-          }
+          headerTitle: this.call.parent
         };
       },
       currentFrame() {
         return this.moduleGraphStore.currentFrame;
+      },
+      secondFrame() {
+        return this.moduleGraphStore.secondFrame;
       },
       options() {
         return this.moduleGraphStore.panelDefaultOptions;
@@ -63,51 +72,231 @@
     watch: {
       api: function () {
         this.updateChart();
-      },
-      currentFrame: async function () {
-        q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
-          this.history = data!;
-          this.nr_entries = data!.frames.length;
-          this.nr_callbacks = data!.callbacks.length;
-          this.nr_apis = data!.apis.length;
-          this.updateChart();
-        });
       }
     },
-    mounted() {
-      q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}).then(data => {
-        this.history = data!;
-        this.nr_entries = data!.frames.length;
-        this.nr_callbacks = data!.callbacks.length;
-        this.nr_apis = data!.apis.length;
-        const el = this.$refs.main as HTMLElement;
-        el.style.height = `${this.history.callbacks.length * 180}px`;
-        this.updateChart();
+    async mounted() {
+      await this.loadData().then(data => {
+        this.currentHistory = data[0]!;
+        this.secondHistory = data[1]!;
       });
+      const el = this.$refs.main as HTMLElement;
+      el.style.height = `${this.currentHistory.callbacks.length * 180}px`;
+      this.updateChart();
     },
     methods: {
-      updateChart() {
-        const frames = [] as HistoryFrame[];
-        for (const value of this.history.frames) {
-          if (value.api === this.api) {
-            frames.push(value);
+      async loadData(): Promise<(void | History)[]> {
+        return Promise.all([
+          q.add(() => window.api.getHistory(this.parent, this.currentFrame), {priority: 1}),
+          q.add(() => window.api.getHistory(this.parent, this.secondFrame), {priority: 1})
+        ]);
+      },
+      makeCurrentFrameMarker(x: number, name: string): MarkLineOption {
+        return {
+          symbol: "none",
+          lineStyle: {
+            color: "rgb(242, 239, 238)",
+            type: "solid",
+            width: 1
+          },
+          data: [
+            {
+              xAxis: x,
+              name: name
+            }
+          ],
+          label: {
+            show: false
           }
+        };
+      },
+      makeGlobalReference(refData: number[], xAxisIdx: number, yAxisIdx: number): LineSeriesOption {
+        return {
+          name: `Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"}`,
+          lineStyle: {
+            color: this.api === "CPU" ? "gainsboro" : "gray"
+          },
+          itemStyle: {
+            color: this.api === "CPU" ? "gainsboro" : "gray"
+          },
+          type: "line",
+          symbol: "none",
+          data: refData,
+          xAxisIndex: xAxisIdx,
+          yAxisIndex: yAxisIdx,
+          connectNulls: true
+        } as LineSeriesOption;
+      },
+      makeSeries(
+        currentFrames: HistoryFrame[],
+        cb: string,
+        xAxisIdx: number,
+        yAxisIdx: number,
+        slot: Slot = "FIRST"
+      ): {label: string; series: LineSeriesOption[]} {
+        const result: LineSeriesOption[] = [];
+        let label;
+        const frames: number[] = Array.from(new Set(currentFrames.map(f => f.frame)));
+        let chartType: ChartType = "SINGLE";
+        const data = currentFrames.filter(f => f.name == cb);
+        const timeSeries: number[][] = [];
+        for (const f of frames) {
+          const hf = data.find(hf => hf.frame === f)!;
+          if (hf.frame_indices.length > 1) {
+            chartType = "BAND";
+          }
+          timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
         }
 
-        /**
-         * For each callback of the current api plot the following:
-         *  - global perf as line
-         *  - parent perf (single or band)
-         *  - if diff: ???
-         */
+        if (chartType === "BAND") {
+          label = slot === "FIRST" ? `${cb} Reference` : `${cb} Variant`;
+          const band = this.makeSeriesBand(
+            timeSeries.map(ts => [ts[0], ts[1], ts[2]]),
+            xAxisIdx,
+            yAxisIdx,
+            label,
+            slot
+          );
+          band[0].markLine = this.makeCurrentFrameMarker(
+            frames.indexOf(this.moduleGraphStore.currentFrame),
+            `Frame: ${this.moduleGraphStore.currentFrame}`
+          );
+          result.push(...band);
+        } else if (chartType === "SINGLE") {
+          label = slot === "FIRST" ? `${cb} Reference` : `${cb} Variant`;
+          const s = this.makeSeriesSingle(
+            label,
+            timeSeries.map(ts => ts[1]),
+            xAxisIdx,
+            yAxisIdx,
+            slot
+          );
+          s.markLine = this.makeCurrentFrameMarker(
+            frames.indexOf(this.moduleGraphStore.currentFrame),
+            `Frame: ${this.moduleGraphStore.currentFrame}`
+          );
+          result.push(s);
+        }
+        return {label: label, series: result};
+      },
+      makeSeriesBand(
+        data: number[][],
+        xAxisIdx: number,
+        yAxisIdx: number,
+        name: string,
+        slot: Slot = "FIRST"
+      ): LineSeriesOption[] {
+        const result: LineSeriesOption[] = [];
+        result.push({
+          name: `${name}: Min`,
+          type: "line",
+          data: data.map(ts => ts[0]),
+          itemStyle: {
+            color: slot === "FIRST" ? this.currentColor : this.secondColor
+          },
+          xAxisIndex: xAxisIdx,
+          yAxisIndex: yAxisIdx,
+          stack: "confidence-band",
+          symbol: "none",
+          lineStyle: {
+            width: 0
+          }
+        });
+
+        result.push({
+          name: `${name}: Max`,
+          type: "line",
+          data: data.map(ts => ts[2]),
+          itemStyle: {
+            color: slot === "FIRST" ? this.currentColor : this.secondColor
+          },
+          xAxisIndex: xAxisIdx,
+          yAxisIndex: yAxisIdx,
+          stack: "confidence-band",
+          symbol: "none",
+          lineStyle: {
+            width: 0
+          },
+          areaStyle: {
+            color: new graphic.LinearGradient(0, 0, 0, 1, [
+              {
+                offset: 0,
+                color: "rgb(242, 239, 238)"
+              },
+              {
+                offset: 1,
+                color: "rgb(103, 0, 31)"
+              }
+            ])
+          }
+        });
+        result.push({
+          name: `${name}: Median`,
+          type: "line",
+          data: data.map(ts => ts[1]),
+          itemStyle: {
+            color: slot === "FIRST" ? this.currentColor : this.secondColor
+          },
+          xAxisIndex: xAxisIdx,
+          yAxisIndex: yAxisIdx,
+          connectNulls: true,
+          symbol: "none"
+        });
+        return result;
+      },
+      makeSeriesSingle(
+        name: string,
+        data: number[],
+        xAxisIdx: number,
+        yAxisIdx: number,
+        slot: Slot = "FIRST"
+      ): LineSeriesOption {
+        return {
+          name: name,
+          type: "line",
+          data: data,
+          itemStyle: {
+            color: slot === "FIRST" ? this.currentColor : this.secondColor
+          },
+          xAxisIndex: xAxisIdx,
+          yAxisIndex: yAxisIdx,
+          connectNulls: true,
+          symbol: "none"
+        };
+      },
+      makeXAxisOption(data: number[], gridIdx: number): XAXisOption {
+        return {
+          type: "category",
+          data: data,
+          gridIndex: gridIdx,
+          show: true
+        };
+      },
+      makeYAxisOption(gridIdx: number): YAXisOption {
+        return {
+          type: "value",
+          gridIndex: gridIdx,
+          show: true,
+          alignTicks: true,
+          splitNumber: 3,
+          axisLabel: {
+            formatter: (value: number) => `${Math.ceil(value)} ms`
+          }
+        };
+      },
+      updateChart() {
+        const currentFrames = this.currentHistory.frames.filter(f => f.api === this.api);
 
         const dzStart = Math.max(0, this.currentFrame - 30);
-        const dzEnd = Math.min(Math.max(...frames.map(f => f.frame)), this.currentFrame + 30);
+        const dzEnd = Math.min(Math.max(...currentFrames.map(f => f.frame)), this.currentFrame + 30);
 
-        const callbacks: string[] = Array.from(new Set(frames.map(f => f.name)));
-        const frameNumbers: number[] = Array.from(new Set(frames.map(f => f.frame)));
-        const global_cpu = this.moduleGraphStore.globalData.frametime.filter(g => frameNumbers.includes(g.frame));
-        const global_gl = this.moduleGraphStore.globalData.frametime_gl.filter(g => frameNumbers.includes(g.frame));
+        const callbacks: string[] = Array.from(new Set(currentFrames.map(f => f.name)));
+        const frameNumbersCurrent: number[] = Array.from(new Set(currentFrames.map(f => f.frame)));
+        const global_cpu = this.moduleGraphStore.globalData.frametime.filter(g =>
+          frameNumbersCurrent.includes(g.frame)
+        );
+        const global_gl = this.moduleGraphStore.globalData.frametime_gl.filter(g =>
+          frameNumbersCurrent.includes(g.frame)
+        );
 
         const xAxes: XAXisOption[] = [];
         const yAxes: YAXisOption[] = [];
@@ -116,150 +305,24 @@
         const legendData: string[] = [];
 
         callbacks.forEach((cb, idx) => {
-          let chartType: "SINGLE" | "BAND" = "SINGLE";
-          const data = frames.filter(f => f.name == cb);
-          const timeSeries: number[][] = [];
-          for (const f of frameNumbers) {
-            const hf = data.find(hf => hf.frame === f)!;
-            if (hf.frame_indices.length > 1) {
-              chartType = "BAND";
-            }
-            timeSeries.push([
-              hf.st_min,
-              hf.st_median,
-              hf.st_max,
-              global_cpu.find(g => g.frame === f)!.total_time,
-              global_gl.find(g => g.frame === f)!.total_time
-            ]);
-          }
-
           const ref_data =
-            this.api === "CPU" ? timeSeries.map(ts => ts[3].toFixed(2)) : timeSeries.map(ts => ts[4].toFixed(2));
+            this.api === "CPU" ? global_cpu.map(cpu => cpu.total_time) : global_gl.map(gl => gl.total_time);
+          const global_data = this.makeGlobalReference(ref_data, idx, idx);
+          series.push(global_data);
+          legendData.push(global_data.name as string);
 
-          series.push({
-            name: `Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"}`,
-            lineStyle: {
-              color: this.api === "CPU" ? "gainsboro" : "gray"
-            },
-            itemStyle: {
-              color: this.api === "CPU" ? "gainsboro" : "gray"
-            },
-            type: "line",
-            symbol: "none",
-            data: ref_data,
-            xAxisIndex: idx,
-            yAxisIndex: idx,
-            connectNulls: true
-          });
+          xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx));
+          yAxes.push(this.makeYAxisOption(idx));
 
-          xAxes.push({
-            type: "category",
-            data: frameNumbers,
-            gridIndex: idx,
-            show: true
-          });
-          yAxes.push({
-            type: "value",
-            gridIndex: idx,
-            show: true,
-            alignTicks: true,
-            splitNumber: 3,
-            axisLabel: {
-              formatter: (value: number) => `${Math.ceil(value)} ms`
-            }
-          });
-          if (chartType === "BAND") {
-            series.push({
-              name: `${cb}: Median`,
-              type: "line",
-              data: timeSeries.map(ts => ts[1].toFixed(2)),
-              xAxisIndex: idx,
-              yAxisIndex: idx,
-              connectNulls: true,
-              symbol: "none",
-              markLine: {
-                symbol: "none",
-                lineStyle: {
-                  color: "rgb(242, 239, 238)",
-                  type: "solid",
-                  width: 1
-                },
-                data: [
-                  {
-                    xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
-                    name: `Frame: ${this.moduleGraphStore.currentFrame}`
-                  }
-                ],
-                label: {
-                  show: false
-                }
-              }
-            });
-            series.push({
-              name: `${cb}: Min`,
-              type: "line",
-              data: timeSeries.map(ts => ts[0].toFixed(2)),
-              xAxisIndex: idx,
-              yAxisIndex: idx,
-              stack: "confidence-band",
-              symbol: "none",
-              lineStyle: {
-                width: 0
-              }
-            });
-            legendData.push(`${cb}: Median`);
-            series.push({
-              name: `${cb}: Max`,
-              type: "line",
-              data: timeSeries.map(ts => ts[2].toFixed(2)),
-              xAxisIndex: idx,
-              yAxisIndex: idx,
-              stack: "confidence-band",
-              symbol: "none",
-              lineStyle: {
-                width: 0
-              },
-              areaStyle: {
-                color: new graphic.LinearGradient(0, 0, 0, 1, [
-                  {
-                    offset: 0,
-                    color: "rgb(242, 239, 238)"
-                  },
-                  {
-                    offset: 1,
-                    color: "rgb(103, 0, 31)"
-                  }
-                ])
-              }
-            });
-          } else if (chartType === "SINGLE") {
-            series.push({
-              name: cb,
-              type: "line",
-              data: timeSeries.map(ts => ts[1].toFixed(2)),
-              xAxisIndex: idx,
-              yAxisIndex: idx,
-              connectNulls: true,
-              symbol: "none",
-              markLine: {
-                symbol: "none",
-                lineStyle: {
-                  color: "rgb(242, 239, 238)",
-                  type: "solid",
-                  width: 1
-                },
-                data: [
-                  {
-                    xAxis: frameNumbers.indexOf(this.moduleGraphStore.currentFrame),
-                    name: `Frame: ${this.moduleGraphStore.currentFrame}`
-                  }
-                ],
-                label: {
-                  show: false
-                }
-              }
-            });
-            legendData.push(cb);
+          const s = this.makeSeries(currentFrames, cb, idx, idx, "FIRST");
+          series.push(...s.series);
+          // legendData.push(s.label);
+
+          if (Object.keys(this.secondHistory).includes("frames")) {
+            const secondFrames = this.secondHistory.frames.filter(f => f.api === this.api);
+            const s2 = this.makeSeries(secondFrames, cb, idx, idx, "SECOND");
+            series.push(...s2.series);
+            // legendData.push(s2.label);
           }
 
           grids.push({
@@ -286,8 +349,8 @@
             {
               type: "inside",
               rangeMode: ["value", "value"],
-              startValue: frameNumbers.indexOf(dzStart),
-              endValue: frameNumbers.indexOf(dzEnd),
+              startValue: frameNumbersCurrent.indexOf(dzStart),
+              endValue: frameNumbersCurrent.indexOf(dzEnd),
               xAxisIndex: xAxes.map(x => x.gridIndex!)
             }
           ],
@@ -302,7 +365,9 @@
           legend: {
             // top: "33%",
             // right: 2,
-            data: legendData
+            data: legendData,
+            show: true,
+            formatter: "Show/Hide {name}"
             // orient: "vertical"
           },
           grid: grids
@@ -313,12 +378,13 @@
   });
 </script>
 <template>
-  <JsPanel :visible="visible" :options="callOptions" @close="moduleGraphStore.selectCall(call)">
+  <JsPanel :visible="visible" :options="callOptions" @close="moduleGraphStore.deselectCall(call)">
     <div class="CallDetail">
       <header>
         <div>
-          <small>
-            This call contains {{ nr_entries }} entries in {{ nr_callbacks }} callbacks across {{ nr_apis }} APIs.
+          <small v-if="currentHistory.callbacks">
+            Reference at Frame {{ currentFrame }}
+            <span v-if="secondFrame > -1">and Variant at Frame {{ secondFrame }}</span>
           </small>
         </div>
         <div>
@@ -337,8 +403,6 @@
 
 <style lang="scss">
   .CallDetail {
-    height: 360px;
-    width: 640px;
     color: white;
   }
 
