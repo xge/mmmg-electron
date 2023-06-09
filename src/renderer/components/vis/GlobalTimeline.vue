@@ -18,6 +18,17 @@
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
 
+  type OptionDataValue = string | number | Date;
+
+  const formatter = (params): string => {
+    let message = "";
+    message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
+    params.forEach(param => {
+      message += `<br/>${param.marker}${param.seriesName}: <strong>${param.value.toFixed(2)}</strong> ms`;
+    });
+    return message;
+  };
+
   use([
     CanvasRenderer,
     LineChart,
@@ -129,6 +140,12 @@
           },
           tooltip: {
             trigger: "axis",
+            formatter: formatter,
+            valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
+              `${(value as number).toFixed(2)} ms`,
+            axisPointer: {
+              type: "cross"
+            },
             position: (pt: [number, number]): (string | number)[] => {
               return [pt[0] + 10, "25%"];
             }
@@ -162,7 +179,7 @@
               name: "FrameTime",
               type: "line",
               sampling: "lttb",
-              data: this.chartDataFrameTime.map(v => v[1].toFixed(2)),
+              data: this.chartDataFrameTime.map(v => v[1]),
               lineStyle: {
                 color: "gainsboro"
               },
@@ -196,7 +213,7 @@
               itemStyle: {
                 color: "gray"
               },
-              data: this.chartDataFrameTimeGL.map(v => v[1].toFixed(2)),
+              data: this.chartDataFrameTimeGL.map(v => v[1]),
               markLine: {
                 symbol: "diamond",
                 data: markLines,

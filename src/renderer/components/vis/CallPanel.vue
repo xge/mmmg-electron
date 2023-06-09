@@ -19,6 +19,7 @@
 
   use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
 
+  type OptionDataValue = string | number | Date;
   type ChartType = "SINGLE" | "BAND";
   type Slot = "FIRST" | "SECOND";
 
@@ -343,7 +344,15 @@
             fontSize: 10
           },
           tooltip: {
-            trigger: "axis"
+            trigger: "axis",
+            valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
+              `${(value as number).toFixed(2)} ms`,
+            axisPointer: {
+              type: "cross"
+            },
+            position: (pt: [number, number]): (string | number)[] => {
+              return [pt[0] + 10, "25%"];
+            }
           },
           dataZoom: [
             {
