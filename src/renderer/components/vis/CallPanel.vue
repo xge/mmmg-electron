@@ -9,7 +9,8 @@
     LineSeriesOption,
     MarkLineOption,
     XAXisOption,
-    YAXisOption
+    YAXisOption,
+    TitleOption
   } from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
@@ -221,11 +222,11 @@
             color: new graphic.LinearGradient(0, 0, 0, 1, [
               {
                 offset: 0,
-                color: "rgb(242, 239, 238)"
+                color: "rgb(103, 0, 31)"
               },
               {
                 offset: 1,
-                color: "rgb(103, 0, 31)"
+                color: "rgb(242, 239, 238)"
               }
             ])
           }
@@ -304,6 +305,7 @@
         const grids: GridOption[] = [];
         const series: LineSeriesOption[] = [];
         const legendData: string[] = [];
+        const titles: TitleOption[] = [];
 
         callbacks.forEach((cb, idx) => {
           const ref_data =
@@ -326,17 +328,21 @@
             // legendData.push(s2.label);
           }
 
+          const top = `${10 + idx * Math.ceil(100 / callbacks.length)}%`;
           grids.push({
-            top: `${10 + idx * Math.ceil(100 / callbacks.length)}%`,
+            top: top,
             height: `${Math.ceil(100 / callbacks.length) - 15}%`,
             show: true
-          });
+          } as GridOption);
+
+          titles.push({
+            text: cb,
+            top: top
+          } as TitleOption);
         });
 
         this.option = {
-          title: {
-            text: this.title
-          },
+          title: titles,
           xAxis: xAxes,
           yAxis: yAxes,
           textStyle: {
@@ -349,9 +355,6 @@
               `${(value as number).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
-            },
-            position: (pt: [number, number]): (string | number)[] => {
-              return [pt[0] + 10, "25%"];
             }
           },
           dataZoom: [
@@ -392,8 +395,11 @@
       <header>
         <div>
           <small v-if="currentHistory.callbacks">
-            Reference at Frame {{ currentFrame }}
-            <span v-if="secondFrame > -1">and Variant at Frame {{ secondFrame }}</span>
+            <span :style="{color: currentColor}">Reference at Frame {{ currentFrame }}</span>
+            <span v-if="secondFrame > -1">
+              and
+              <span :style="{color: secondColor}">Variant at Frame {{ secondFrame }}</span>
+            </span>
           </small>
         </div>
         <div>
@@ -417,7 +423,7 @@
 
   .CallDetail > header {
     /* padding: 1em; */
-    background-color: #28548c;
+    // background-color: var(--bs-info-bg-subtle);
     display: flex;
     justify-content: space-evenly;
     align-items: center;
