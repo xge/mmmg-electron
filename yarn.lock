@@ -912,10 +912,10 @@
   resolved "https://registry.yarnpkg.com/@types/node/-/node-18.16.16.tgz#3b64862856c7874ccf7439e6bab872d245c86d8e"
   integrity sha512-NpaM49IGQQAUlBhHMF82QH80J08os4ZmyF9MkpCzWAGuOHqE4gTEbhzd7L3l5LmWuZ6E0OiC1FweQ4tsiW35+g==
 
-"@types/node@^20.3.0":
-  version "20.3.0"
-  resolved "https://registry.yarnpkg.com/@types/node/-/node-20.3.0.tgz#719498898d5defab83c3560f45d8498f58d11938"
-  integrity sha512-cumHmIAf6On83X7yP+LrsEyUOf/YlociZelmpRYaGFydoaPdxdt80MAbu6vWerQT2COCp2nPvHdsbD7tHn/YlQ==
+"@types/node@^20.3.1":
+  version "20.3.1"
+  resolved "https://registry.yarnpkg.com/@types/node/-/node-20.3.1.tgz#e8a83f1aa8b649377bb1fb5d7bac5cb90e784dfe"
+  integrity sha512-EhcH/wvidPy1WeML3TtYFGR83UzjxeWRen9V402T8aUGYsCHOmfoisV3ZSg03gAFIbLq8TnWOJ0f4cALtnSEUg==
 
 "@types/plist@^3.0.1":
   version "3.0.2"
@@ -1142,10 +1142,10 @@
     "@typescript-eslint/parser" "^5.59.1"
     vue-eslint-parser "^9.1.1"
 
-"@vue/language-core@1.7.11":
-  version "1.7.11"
-  resolved "https://registry.yarnpkg.com/@vue/language-core/-/language-core-1.7.11.tgz#e1558b2c3ca30c8b13838a4513c209118791f542"
-  integrity sha512-hMe6ZSkhXz6AkVhGq8Z/J78sX/c+6755m342pPxI2opn9l68NIbKDaZ6LKInMES+LRFA68u3rFctR+whYQ5sPQ==
+"@vue/language-core@1.7.12":
+  version "1.7.12"
+  resolved "https://registry.yarnpkg.com/@vue/language-core/-/language-core-1.7.12.tgz#45347257b4e201cf38eecfdf705faa8f9af8443f"
+  integrity sha512-pVRrnpZKckTXoi+RjShyWtdaFjVM2NbZAyN1gg2A0cEtr70j2sUFMBzSSH6r88Zr6whzs5yLUwTACgiP8okc5w==
   dependencies:
     "@volar/language-core" "1.7.4"
     "@volar/source-map" "1.7.4"
@@ -1209,13 +1209,13 @@
   resolved "https://registry.yarnpkg.com/@vue/tsconfig/-/tsconfig-0.4.0.tgz#f01e2f6089b5098136fb084a0dd0cdd4533b72b0"
   integrity sha512-CPuIReonid9+zOG/CGTT05FXrPYATEqoDGNrEaqS4hwcw5BUNM2FguC0mOwJD4Jr16UpRVl9N0pY3P+srIbqmg==
 
-"@vue/typescript@1.7.11":
-  version "1.7.11"
-  resolved "https://registry.yarnpkg.com/@vue/typescript/-/typescript-1.7.11.tgz#54f844358712d6b6e73a42639885e8b84b680da1"
-  integrity sha512-Z2m2V+9KxuEhpgrKhnJHLItzprn1LB45fFjzrT710YPXdu1JkONqy3OQoeuaAojNAljC1Fatr2+Z3BA6R8eGYw==
+"@vue/typescript@1.7.12":
+  version "1.7.12"
+  resolved "https://registry.yarnpkg.com/@vue/typescript/-/typescript-1.7.12.tgz#48a1c7142085e0e7503a1eadaf1ffe152053cb52"
+  integrity sha512-Myd6K2e+I2QI5QNrk8Q9CP8iD8aWp6yRVI8oklYHuTXf9AWrFWT4fGoj3t36oRlclhlO/4PTDtCnY46OkdydEw==
   dependencies:
     "@volar/typescript" "1.7.4"
-    "@vue/language-core" "1.7.11"
+    "@vue/language-core" "1.7.12"
 
 "@vueuse/core@^8.3.1":
   version "8.9.4"
@@ -3909,10 +3909,10 @@ sanitize-filename@^1.6.3:
   dependencies:
     truncate-utf8-bytes "^1.0.0"
 
-sass@^1.63.3:
-  version "1.63.3"
-  resolved "https://registry.yarnpkg.com/sass/-/sass-1.63.3.tgz#527746aa43bf2e4eac1ab424f67f6f18a081061a"
-  integrity sha512-ySdXN+DVpfwq49jG1+hmtDslYqpS7SkOR5GpF6o2bmb1RL/xS+wvPmegMvMywyfsmAV6p7TgwXYGrCZIFFbAHg==
+sass@^1.63.4:
+  version "1.63.4"
+  resolved "https://registry.yarnpkg.com/sass/-/sass-1.63.4.tgz#caf60643321044c61f6a0fe638a07abbd31cfb5d"
+  integrity sha512-Sx/+weUmK+oiIlI+9sdD0wZHsqpbgQg8wSwSnGBjwb5GwqFhYNwwnI+UWZtLjKvKyFlKkatRK235qQ3mokyPoQ==
   dependencies:
     chokidar ">=3.0.0 <4.0.0"
     immutable "^4.0.0"
@@ -4308,10 +4308,10 @@ vue-diff@^1.2.4:
     diff-match-patch "^1.0.5"
     highlight.js "^11.5.1"
 
-vue-echarts@^6.5.5:
-  version "6.5.5"
-  resolved "https://registry.yarnpkg.com/vue-echarts/-/vue-echarts-6.5.5.tgz#d1a5c358c24754c034e884eae7a8bd17d5f65a02"
-  integrity sha512-KJD1MSyoMQ33q8M4hM45OYeSC+t7LzesIXQOrkRSXv4xhOi0iN+6yEjQuIuqRB9zZGCT2J4bK3eQ+1ttdz4Uag==
+vue-echarts@^6.6.0:
+  version "6.6.0"
+  resolved "https://registry.yarnpkg.com/vue-echarts/-/vue-echarts-6.6.0.tgz#8f5088f42a4f603e8847a52c283616fbcb6630a5"
+  integrity sha512-PpXDe1wKKzOJTLM8RM4GJxpRi+9eiC0YUJR7i44/AAa0oDatvNctJcZlfq/bUV4KV+HDsCeQzaB6JocrXEy9LA==
   dependencies:
     resize-detector "^0.3.0"
     vue-demi "^0.13.2"
@@ -4349,13 +4349,13 @@ vue-template-compiler@^2.7.14:
     de-indent "^1.0.2"
     he "^1.2.0"
 
-vue-tsc@^1.7.11:
-  version "1.7.11"
-  resolved "https://registry.yarnpkg.com/vue-tsc/-/vue-tsc-1.7.11.tgz#46faa0aac456ed5b12d9d0dcf76f16de225f6278"
-  integrity sha512-Jpn3ukg5Oub7IvjiVLzAHfcrLSfCRwJr6c3id9PKyoEruYn/HY3R2BfJKzV6YybaNI6C5j1my50LjzwyXIo4bg==
+vue-tsc@^1.7.12:
+  version "1.7.12"
+  resolved "https://registry.yarnpkg.com/vue-tsc/-/vue-tsc-1.7.12.tgz#65058f962d8f6421aba5a9edcda30db8ccb71b75"
+  integrity sha512-nSDm/bNlP1W3aUPHXeHfXAObL6uchj/22AUe76D/7z50SuIUI3Oo4DeesuTq6aOXYaSzIUlyE7eQTkeuRiEWyw==
   dependencies:
-    "@vue/language-core" "1.7.11"
-    "@vue/typescript" "1.7.11"
+    "@vue/language-core" "1.7.12"
+    "@vue/typescript" "1.7.12"
     semver "^7.3.8"
     vscode-uri "^3.0.7"
 
