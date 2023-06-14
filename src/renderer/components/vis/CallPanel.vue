@@ -115,10 +115,10 @@
         return {
           name: `Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"}`,
           lineStyle: {
-            color: this.api === "CPU" ? "gainsboro" : "gray"
+            color: this.api === "CPU" ? "#eee" : "#888"
           },
           itemStyle: {
-            color: this.api === "CPU" ? "gainsboro" : "gray"
+            color: this.api === "CPU" ? "#eee" : "#888"
           },
           type: "line",
           symbol: "none",

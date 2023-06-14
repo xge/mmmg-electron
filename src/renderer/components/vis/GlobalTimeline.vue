@@ -181,10 +181,11 @@
               sampling: "lttb",
               data: this.chartDataFrameTime.map(v => v[1]),
               lineStyle: {
-                color: "gainsboro"
+                color: "#eee",
+                width: 4
               },
               itemStyle: {
-                color: "gainsboro"
+                color: "#eee"
               },
               markLine: {
                 symbol: "none",
@@ -208,10 +209,11 @@
               type: "line",
               sampling: "lttb",
               lineStyle: {
-                color: "gray"
+                color: "#888",
+                width: 4
               },
               itemStyle: {
-                color: "gray"
+                color: "#888"
               },
               data: this.chartDataFrameTimeGL.map(v => v[1]),
               markLine: {
