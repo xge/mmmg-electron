@@ -90,7 +90,13 @@ export default class Graph {
     return result;
   }
 
-  public static diff(first: number, first_g: ModuleGraph, second: number, second_g: ModuleGraph): ModuleGraph {
+  public static diff(
+    first: number,
+    first_g: ModuleGraph,
+    second: number,
+    second_g: ModuleGraph,
+    perf_log: PerfLogRow[]
+  ): ModuleGraph {
     const supergraph = {} as ModuleGraph;
     supergraph.calls = first_g.calls;
     supergraph.calls.forEach(call => (call.isin = "FIRST"));
@@ -100,9 +106,17 @@ export default class Graph {
       if (oldValue.length === 1) {
         oldValue[0].isin = "BOTH";
         if (Object.keys(oldValue[0].time).includes(`${first}`) && Object.keys(call.time).includes(`${second}`)) {
+          const reference = oldValue[0];
+          const variant = perf_log.find(
+            plr =>
+              plr.api === reference.time[first].api &&
+              plr.frame === second &&
+              plr.parent === reference.parent &&
+              plr.name === reference.time[first].name
+          );
           oldValue[0].diff = {
-            total_time: oldValue[0].time[first].total_time - call.time[second].total_time,
-            self_time: oldValue[0].time[first].self_time - call.time[second].self_time
+            total_time: reference.time[first].total_time - variant!.total_time,
+            self_time: reference.time[first].self_time - variant!.self_time
           };
         }
       } else if (oldValue.length === 0) {

@@ -58,6 +58,7 @@
         this.references = [`Frame: ${this.moduleGraphStore.currentFrame}`];
         this.reference = this.references[0];
         this.metricPinned = true;
+        this.colorCalls();
       },
       metric() {
         this.colorCalls();
@@ -114,12 +115,12 @@
             referenceValue.time[this.moduleGraphStore.currentFrame][this.metric],
             Math.max(...domain_values)
           ];
+          const color = this.getCallScale(domain);
           this.mg.calls.forEach(c => {
             const svg = this.getSvgForCall(c)!;
 
             if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
               const temp = c.time[this.moduleGraphStore.currentFrame][this.metric];
-              const color = this.getCallScale(domain);
               svg.querySelector("path")!.style.stroke = color(temp);
             } else {
               svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
@@ -133,6 +134,7 @@
             .filter(call => Object.keys(call).includes("diff"))
             .map(call => call.diff![this.metric]);
           const domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
+          const color = this.getCallScale(domain);
           this.mg.calls.forEach(c => {
             const svg = this.getSvgForCall(c)!;
             switch (c.isin!) {
@@ -149,7 +151,6 @@
               case "BOTH": {
                 if (Object.hasOwn(c, "diff")) {
                   const temp = c.diff![this.metric];
-                  const color = this.getCallScale(domain);
                   svg.querySelector("path")!.style.stroke = color(temp);
                 } else {
                   svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
@@ -219,7 +220,7 @@
           // ref is lowest value -> everything else is more expensive -> use red scale
           return d3
             .scaleLinear<string>()
-            .domain([domain[1], domain[2]])
+            .domain([domain[2], domain[1]])
             .range(["rgb(103, 0, 31)", "rgb(242, 239, 238)"]);
         }
         if (domain[1] === domain[2]) {
@@ -230,7 +231,10 @@
             .range(["rgb(242, 239, 238)", "rgb(5, 48, 97)"]);
         } else {
           // we need a diverging scale
-          return d3.scaleDiverging<string>(d3.interpolateRdBu).domain([domain[2], domain[1], domain[0]]);
+          const maxDiff = Math.max(...domain.map(val => Math.abs(val - domain[1]))); // find biggest difference
+          return d3
+            .scaleDiverging<string>(d3.interpolateRdBu)
+            .domain([domain[1] + maxDiff, domain[1], domain[1] - maxDiff]);
         }
       },
       getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
@@ -311,11 +315,13 @@
         const maxTickValue = domain[2];
         const tickFormatter = (value: number): string => tickLabels.get(value)!;
         const tickLabels = new Map<number, string>();
-        tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(3)} ms`);
-        tickLabels.set(domain[1], `${midTickValue.toFixed(3)} ms`);
+        tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(2)} ms`);
+        tickLabels.set(domain[1], `${midTickValue.toFixed(2)} ms`);
         if (!tickLabels.has(domain[2])) {
-          tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(3)} ms`);
+          tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(2)} ms`);
         }
+        console.debug(domain);
+        console.debug(tickLabels);
 
         const s = this.getCallScale(domain);
         if (domain[0] === domain[1]) {
@@ -337,7 +343,7 @@
         } else {
           const l: SVGElement = Legend(s, {
             ticks: 3,
-            tickValues: domain.reverse(),
+            tickValues: [domain[2], domain[1], domain[0]],
             tickFormat: tickFormatter
           });
           document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);

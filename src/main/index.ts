@@ -365,7 +365,7 @@ async function getDiff(event: IpcMainInvokeEvent, first: number, second: number)
     perf_log: parseResult.perf_log,
     threshold: 0.0
   });
-  const supergraph = Graph.diff(first, first_mg, second, second_mg);
+  const supergraph = Graph.diff(first, first_mg, second, second_mg, parseResult.perf_log);
   return {
     supergraph: supergraph,
     ssim: ssim_val

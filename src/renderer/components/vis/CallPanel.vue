@@ -27,6 +27,18 @@
   type ChartType = "SINGLE" | "BAND";
   type Slot = "FIRST" | "SECOND";
 
+  function* range(start: number, end: number): Generator<number> {
+    yield start;
+    if (start === end) return;
+    yield* range(start + 1, end);
+  }
+
+  function pad(ref: number, window: number): number[] {
+    const start = Math.max(0, ref - window);
+    const end = Math.min(ref + window);
+    return [...range(start, end)];
+  }
+
   const tooltipFormatter: TooltipFormatterCallback<TopLevelFormatterParams> = (
     params: CallbackDataParams | CallbackDataParams[]
   ): string => {
@@ -329,7 +341,8 @@
         const dzEnd = Math.min(Math.max(...currentFrames.map(f => f.frame)), this.currentFrame + 30);
 
         const callbacks: string[] = Array.from(new Set(currentFrames.map(f => f.name)));
-        const frameNumbersCurrent: number[] = Array.from(new Set(currentFrames.map(f => f.frame)));
+
+        const frameNumbersCurrent: number[] = pad(this.currentFrame, 90);
         const global_cpu = this.moduleGraphStore.globalData.frametime.filter(g =>
           frameNumbersCurrent.includes(g.frame)
         );
@@ -344,26 +357,36 @@
         const legendData: string[] = [];
         const titles: TitleOption[] = [];
 
+        let xidx = 0;
+        let yidx = 0;
+
         callbacks.forEach((cb, idx) => {
           const ref_data =
             this.api === "CPU" ? global_cpu.map(cpu => cpu.total_time) : global_gl.map(gl => gl.total_time);
-          const global_data = this.makeGlobalReference(cb, ref_data, idx, idx);
+          const global_data = this.makeGlobalReference(cb, ref_data, xidx, yidx);
           series.push(global_data);
           legendData.push(global_data.name! as string);
 
           xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx));
           yAxes.push(this.makeYAxisOption(idx));
 
-          const s = this.makeSeries(currentFrames, cb, idx, idx, "FIRST");
+          const s = this.makeSeries(currentFrames, cb, xidx, yidx, "FIRST");
           series.push(...s.series);
           // legendData.push(s.label);
 
+          xidx += 1;
+
           if (Object.keys(this.secondHistory).includes("frames")) {
+            const frameNumbersSecond = pad(this.secondFrame, 90);
+            xAxes.push(this.makeXAxisOption(frameNumbersSecond, idx));
             const secondFrames = this.secondHistory.frames.filter(f => f.api === this.api);
-            const s2 = this.makeSeries(secondFrames, cb, idx, idx, "SECOND");
+            const s2 = this.makeSeries(secondFrames, cb, xidx, yidx, "SECOND");
             series.push(...s2.series);
             // legendData.push(s2.label);
+
+            xidx += 1;
           }
+          yidx += 1;
 
           const top = `${10 + idx * Math.ceil(100 / callbacks.length)}%`;
           grids.push({
@@ -403,7 +426,7 @@
               rangeMode: ["value", "value"],
               startValue: frameNumbersCurrent.indexOf(dzStart),
               endValue: frameNumbersCurrent.indexOf(dzEnd),
-              xAxisIndex: xAxes.map(x => x.gridIndex!)
+              xAxisIndex: xAxes.map((_value, index) => index)
             }
           ],
           axisPointer: {
