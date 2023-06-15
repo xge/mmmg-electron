@@ -257,7 +257,7 @@
       },
       layoutGraph(graph: DrawflowExport): DrawflowExport {
         const g = new graphlib.Graph({directed: true, multigraph: true});
-        g.setGraph({rankdir: "LR", ranker: "longest-path", nodesep: 150, ranksep: 250, edgesep: 20});
+        g.setGraph({rankdir: "LR", ranker: "longest-path", ranksep: 150});
 
         const exported = graph;
         const df = exported.drawflow.Home;
