@@ -16,6 +16,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       loading: false,
       moduleGraph: {} as ModuleGraph,
       panelDefaultOptions: {
+        border: "medium solid --bs-secondary",
         contentSize: {
           width: "640px",
           height: "360px"

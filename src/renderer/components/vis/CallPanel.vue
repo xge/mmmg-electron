@@ -10,7 +10,10 @@
     MarkLineOption,
     XAXisOption,
     YAXisOption,
-    TitleOption
+    TitleOption,
+    TooltipFormatterCallback,
+    TopLevelFormatterParams,
+    CallbackDataParams
   } from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
@@ -23,6 +26,40 @@
   type OptionDataValue = string | number | Date;
   type ChartType = "SINGLE" | "BAND";
   type Slot = "FIRST" | "SECOND";
+
+  const tooltipFormatter: TooltipFormatterCallback<TopLevelFormatterParams> = (
+    params: CallbackDataParams | CallbackDataParams[]
+  ): string => {
+    if (typeof params === "string") {
+      return params;
+    } else {
+      let message = "";
+      let currentHeading = params[0].seriesName.split(",")[0];
+      message += `<p><strong>${currentHeading}</strong>`;
+      (params as CallbackDataParams[]).forEach(param => {
+        const [cb, name, valType] = param.seriesName!.split(",");
+
+        if (cb !== currentHeading) {
+          currentHeading = cb;
+          message += `</p><p><strong>${currentHeading}</strong>`;
+        }
+
+        switch (valType) {
+          case "VAL":
+          case "GLO":
+            message += `<br/>${param.marker}${name}: <strong>${(param.value as number).toFixed(2)}</strong> ms`;
+            break;
+          case "MED":
+            message += `<br/>${param.marker}${name}: <strong>${(param.value as number).toFixed(
+              2
+            )}</strong> ms (Median)`;
+            break;
+        }
+      });
+      message += "</p>";
+      return message;
+    }
+  };
 
   export default defineComponent({
     name: "CallPanel",
@@ -111,9 +148,9 @@
           }
         };
       },
-      makeGlobalReference(refData: number[], xAxisIdx: number, yAxisIdx: number): LineSeriesOption {
+      makeGlobalReference(cb: string, refData: number[], xAxisIdx: number, yAxisIdx: number): LineSeriesOption {
         return {
-          name: `Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"}`,
+          name: `${cb},Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"},GLO`,
           lineStyle: {
             color: this.api === "CPU" ? "#eee" : "#888"
           },
@@ -150,7 +187,7 @@
         }
 
         if (chartType === "BAND") {
-          label = slot === "FIRST" ? `${cb} Reference` : `${cb} Variant`;
+          label = slot === "FIRST" ? `${cb},Reference` : `${cb},Variant`;
           const band = this.makeSeriesBand(
             timeSeries.map(ts => [ts[0], ts[1], ts[2]]),
             xAxisIdx,
@@ -164,7 +201,7 @@
           );
           result.push(...band);
         } else if (chartType === "SINGLE") {
-          label = slot === "FIRST" ? `${cb} Reference` : `${cb} Variant`;
+          label = slot === "FIRST" ? `${cb},Reference` : `${cb},Variant`;
           const s = this.makeSeriesSingle(
             label,
             timeSeries.map(ts => ts[1]),
@@ -189,7 +226,7 @@
       ): LineSeriesOption[] {
         const result: LineSeriesOption[] = [];
         result.push({
-          name: `${name}: Min`,
+          name: `${name},MIN`,
           type: "line",
           data: data.map(ts => ts[0]),
           itemStyle: {
@@ -205,7 +242,7 @@
         });
 
         result.push({
-          name: `${name}: Max`,
+          name: `${name},MAX`,
           type: "line",
           data: data.map(ts => ts[2]),
           itemStyle: {
@@ -232,7 +269,7 @@
           }
         });
         result.push({
-          name: `${name}: Median`,
+          name: `${name},MED`,
           type: "line",
           data: data.map(ts => ts[1]),
           itemStyle: {
@@ -253,7 +290,7 @@
         slot: Slot = "FIRST"
       ): LineSeriesOption {
         return {
-          name: name,
+          name: `${name},VAL`,
           type: "line",
           data: data,
           itemStyle: {
@@ -310,9 +347,9 @@
         callbacks.forEach((cb, idx) => {
           const ref_data =
             this.api === "CPU" ? global_cpu.map(cpu => cpu.total_time) : global_gl.map(gl => gl.total_time);
-          const global_data = this.makeGlobalReference(ref_data, idx, idx);
+          const global_data = this.makeGlobalReference(cb, ref_data, idx, idx);
           series.push(global_data);
-          legendData.push(global_data.name as string);
+          legendData.push(global_data.name! as string);
 
           xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx));
           yAxes.push(this.makeYAxisOption(idx));
@@ -332,6 +369,8 @@
           grids.push({
             top: top,
             height: `${Math.ceil(100 / callbacks.length) - 15}%`,
+            left: 150,
+            right: 15,
             show: true
           } as GridOption);
 
@@ -351,6 +390,7 @@
           },
           tooltip: {
             trigger: "axis",
+            formatter: tooltipFormatter,
             valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
               `${(value as number).toFixed(2)} ms`,
             axisPointer: {
@@ -379,7 +419,10 @@
             // right: 2,
             data: legendData,
             show: true,
-            formatter: "Show/Hide {name}"
+            formatter: (param): string => {
+              const [legendCb, legendName, _legendValType] = param.split(",");
+              return `Show/Hide ${legendName} for ${legendCb}`;
+            }
             // orient: "vertical"
           },
           grid: grids

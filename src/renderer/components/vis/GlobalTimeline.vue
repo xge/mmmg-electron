@@ -20,7 +20,7 @@
 
   type OptionDataValue = string | number | Date;
 
-  const formatter = (params): string => {
+  const tooltipFormatter = (params): string => {
     let message = "";
     message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
     params.forEach(param => {
@@ -140,7 +140,7 @@
           },
           tooltip: {
             trigger: "axis",
-            formatter: formatter,
+            formatter: tooltipFormatter,
             valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
               `${(value as number).toFixed(2)} ms`,
             axisPointer: {
