@@ -27,7 +27,8 @@
         [key: string]: number;
       },
       targetTime: 33.33,
-      targetTimes: [8.33, 16.67, 33.33, 100]
+      targetTimes: [8.33, 16.67, 33.33, 100],
+      defaultTimes: [8.33, 16.67, 33.33, 100]
     }),
     computed: {
       currentEvent() {
@@ -89,6 +90,8 @@
     watch: {
       currentEvent() {
         this.moduleGraphStore.loadSsim();
+        this.targetTimes = [...this.defaultTimes, this.perfData[this.currentEvent.frame]];
+        this.targetTime = this.perfData[this.currentEvent.frame];
       }
     },
     mounted() {
@@ -140,7 +143,7 @@
                   class="form-select form-select-sm"
                   name="targetTimeSelect"
                 >
-                  <option v-for="t in targetTimes" :key="t" :value="t">Target: {{ t }} ms</option>
+                  <option v-for="t in targetTimes" :key="t" :value="t">Target: {{ t.toFixed(2) }} ms</option>
                 </select>
               </form>
             </th>
