@@ -178,6 +178,7 @@
         } as LineSeriesOption;
       },
       makeSeries(
+        frameRange: number[],
         currentFrames: HistoryFrame[],
         cb: string,
         xAxisIdx: number,
@@ -186,16 +187,19 @@
       ): {label: string; series: LineSeriesOption[]} {
         const result: LineSeriesOption[] = [];
         let label;
-        const frames: number[] = Array.from(new Set(currentFrames.map(f => f.frame)));
         let chartType: ChartType = "SINGLE";
         const data = currentFrames.filter(f => f.name == cb);
         const timeSeries: number[][] = [];
-        for (const f of frames) {
-          const hf = data.find(hf => hf.frame === f)!;
-          if (hf.frame_indices.length > 1) {
-            chartType = "BAND";
+        for (const f of frameRange) {
+          const hf = data.find(hf => hf.frame === f);
+          if (hf) {
+            if (hf.frame_indices.length > 1) {
+              chartType = "BAND";
+            }
+            timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
+          } else {
+            timeSeries.push([Number.NaN, Number.NaN, Number.NaN]);
           }
-          timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
         }
 
         if (chartType === "BAND") {
@@ -208,7 +212,7 @@
             slot
           );
           band[0].markLine = this.makeCurrentFrameMarker(
-            frames.indexOf(this.moduleGraphStore.currentFrame),
+            frameRange.indexOf(this.moduleGraphStore.currentFrame),
             `Frame: ${this.moduleGraphStore.currentFrame}`
           );
           result.push(...band);
@@ -222,7 +226,7 @@
             slot
           );
           s.markLine = this.makeCurrentFrameMarker(
-            frames.indexOf(this.moduleGraphStore.currentFrame),
+            frameRange.indexOf(this.moduleGraphStore.currentFrame),
             `Frame: ${this.moduleGraphStore.currentFrame}`
           );
           result.push(s);
@@ -370,9 +374,8 @@
           xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx));
           yAxes.push(this.makeYAxisOption(idx));
 
-          const s = this.makeSeries(currentFrames, cb, xidx, yidx, "FIRST");
+          const s = this.makeSeries(frameNumbersCurrent, currentFrames, cb, xidx, yidx, "FIRST");
           series.push(...s.series);
-          // legendData.push(s.label);
 
           xidx += 1;
 
@@ -380,10 +383,8 @@
             const frameNumbersSecond = pad(this.secondFrame, 90);
             xAxes.push(this.makeXAxisOption(frameNumbersSecond, idx));
             const secondFrames = this.secondHistory.frames.filter(f => f.api === this.api);
-            const s2 = this.makeSeries(secondFrames, cb, xidx, yidx, "SECOND");
+            const s2 = this.makeSeries(frameNumbersSecond, secondFrames, cb, xidx, yidx, "SECOND");
             series.push(...s2.series);
-            // legendData.push(s2.label);
-
             xidx += 1;
           }
           yidx += 1;
