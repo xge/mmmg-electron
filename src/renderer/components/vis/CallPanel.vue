@@ -318,12 +318,18 @@
           symbol: "none"
         };
       },
-      makeXAxisOption(data: number[], gridIdx: number): XAXisOption {
+      makeXAxisOption(data: number[], gridIdx: number, slot: Slot): XAXisOption {
         return {
           type: "category",
           data: data,
           gridIndex: gridIdx,
-          show: true
+          show: true,
+          axisPointer: {
+            label: {
+              show: true,
+              backgroundColor: slot === "FIRST" ? this.currentColor : this.secondColor
+            }
+          }
         };
       },
       makeYAxisOption(gridIdx: number): YAXisOption {
@@ -371,7 +377,7 @@
           series.push(global_data);
           legendData.push(global_data.name! as string);
 
-          xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx));
+          xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx, "FIRST"));
           yAxes.push(this.makeYAxisOption(idx));
 
           const s = this.makeSeries(frameNumbersCurrent, currentFrames, cb, xidx, yidx, "FIRST");
@@ -381,7 +387,7 @@
 
           if (Object.keys(this.secondHistory).includes("frames")) {
             const frameNumbersSecond = pad(this.secondFrame, 90);
-            xAxes.push(this.makeXAxisOption(frameNumbersSecond, idx));
+            xAxes.push(this.makeXAxisOption(frameNumbersSecond, idx, "SECOND"));
             const secondFrames = this.secondHistory.frames.filter(f => f.api === this.api);
             const s2 = this.makeSeries(frameNumbersSecond, secondFrames, cb, xidx, yidx, "SECOND");
             series.push(...s2.series);
@@ -421,6 +427,9 @@
               `${(value as number).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
+            },
+            position: (pt: [number, number]): (string | number)[] => {
+              return [pt[0] + 25, "25%"];
             }
           },
           dataZoom: [
@@ -464,10 +473,12 @@
       <header>
         <div>
           <small v-if="currentHistory.callbacks">
-            <span :style="{color: currentColor}">Reference at Frame {{ currentFrame }}</span>
+            <span class="ref-marker" :style="{backgroundColor: currentColor}"></span>
+            Reference at Frame {{ currentFrame }}
             <span v-if="secondFrame > -1">
               and
-              <span :style="{color: secondColor}">Variant at Frame {{ secondFrame }}</span>
+              <span class="ref-marker" :style="{backgroundColor: secondColor}"></span>
+              Variant at Frame {{ secondFrame }}
             </span>
           </small>
         </div>
@@ -501,5 +512,13 @@
 
   .CallDetail > main {
     height: 336px;
+  }
+
+  span.ref-marker {
+    display: inline-block;
+    margin-left: 4px;
+    border-radius: 10px;
+    width: 10px;
+    height: 10px;
   }
 </style>

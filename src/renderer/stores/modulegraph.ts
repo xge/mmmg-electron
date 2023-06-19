@@ -64,7 +64,6 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       });
     },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
-      this.loading = true;
       q.add(() => window.api.loadFrameData(frame), {priority: 1}).then(mg => {
         if (slot === "FIRST") {
           this.currentFrame = frame;
@@ -79,7 +78,6 @@ export const useModuleGraphStore = defineStore("modulegraph", {
           this.secondFrame = frame;
           this.secondEvent = mg!.event!;
         }
-        this.loading = false;
       });
     },
     async loadSsim() {

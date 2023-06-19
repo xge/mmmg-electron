@@ -130,7 +130,7 @@
               type: "cross"
             },
             position: (pt: [number, number]): (string | number)[] => {
-              return [pt[0] + 10, "25%"];
+              return [pt[0] + 25, "25%"];
             }
           },
           xAxis: {
@@ -158,26 +158,37 @@
               name: "FrameTime",
               type: "line",
               sampling: "lttb",
+              symbol: "circle",
+              symbolSize: 8,
               data: this.chartDataFrameTime.map(v => v[1]),
-              selectedMode: "single",
               lineStyle: {
                 color: "#eee",
                 width: 4
               },
               itemStyle: {
                 color: "#eee"
+              },
+              emphasis: {
+                disabled: false,
+                focus: "series"
               }
             },
             {
               name: "FrameTimeGL",
               type: "line",
               sampling: "lttb",
+              symbol: "circle",
+              symbolSize: 8,
               lineStyle: {
                 color: "#888",
                 width: 4
               },
               itemStyle: {
                 color: "#888"
+              },
+              emphasis: {
+                disabled: false,
+                focus: "series"
               },
               data: this.chartDataFrameTimeGL.map(v => v[1]),
               markLine: {
