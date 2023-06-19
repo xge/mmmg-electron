@@ -19,6 +19,7 @@
   import VChart, {THEME_KEY} from "vue-echarts";
 
   type OptionDataValue = string | number | Date;
+  type Slot = "FIRST" | "SECOND";
 
   const tooltipFormatter = (params): string => {
     let message = "";
@@ -57,6 +58,7 @@
     },
     data: () => ({
       option: {} as EChartsOption,
+      picking: "FIRST" as Slot,
       updateOptions: {}
     }),
     computed: {
@@ -217,10 +219,11 @@
         });
       },
       selectFrame(params: ECElementEvent): void {
-        if (params.componentType === "markLine") {
-          this.moduleGraphStore.loadFrame(params.value as number);
+        const frame = params.componentType === "markLine" ? (params.value as number) : params.dataIndex;
+        if (this.picking === "FIRST") {
+          this.moduleGraphStore.loadFrame(frame);
         } else {
-          this.moduleGraphStore.loadFrame(params.dataIndex);
+          this.moduleGraphStore.loadDiff(this.currentFrame, frame);
         }
       },
       updateMarker(): void {
@@ -256,12 +259,38 @@
 
 <template>
   <div id="GlobalTimeline">
-    <div v-if="currentFrame > -1" id="currentFrameMarker" class="btn-group btn-group-sm">
-      <button class="btn btn-primary btn-sm">Frame {{ currentFrame }}</button>
-      <button class="btn btn-primary btn-sm" @click="scrollTo(currentFrame)"><i class="bi bi-search"></i></button>
-      <button v-if="secondFrame > -1" class="btn btn-secondary btn-sm">Frame {{ secondFrame }}</button>
-      <button v-if="secondFrame > -1" class="btn btn-secondary btn-sm" @click="scrollTo(secondFrame)">
+    <div id="currentFrameMarker" class="btn-group btn-group-sm">
+      <button class="btn btn-primary btn-sm" type="button">Frame {{ currentFrame }}</button>
+      <button class="btn btn-primary btn-sm" type="button" @click="scrollTo(currentFrame)">
         <i class="bi bi-search"></i>
+      </button>
+      <button
+        class="btn btn-primary btn-sm"
+        type="button"
+        :class="{active: picking === 'FIRST'}"
+        @click="picking = 'FIRST'"
+      >
+        <i class="bi bi-bullseye"></i>
+      </button>
+      <button :disabled="secondFrame === -1" class="btn btn-secondary btn-sm" type="button">
+        Frame {{ secondFrame }}
+      </button>
+      <button
+        :disabled="secondFrame === -1"
+        class="btn btn-secondary btn-sm"
+        type="button"
+        @click="scrollTo(secondFrame)"
+      >
+        <i class="bi bi-search"></i>
+      </button>
+      <button
+        :disabled="currentFrame === -1"
+        class="btn btn-secondary btn-sm"
+        type="button"
+        :class="{active: picking === 'SECOND'}"
+        @click="picking = 'SECOND'"
+      >
+        <i class="bi bi-bullseye"></i>
       </button>
     </div>
     <div id="GlobalTimelineInnerContainer">
