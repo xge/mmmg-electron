@@ -131,7 +131,7 @@
         this.secondHistory = data[1]!;
       });
       const el = this.$refs.main as HTMLElement;
-      el.style.height = `${this.currentHistory.callbacks.length * 180}px`;
+      el.style.height = `${Math.max(336, this.currentHistory.callbacks.length * 180)}px`;
       this.updateChart();
     },
     methods: {
@@ -389,13 +389,15 @@
           }
           yidx += 1;
 
-          const top = `${10 + idx * Math.ceil(100 / callbacks.length)}%`;
+          const top = 25 + idx * (336 / 2);
           grids.push({
             top: top,
-            height: `${Math.ceil(100 / callbacks.length) - 15}%`,
+            height: 150,
             left: 150,
             right: 15,
-            show: true
+            bottom: 0,
+            show: true,
+            containLabel: true
           } as GridOption);
 
           titles.push({
