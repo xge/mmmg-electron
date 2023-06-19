@@ -197,6 +197,14 @@
           ]
         };
       },
+      scrollTo(frame: number) {
+        const vc = this.$refs.globalTimeline as typeof VChart;
+        vc.dispatchAction({
+          type: "dataZoom",
+          startValue: frame - 90,
+          endValue: frame + 90
+        });
+      },
       selectFrame(params: ECElementEvent): void {
         if (params.componentType === "markLine") {
           this.moduleGraphStore.loadFrame(params.value as number);
@@ -237,6 +245,14 @@
 
 <template>
   <div id="GlobalTimeline">
+    <div v-if="currentFrame > -1" id="currentFrameMarker" class="btn-group btn-group-sm">
+      <button class="btn btn-primary btn-sm">Frame {{ currentFrame }}</button>
+      <button class="btn btn-primary btn-sm" @click="scrollTo(currentFrame)"><i class="bi bi-search"></i></button>
+      <button v-if="secondFrame > -1" class="btn btn-secondary btn-sm">Frame {{ secondFrame }}</button>
+      <button v-if="secondFrame > -1" class="btn btn-secondary btn-sm" @click="scrollTo(secondFrame)">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
     <div id="GlobalTimelineInnerContainer">
       <v-chart
         ref="globalTimeline"
@@ -254,6 +270,13 @@
 </template>
 
 <style lang="scss">
+  #currentFrameMarker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 666;
+  }
+
   #GlobalTimeline {
     height: 360px;
     flex: 0 0 360px;
