@@ -78,15 +78,11 @@ if __name__ == "__main__":
         dest="loglevel",
         const=logging.INFO,
     )
+    parser.add_argument("files", nargs="+", help="logs to process")
     args = parser.parse_args()
     logging.basicConfig(level=args.loglevel)
 
-    files = [
-        "messung-sc\\sc2019_profiling_log.csv",
-        "messung-splom\\splom_profiling_log.csv",
-        "messung-parcos\\parcos_profiling_log.csv",
-    ]
-    for file in files:
+    for file in args.files:
         logging.info(f"Parsing {file}")
         df = pd.read_csv(file, sep=";", quotechar="'")
         df = df.drop(columns=["end (ns)"])
