@@ -20,6 +20,7 @@
       editor: {} as Drawflow,
       minimap: {},
       nodeIds: {} as {[key: string]: number},
+      customTick: -1,
       callIds: [] as {
         parent: string;
         outputNodeId: string;
@@ -27,6 +28,7 @@
         outputName: string;
         inputName: string;
       }[],
+      domain: [-1, 0, 1],
       reference: "",
       references: [] as string[],
       metric: "self_time" as "self_time" | "total_time",
@@ -47,6 +49,9 @@
       }
     },
     watch: {
+      customTick() {
+        this.updateColorLegend();
+      },
       diff(newVal: GraphDiff) {
         // Prevent re-drawing on de-selection of second event
         if (Object.keys(newVal).length === 0) {
@@ -110,31 +115,33 @@
             .filter(call => Object.keys(call.time).length > 0)
             .map(call => call.time[this.moduleGraphStore.currentFrame][this.metric]);
           const referenceValue = this.mg.calls.find(call => call.parent === this.reference)!;
-          const domain = [
+          this.domain = [
             Math.min(...domain_values),
             referenceValue.time[this.moduleGraphStore.currentFrame][this.metric],
             Math.max(...domain_values)
           ];
-          const color = this.getCallScale(domain);
+          const color = this.getCallScale();
           this.mg.calls.forEach(c => {
             const svg = this.getSvgForCall(c)!;
-
             if (Object.keys(c.time).includes(`${this.moduleGraphStore.currentFrame}`)) {
               const temp = c.time[this.moduleGraphStore.currentFrame][this.metric];
               svg.querySelector("path")!.style.stroke = color(temp);
+              const p = svg.firstChild! as SVGPathElement;
+              p.addEventListener("mouseenter", () => (this.customTick = temp));
+              p.addEventListener("mouseleave", () => (this.customTick = -1));
             } else {
               svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
               svg.querySelector("path")!.style.strokeDasharray = "24";
             }
           });
 
-          this.updateColorLegend(domain);
+          this.updateColorLegend();
         } else if (this.mode === "DIFF") {
           const domain_values = this.mg.calls
             .filter(call => Object.keys(call).includes("diff"))
             .map(call => call.diff![this.metric]);
-          const domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
-          const color = this.getCallScale(domain);
+          this.domain = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
+          const color = this.getCallScale();
           this.mg.calls.forEach(c => {
             const svg = this.getSvgForCall(c)!;
             switch (c.isin!) {
@@ -152,6 +159,9 @@
                 if (Object.hasOwn(c, "diff")) {
                   const temp = c.diff![this.metric];
                   svg.querySelector("path")!.style.stroke = color(temp);
+                  const p = svg.firstChild! as SVGPathElement;
+                  p.addEventListener("mouseenter", () => (this.customTick = temp));
+                  p.addEventListener("mouseleave", () => (this.customTick = -1));
                 } else {
                   svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
                   svg.querySelector("path")!.style.strokeDasharray = "24";
@@ -160,7 +170,7 @@
               }
             }
           });
-          this.updateColorLegend(domain);
+          this.updateColorLegend();
         }
       },
       drawGraph() {
@@ -215,7 +225,8 @@
         );
         return this.mg.calls.find(call => call.parent === c!.parent)!;
       },
-      getCallScale: (domain: number[]) => {
+      getCallScale() {
+        const domain = this.domain;
         if (domain[0] === domain[1]) {
           // ref is lowest value -> everything else is more expensive -> use red scale
           return d3
@@ -309,45 +320,47 @@
           }
         }
       },
-      updateColorLegend(domain: number[]) {
-        const minTickValue = domain[0];
-        const midTickValue = domain[1];
-        const maxTickValue = domain[2];
+      updateColorLegend() {
+        const minTickValue = this.domain[0];
+        const midTickValue = this.domain[1];
+        const maxTickValue = this.domain[2];
         const tickFormatter = (value: number): string => tickLabels.get(value)!;
         const tickLabels = new Map<number, string>();
-        tickLabels.set(domain[0], `-${Math.abs(midTickValue - minTickValue).toFixed(2)} ms`);
-        tickLabels.set(domain[1], `${midTickValue.toFixed(2)} ms`);
-        if (!tickLabels.has(domain[2])) {
-          tickLabels.set(domain[2], `+${Math.abs(maxTickValue - midTickValue).toFixed(2)} ms`);
+        tickLabels.set(minTickValue, `-${Math.abs(midTickValue - minTickValue).toFixed(2)} ms`);
+        tickLabels.set(midTickValue, `${midTickValue.toFixed(2)} ms`);
+        if (!tickLabels.has(maxTickValue)) {
+          tickLabels.set(maxTickValue, `+${Math.abs(maxTickValue - midTickValue).toFixed(2)} ms`);
         }
-        console.debug(domain);
-        console.debug(tickLabels);
 
-        const s = this.getCallScale(domain);
-        if (domain[0] === domain[1]) {
+        const s = this.getCallScale();
+        let ticks = 3;
+        let tickValues = [maxTickValue, midTickValue, minTickValue];
+        if (minTickValue === midTickValue) {
           // ref is lowest value -> everything else is more expensive -> use red scale
-          const l: SVGElement = Legend(s, {
-            ticks: 2,
-            tickValues: [domain[2], domain[1]],
-            tickFormat: tickFormatter
-          });
-          document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
-        } else if (domain[1] === domain[2]) {
+          ticks = 2;
+          tickValues = [maxTickValue, midTickValue];
+        } else if (midTickValue === maxTickValue) {
           // ref is highest value -> everything else is cheaper -> use blue scale
-          const l: SVGElement = Legend(s, {
-            ticks: 2,
-            tickValues: [domain[1], domain[0]],
-            tickFormat: tickFormatter
-          });
-          document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
-        } else {
-          const l: SVGElement = Legend(s, {
-            ticks: 3,
-            tickValues: [domain[2], domain[1], domain[0]],
-            tickFormat: tickFormatter
-          });
-          document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
+          ticks = 2;
+          tickValues = [midTickValue, minTickValue];
         }
+
+        if (this.customTick > -1) {
+          ticks += 1;
+          tickValues.push(this.customTick);
+          if (this.customTick > midTickValue) {
+            tickLabels.set(this.customTick, `+${(this.customTick - midTickValue).toFixed(2)} ms`);
+          } else {
+            tickLabels.set(this.customTick, `-${(midTickValue - this.customTick).toFixed(2)} ms`);
+          }
+        }
+
+        const l: SVGElement = Legend(s, {
+          ticks: ticks,
+          tickValues: tickValues,
+          tickFormat: tickFormatter
+        });
+        document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
       }
     }
   });
