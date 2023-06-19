@@ -56,7 +56,8 @@
       return {moduleGraphStore};
     },
     data: () => ({
-      option: {} as EChartsOption
+      option: {} as EChartsOption,
+      updateOptions: {}
     }),
     computed: {
       currentEvent() {
@@ -101,37 +102,19 @@
     },
     watch: {
       currentFrame() {
-        this.updateChart();
-      },
-      secondFrame() {
-        this.updateChart();
+        this.updateMarker();
       },
       globalData() {
-        this.updateChart();
+        this.initChart();
       }
     },
     methods: {
-      updateChart: function () {
+      initChart(): void {
         const date = this.chartDataFrameTime.map(v => v[0]);
         const markLines = this.chartDataEvents.map(ev => ({
           xAxis: ev[0],
           name: "Event"
         }));
-
-        let dzEnd = Math.max(...date);
-        let dzStart = dzEnd - 61;
-        let dzCurrent = dzEnd - 31;
-        const frameSelected = this.currentFrame !== -1;
-        if (frameSelected) {
-          dzStart = Math.max(0, this.currentFrame - 30);
-          dzEnd = Math.min(dzEnd, this.currentFrame + 30);
-          dzCurrent = this.currentFrame;
-        }
-
-        const secondFrameSelected = this.secondFrame !== -1;
-        if (secondFrameSelected) {
-          dzEnd = this.secondFrame;
-        }
 
         this.option = {
           textStyle: {
@@ -164,14 +147,10 @@
           dataZoom: [
             {
               type: "inside",
-              rangeMode: ["value", "value"],
-              startValue: dzStart,
-              endValue: dzEnd
+              rangeMode: ["value", "value"]
             },
             {
-              rangeMode: ["value", "value"],
-              startValue: dzStart,
-              endValue: dzEnd
+              rangeMode: ["value", "value"]
             }
           ],
           series: [
@@ -180,28 +159,13 @@
               type: "line",
               sampling: "lttb",
               data: this.chartDataFrameTime.map(v => v[1]),
+              selectedMode: "single",
               lineStyle: {
                 color: "#eee",
                 width: 4
               },
               itemStyle: {
                 color: "#eee"
-              },
-              markLine: {
-                symbol: "none",
-                animation: false,
-                lineStyle: {
-                  color: "white",
-                  type: "solid"
-                },
-                data: [
-                  {
-                    xAxis: date.indexOf(dzCurrent)
-                  }
-                ],
-                label: {
-                  show: false
-                }
               }
             },
             {
@@ -232,12 +196,6 @@
             }
           ]
         };
-        // const vc = this.$refs.globalTimeline as EChartsType;
-        // vc.dispatchAction({
-        //   type: "dataZoom",
-        //   startValue: start,
-        //   endValue: end
-        // });
       },
       selectFrame(params: ECElementEvent): void {
         if (params.componentType === "markLine") {
@@ -245,6 +203,33 @@
         } else {
           this.moduleGraphStore.loadFrame(params.dataIndex);
         }
+      },
+      updateMarker(): void {
+        const vc = this.$refs.globalTimeline as typeof VChart;
+        vc.setOption({
+          series: [
+            {
+              markLine: {
+                symbol: "none",
+                animation: false,
+                lineStyle: {
+                  color: "white",
+                  type: "solid",
+                  width: 4
+                },
+                data: [
+                  {
+                    xAxis: this.currentFrame
+                  }
+                ],
+                label: {
+                  show: false
+                }
+              }
+            }
+          ],
+          dataZoom: vc.getOption().dataZoom
+        });
       }
     }
   });
@@ -253,7 +238,14 @@
 <template>
   <div id="GlobalTimeline">
     <div id="GlobalTimelineInnerContainer">
-      <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="selectFrame" />
+      <v-chart
+        ref="globalTimeline"
+        :option="option"
+        :update-options="updateOptions"
+        autoresize
+        class="chart"
+        @click="selectFrame"
+      />
       <div class="ControlsContainer">
         <ScreenshotComponent />
       </div>
