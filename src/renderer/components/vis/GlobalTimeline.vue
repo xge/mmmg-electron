@@ -239,7 +239,7 @@
             symbol: "none",
             animation: false,
             lineStyle: {
-              color: "#28548c",
+              color: "white",
               type: "solid",
               width: 4
             },
@@ -249,29 +249,13 @@
               }
             ],
             label: {
-              show: false
+              show: true
             }
           }
         });
         if (this.secondFrame > -1) {
-          series.push({
-            markLine: {
-              symbol: "none",
-              animation: false,
-              lineStyle: {
-                color: "#6c757d",
-                type: "solid",
-                width: 4
-              },
-              data: [
-                {
-                  xAxis: this.secondFrame
-                }
-              ],
-              label: {
-                show: false
-              }
-            }
+          series[0].markLine!.data!.push({
+            xAxis: this.secondFrame
           });
         }
         console.debug(series);
