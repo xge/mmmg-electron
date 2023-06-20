@@ -95,7 +95,7 @@
       apis: ["CPU", "OpenGL"],
       currentColor: "#28548c",
       currentHistory: {} as History,
-      secondColor: "#1b9e77",
+      secondColor: "#6c757d",
       secondHistory: {} as History,
       option: {} as EChartsOption,
       visible: true
@@ -173,10 +173,12 @@
         return {
           name: `${cb},Global ${this.api === "CPU" ? "FrameTime" : "FrameTimeGL"},GLO`,
           lineStyle: {
-            color: this.api === "CPU" ? "#eee" : "#888"
+            color: this.api === "CPU" ? "#eee" : "#aaa",
+            type: "dotted",
+            width: 1
           },
           itemStyle: {
-            color: this.api === "CPU" ? "#eee" : "#888"
+            color: this.api === "CPU" ? "#eee" : "#aaa"
           },
           type: "line",
           symbol: "none",
@@ -223,10 +225,12 @@
             label,
             slot
           );
-          band[0].markLine = this.makeCurrentFrameMarker(
-            frameRange.indexOf(this.moduleGraphStore.currentFrame),
-            `Frame: ${this.moduleGraphStore.currentFrame}`
-          );
+          if (slot === "FIRST") {
+            band[0].markLine = this.makeCurrentFrameMarker(
+              frameRange.indexOf(this.moduleGraphStore.currentFrame),
+              `Frame: ${this.moduleGraphStore.currentFrame}`
+            );
+          }
           result.push(...band);
         } else if (chartType === "SINGLE") {
           label = slot === "FIRST" ? `${cb},Reference` : `${cb},Variant`;
@@ -237,10 +241,12 @@
             yAxisIdx,
             slot
           );
-          s.markLine = this.makeCurrentFrameMarker(
-            frameRange.indexOf(this.moduleGraphStore.currentFrame),
-            `Frame: ${this.moduleGraphStore.currentFrame}`
-          );
+          if (slot === "FIRST") {
+            s.markLine = this.makeCurrentFrameMarker(
+              frameRange.indexOf(this.moduleGraphStore.currentFrame),
+              `Frame: ${this.moduleGraphStore.currentFrame}`
+            );
+          }
           result.push(s);
         }
         return {label: label, series: result};

@@ -99,7 +99,7 @@
     font-size: 10px;
     padding: 2px;
     color: var(--bs-white);
-    background: var(--bs-primary);
+    background: var(--bs-secondary);
     position: absolute;
     right: 0;
     bottom: 7px;

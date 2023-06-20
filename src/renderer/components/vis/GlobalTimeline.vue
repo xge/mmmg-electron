@@ -1,8 +1,4 @@
 <script lang="ts">
-  import type {ECElementEvent} from "echarts/core";
-  import MEGAMOL_THEME from "../../megamol.echarts.json";
-  import {useModuleGraphStore} from "../../stores/modulegraph";
-  import ScreenshotComponent from "./ScreenshotComponent.vue";
   import {LineChart} from "echarts/charts";
   import {
     DataZoomComponent,
@@ -12,11 +8,15 @@
     TitleComponent,
     TooltipComponent
   } from "echarts/components";
+  import type {ECElementEvent} from "echarts/core";
   import {registerTheme, use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
-  import type {EChartsOption} from "echarts/types/dist/shared";
+  import {LineSeriesOption, type EChartsOption} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
+  import MEGAMOL_THEME from "../../megamol.echarts.json";
+  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import ScreenshotComponent from "./ScreenshotComponent.vue";
 
   type Slot = "FIRST" | "SECOND";
 
@@ -105,6 +105,9 @@
       currentFrame() {
         this.updateMarker();
       },
+      secondFrame() {
+        this.updateMarker();
+      },
       globalData() {
         this.initChart();
       }
@@ -184,11 +187,11 @@
               symbol: "circle",
               symbolSize: 8,
               lineStyle: {
-                color: "#888",
+                color: "#aaa",
                 width: 4
               },
               itemStyle: {
-                color: "#888"
+                color: "#aaa"
               },
               emphasis: {
                 disabled: false,
@@ -205,7 +208,7 @@
                   position: "middle"
                 },
                 lineStyle: {
-                  color: "#666"
+                  color: "#aaa"
                 }
               }
             }
@@ -230,28 +233,50 @@
       },
       updateMarker(): void {
         const vc = this.$refs.globalTimeline as typeof VChart;
-        vc.setOption({
-          series: [
-            {
-              markLine: {
-                symbol: "none",
-                animation: false,
-                lineStyle: {
-                  color: "white",
-                  type: "solid",
-                  width: 4
-                },
-                data: [
-                  {
-                    xAxis: this.currentFrame
-                  }
-                ],
-                label: {
-                  show: false
+        const series: LineSeriesOption[] = [];
+        series.push({
+          markLine: {
+            symbol: "none",
+            animation: false,
+            lineStyle: {
+              color: "#28548c",
+              type: "solid",
+              width: 4
+            },
+            data: [
+              {
+                xAxis: this.currentFrame
+              }
+            ],
+            label: {
+              show: false
+            }
+          }
+        });
+        if (this.secondFrame > -1) {
+          series.push({
+            markLine: {
+              symbol: "none",
+              animation: false,
+              lineStyle: {
+                color: "#6c757d",
+                type: "solid",
+                width: 4
+              },
+              data: [
+                {
+                  xAxis: this.secondFrame
                 }
+              ],
+              label: {
+                show: false
               }
             }
-          ],
+          });
+        }
+        console.debug(series);
+        vc.setOption({
+          series: series,
           dataZoom: vc.getOption().dataZoom
         });
       }
