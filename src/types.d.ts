@@ -156,7 +156,6 @@ export type HistoryFrame = {
   name: string;
   frame: number;
   frame_indices: number[];
-  st_min: number;
-  st_max: number;
-  st_median: number;
+  self_time: number[];
+  total_time: number[];
 };

@@ -124,8 +124,8 @@ export function parse(path: string): Promise<Result> {
       .pipe(csv({quote: "'", separator: ";", mapValues: mapValues, strict: true}))
       .on("data", (data: Row) => {
         // Convert measurements to ms.
-        data.total_time /= 1000000;
-        data.self_time /= 1000000;
+        // data.total_time /= 1000000;
+        // data.self_time /= 1000000;
 
         switch (data.type) {
           case "Graph":

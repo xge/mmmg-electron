@@ -18,14 +18,13 @@
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
 
-  type OptionDataValue = string | number | Date;
   type Slot = "FIRST" | "SECOND";
 
   const tooltipFormatter = (params): string => {
     let message = "";
     message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
     params.forEach(param => {
-      message += `<br/>${param.marker}${param.seriesName}: <strong>${param.value.toFixed(2)}</strong> ms`;
+      message += `<br/>${param.marker}${param.seriesName}: <strong>${(param.value / 1000000).toFixed(2)}</strong> ms`;
     });
     return message;
   };
@@ -126,8 +125,6 @@
           tooltip: {
             trigger: "axis",
             formatter: tooltipFormatter,
-            valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
-              `${(value as number).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
             },
@@ -143,7 +140,12 @@
             type: "value",
             splitNumber: 3,
             axisLabel: {
-              formatter: (value: number): string => `${value.toFixed(2)} ms`
+              formatter: (value: number): string => `${(value / 1000000).toFixed(2)} ms`
+            },
+            axisPointer: {
+              label: {
+                formatter: params => `${((params.value as number) / 1000000).toFixed(2)} ms`
+              }
             }
           },
           dataZoom: [

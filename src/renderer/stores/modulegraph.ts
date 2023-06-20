@@ -14,6 +14,11 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       globalData: {} as GlobalData,
       globalMaxVal: 1.0,
       loading: false,
+      metric: "self_time" as "self_time" | "total_time",
+      metrics: [
+        {key: "self_time", value: "Self time"},
+        {key: "total_time", value: "Total time"}
+      ],
       moduleGraph: {} as ModuleGraph,
       panelDefaultOptions: {
         border: "medium solid --bs-secondary",

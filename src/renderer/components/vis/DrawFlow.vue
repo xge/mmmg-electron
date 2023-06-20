@@ -31,18 +31,24 @@
       domain: [-1, 0, 1],
       reference: "",
       references: [] as string[],
-      metric: "self_time" as "self_time" | "total_time",
       metricPinned: false,
-      metrics: [
-        {key: "self_time", value: "Self time"},
-        {key: "total_time", value: "Total time"}
-      ],
       mg: {} as ModuleGraph,
       mode: "SINGLE" as "SINGLE" | "DIFF"
     }),
     computed: {
       diff() {
         return this.moduleGraphStore.diff;
+      },
+      metric: {
+        get() {
+          return this.moduleGraphStore.metric;
+        },
+        set(value) {
+          this.moduleGraphStore.metric = value;
+        }
+      },
+      metrics() {
+        return this.moduleGraphStore.metrics;
       },
       moduleGraph() {
         return this.moduleGraphStore.moduleGraph;
@@ -326,10 +332,11 @@
         const maxTickValue = this.domain[2];
         const tickFormatter = (value: number): string => tickLabels.get(value)!;
         const tickLabels = new Map<number, string>();
-        tickLabels.set(minTickValue, `-${Math.abs(midTickValue - minTickValue).toFixed(2)} ms`);
-        tickLabels.set(midTickValue, `${midTickValue.toFixed(2)} ms`);
+        // (value / 1000000)
+        tickLabels.set(minTickValue, `-${(Math.abs(midTickValue - minTickValue) / 1000000).toFixed(2)} ms`);
+        tickLabels.set(midTickValue, `${(midTickValue / 1000000).toFixed(2)} ms`);
         if (!tickLabels.has(maxTickValue)) {
-          tickLabels.set(maxTickValue, `+${Math.abs(maxTickValue - midTickValue).toFixed(2)} ms`);
+          tickLabels.set(maxTickValue, `+${(Math.abs(maxTickValue - midTickValue) / 1000000).toFixed(2)} ms`);
         }
 
         const s = this.getCallScale();
@@ -349,9 +356,9 @@
           ticks += 1;
           tickValues.push(this.customTick);
           if (this.customTick > midTickValue) {
-            tickLabels.set(this.customTick, `+${(this.customTick - midTickValue).toFixed(2)} ms`);
+            tickLabels.set(this.customTick, `+${((this.customTick - midTickValue) / 1000000).toFixed(2)} ms`);
           } else {
-            tickLabels.set(this.customTick, `-${(midTickValue - this.customTick).toFixed(2)} ms`);
+            tickLabels.set(this.customTick, `-${((midTickValue - this.customTick) / 1000000).toFixed(2)} ms`);
           }
         }
 

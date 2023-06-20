@@ -20,6 +20,7 @@
   import type {History, HistoryFrame, ModuleGraphCall} from "../../../types";
   import {q, useModuleGraphStore} from "../../stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
+  import * as d3 from "d3";
 
   use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
 
@@ -59,10 +60,12 @@
         switch (valType) {
           case "VAL":
           case "GLO":
-            message += `<br/>${param.marker}${name}: <strong>${(param.value as number).toFixed(2)}</strong> ms`;
+            message += `<br/>${param.marker}${name}: <strong>${((param.value as number) / 1000000).toFixed(
+              2
+            )}</strong> ms`;
             break;
           case "MED":
-            message += `<br/>${param.marker}${name}: <strong>${(param.value as number).toFixed(
+            message += `<br/>${param.marker}${name}: <strong>${((param.value as number) / 1000000).toFixed(
               2
             )}</strong> ms (Median)`;
             break;
@@ -110,6 +113,9 @@
       currentFrame() {
         return this.moduleGraphStore.currentFrame;
       },
+      metric() {
+        return this.moduleGraphStore.metric;
+      },
       secondFrame() {
         return this.moduleGraphStore.secondFrame;
       },
@@ -121,7 +127,10 @@
       }
     },
     watch: {
-      api: function () {
+      api() {
+        this.updateChart();
+      },
+      metric() {
         this.updateChart();
       }
     },
@@ -195,8 +204,11 @@
           if (hf) {
             if (hf.frame_indices.length > 1) {
               chartType = "BAND";
+              const metrics: number[] = hf[this.metric];
+              timeSeries.push([d3.min(metrics) as number, d3.median(metrics) as number, d3.max(metrics) as number]);
+            } else {
+              timeSeries.push([hf[this.metric][0]]);
             }
-            timeSeries.push([hf.st_min, hf.st_median, hf.st_max]);
           } else {
             timeSeries.push([Number.NaN, Number.NaN, Number.NaN]);
           }
@@ -220,7 +232,7 @@
           label = slot === "FIRST" ? `${cb},Reference` : `${cb},Variant`;
           const s = this.makeSeriesSingle(
             label,
-            timeSeries.map(ts => ts[1]),
+            timeSeries.map(ts => ts[0]),
             xAxisIdx,
             yAxisIdx,
             slot
@@ -340,7 +352,12 @@
           alignTicks: true,
           splitNumber: 3,
           axisLabel: {
-            formatter: (value: number) => `${Math.ceil(value)} ms`
+            formatter: (value: number) => `${value / 1000000} ms`
+          },
+          axisPointer: {
+            label: {
+              formatter: params => `${((params.value as number) / 1000000).toFixed(2)} ms`
+            }
           }
         };
       },
@@ -424,7 +441,7 @@
             trigger: "axis",
             formatter: tooltipFormatter,
             valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
-              `${(value as number).toFixed(2)} ms`,
+              `${((value as number) / 1000000).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
             },

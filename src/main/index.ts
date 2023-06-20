@@ -319,15 +319,15 @@ async function getHistory(_event: IpcMainInvokeEvent, parent: string, frame: num
       for (const frame of d3r.get(api)!.get(name)!.keys()) {
         const rows: PerfLogRow[] = d3r.get(api)!.get(name)!.get(frame)!;
         const self_times = rows.map(r => r.self_time);
+        const total_times = rows.map(r => r.total_time);
         const frame_indices = Array.from(new Set(rows.map(r => r.frame_index)));
         frames.push({
           api: api,
           name: name,
           frame: frame,
           frame_indices: frame_indices,
-          st_min: d3.min(self_times)!,
-          st_median: d3.median(self_times)!,
-          st_max: d3.max(self_times)!
+          self_time: self_times,
+          total_time: total_times
         });
       }
     }

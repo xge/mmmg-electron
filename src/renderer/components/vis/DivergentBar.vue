@@ -55,7 +55,12 @@
 
 <template>
   <div ref="container" class="bar-container">
-    <div class="bar" :style="barStyle" data-bs-toggle="tooltip" :data-bs-title="`${value.toFixed(3)} ms`"></div>
+    <div
+      class="bar"
+      :style="barStyle"
+      data-bs-toggle="tooltip"
+      :data-bs-title="`${(value / 1000000).toFixed(2)} ms`"
+    ></div>
     <div class="marker" :style="markerStyle"></div>
   </div>
 </template>

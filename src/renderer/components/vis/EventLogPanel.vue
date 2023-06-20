@@ -26,9 +26,9 @@
       ssimCache: {} as {
         [key: string]: number;
       },
-      targetTime: 33.33,
-      targetTimes: [8.33, 16.67, 33.33, 100],
-      defaultTimes: [8.33, 16.67, 33.33, 100]
+      targetTime: 33.33 * 1000000,
+      targetTimes: [8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000],
+      defaultTimes: [8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]
     }),
     computed: {
       currentEvent() {
@@ -143,7 +143,9 @@
                   class="form-select form-select-sm"
                   name="targetTimeSelect"
                 >
-                  <option v-for="t in targetTimes" :key="t" :value="t">Target: {{ t.toFixed(2) }} ms</option>
+                  <option v-for="t in targetTimes" :key="t" :value="t">
+                    Target: {{ (t / 1000000).toFixed(2) }} ms
+                  </option>
                 </select>
               </form>
             </th>
