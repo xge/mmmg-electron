@@ -330,6 +330,7 @@
         const minTickValue = this.domain[0];
         const midTickValue = this.domain[1];
         const maxTickValue = this.domain[2];
+        const extraTicks: number[] = [];
         const tickFormatter = (value: number): string => tickLabels.get(value)!;
         const tickLabels = new Map<number, string>();
         // (value / 1000000)
@@ -341,7 +342,7 @@
 
         const s = this.getCallScale();
         let ticks = 3;
-        let tickValues = [maxTickValue, midTickValue, minTickValue];
+        let tickValues = [maxTickValue, minTickValue];
         if (minTickValue === midTickValue) {
           // ref is lowest value -> everything else is more expensive -> use red scale
           ticks = 2;
@@ -350,11 +351,13 @@
           // ref is highest value -> everything else is cheaper -> use blue scale
           ticks = 2;
           tickValues = [midTickValue, minTickValue];
+        } else {
+          extraTicks.push(midTickValue);
         }
 
         if (this.customTick > -1) {
           ticks += 1;
-          tickValues.push(this.customTick);
+          extraTicks.push(this.customTick);
           if (this.customTick > midTickValue) {
             tickLabels.set(this.customTick, `+${((this.customTick - midTickValue) / 1000000).toFixed(2)} ms`);
           } else {
@@ -365,7 +368,8 @@
         const l: SVGElement = Legend(s, {
           ticks: ticks,
           tickValues: tickValues,
-          tickFormat: tickFormatter
+          tickFormat: tickFormatter,
+          extraTicks: extraTicks
         });
         document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
       }

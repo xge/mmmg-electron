@@ -16,7 +16,8 @@ export default function Legend(
     marginLeft = 0,
     ticks = width / 64,
     tickFormat,
-    tickValues
+    tickValues,
+    extraTicks
   } = {}
 ) {
   function ramp(color, n = 256) {
@@ -163,6 +164,18 @@ export default function Legend(
         .attr("class", "title")
         .text(title)
     );
+
+  if (extraTicks.length > 0) {
+    extraTicks.forEach(tick => {
+      const xVal = x(tick);
+      const g = svg.select("g").append("g");
+      g.classed("tick", true);
+      g.attr("opacity", 1);
+      g.attr("transform", `translate(${xVal},0)`);
+      g.append("line").attr("y2", -16).attr("y1", 0).attr("stroke", "currentColor");
+      g.append("text").text(tickFormat(tick)).attr("y", -16).attr("dy", "-0.2em").attr("fill", "currentColor");
+    });
+  }
 
   return svg.node();
 }
