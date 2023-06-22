@@ -24,9 +24,7 @@ type Row = {
   api: string;
   start: number;
   total_time: number;
-  total_time_scaled: number;
   self_time: number;
-  self_time_scaled: number;
 };
 
 export type GlobalData = {
@@ -66,9 +64,7 @@ export type PerfLogRow = {
   api: CallApiType;
   start: number;
   total_time: number;
-  total_time_scaled: number;
   self_time: number;
-  self_time_scaled: number;
 };
 
 export type Result = {
@@ -126,9 +122,7 @@ export type Time = {
   api: CallApiType;
   name: string;
   total_time: number;
-  total_time_scaled: number;
   self_time: number;
-  self_time_scaled: number;
 };
 
 export type GraphDiff = {

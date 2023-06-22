@@ -162,9 +162,16 @@ async function checkDataDir(_event: IpcMainInvokeEvent, directory: string): Prom
   let perf_log_headers = false;
   if (perf_log_st_check) {
     const headers = await getFirstLine(path.join(directory, perf_log_st[0]));
-    const expect =
-      "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time';'self_time_scaled';'total_time_scaled'";
-    perf_log_headers = headers === expect;
+    const missing: string[] = [];
+    const required =
+      "'frame';'type';'parent';'name';'comment';'global_index';'frame_index';'api';'start';'total_time';'self_time'";
+    const expect = required.split(";");
+    expect.forEach(e => {
+      if (!headers.split(";").includes(e)) {
+        missing.push(e);
+      }
+    });
+    perf_log_headers = missing.length === 0;
   }
 
   // Check if directory contains images

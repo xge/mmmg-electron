@@ -11,7 +11,7 @@
   import type {ECElementEvent} from "echarts/core";
   import {registerTheme, use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
-  import {LineSeriesOption, type EChartsOption} from "echarts/types/dist/shared";
+  import type {LineSeriesOption, EChartsOption} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import MEGAMOL_THEME from "../../megamol.echarts.json";

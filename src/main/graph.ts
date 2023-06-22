@@ -180,9 +180,7 @@ export default class Graph {
           api: mexp_call.api,
           name: mexp_call.name,
           total_time: mexp_call.total_time,
-          total_time_scaled: mexp_call.total_time_scaled,
-          self_time: mexp_call.self_time,
-          self_time_scaled: mexp_call.self_time_scaled
+          self_time: mexp_call.self_time
         };
       } else {
         // This branch only occurs if there is absolutely no performance data for the call in the current frame.
