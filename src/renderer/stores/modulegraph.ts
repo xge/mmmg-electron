@@ -1,5 +1,5 @@
 import {defineStore} from "pinia";
-import type {EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall} from "../../types";
+import type {EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall, Metric} from "../../types";
 import PQueue from "p-queue";
 
 export const q = new PQueue({concurrency: 8});
@@ -14,7 +14,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       globalData: {} as GlobalData,
       globalMaxVal: 1.0,
       loading: false,
-      metric: "self_time" as "self_time" | "total_time",
+      metric: "self_time" as Metric,
       metrics: [
         {key: "self_time", value: "Self time"},
         {key: "total_time", value: "Total time"}
@@ -62,14 +62,14 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       });
     },
     async loadDiff(first: number, second: number) {
-      q.add(() => window.api.getDiff(first, second), {priority: 1}).then(graphDiff => {
+      q.add(() => window.api.getDiff(first, second, this.metric), {priority: 1}).then(graphDiff => {
         this.loadFrame(second, "SECOND");
         this.diff = graphDiff!;
         this.ssim[second] = graphDiff!.ssim;
       });
     },
     async loadFrame(frame: number, slot: "FIRST" | "SECOND" = "FIRST") {
-      q.add(() => window.api.loadFrameData(frame), {priority: 1}).then(mg => {
+      q.add(() => window.api.loadFrameData(frame, this.metric), {priority: 1}).then(mg => {
         if (slot === "FIRST") {
           this.currentFrame = frame;
 

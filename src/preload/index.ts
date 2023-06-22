@@ -1,6 +1,6 @@
 import {electronAPI} from "@electron-toolkit/preload";
 import {contextBridge, ipcRenderer} from "electron";
-import type {GlobalResult, GraphDiff, History, ModuleGraph, CheckResult} from "../types";
+import type {GlobalResult, GraphDiff, History, Metric, ModuleGraph, CheckResult} from "../types";
 
 export interface API {
   openDataDir: () => Promise<string>;
@@ -8,10 +8,10 @@ export interface API {
   loadData: (directory: string) => Promise<void>;
   getGlobalData: () => Promise<GlobalResult>;
   getSsim: (first: number, second: number) => Promise<number>;
-  loadFrameData: (frame: number) => Promise<ModuleGraph>;
+  loadFrameData: (frame: number, metric: Metric) => Promise<ModuleGraph>;
   getImg: (frame: number) => Promise<string>;
   getHistory: (parent: string, frame: number) => Promise<History>;
-  getDiff: (first: number, second: number) => Promise<GraphDiff>;
+  getDiff: (first: number, second: number, metric: Metric) => Promise<GraphDiff>;
   saveFile: (filename: string) => Promise<void>;
 }
 
@@ -21,10 +21,10 @@ const api: API = {
   loadData: directory => ipcRenderer.invoke("loadData", directory),
   getGlobalData: () => ipcRenderer.invoke("getGlobalData"),
   getSsim: (first, second) => ipcRenderer.invoke("getSsim", first, second),
-  loadFrameData: frame => ipcRenderer.invoke("loadFrameData", frame),
+  loadFrameData: (frame, metric) => ipcRenderer.invoke("loadFrameData", frame, metric),
   getImg: frame => ipcRenderer.invoke("getImg", frame),
   getHistory: (parent, frame) => ipcRenderer.invoke("getHistory", parent, frame),
-  getDiff: (first, second) => ipcRenderer.invoke("getDiff", first, second),
+  getDiff: (first, second, metric) => ipcRenderer.invoke("getDiff", first, second, metric),
   saveFile: filename => ipcRenderer.invoke("dialog:saveFile", filename)
 };
 

@@ -45,6 +45,9 @@
         },
         set(value) {
           this.moduleGraphStore.metric = value;
+          if (this.mode === "SINGLE") {
+            this.moduleGraphStore.loadFrame(this.moduleGraphStore.currentFrame);
+          }
         }
       },
       metrics() {
@@ -81,14 +84,16 @@
         this.references = this.mg.calls
           .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
           .map(call => call.parent);
-        this.reference = this.mg.calls
-          .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
-          .sort(
-            (a, b) =>
-              b.time[this.moduleGraphStore.currentFrame][this.metric] -
-              a.time[this.moduleGraphStore.currentFrame][this.metric]
-          )[0].parent;
-        this.metricPinned = false;
+
+        if (!this.metricPinned) {
+          this.reference = this.mg.calls
+            .filter(call => Object.keys(call.time).includes(`${this.moduleGraphStore.currentFrame}`))
+            .sort(
+              (a, b) =>
+                b.time[this.moduleGraphStore.currentFrame][this.metric] -
+                a.time[this.moduleGraphStore.currentFrame][this.metric]
+            )[0].parent;
+        }
       },
       reference() {
         this.colorCalls();

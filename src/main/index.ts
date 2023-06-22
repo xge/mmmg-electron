@@ -14,6 +14,7 @@ import type {
   History,
   HistoryFrame,
   Image,
+  Metric,
   ModuleGraph,
   PerfLogRow,
   Result
@@ -245,14 +246,14 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
   });
 }
 
-async function loadFrameData(_event: IpcMainInvokeEvent, frame: number): Promise<ModuleGraph> {
+async function loadFrameData(_event: IpcMainInvokeEvent, frame: number, metric: Metric): Promise<ModuleGraph> {
   console.time(`Get frame data for f${frame}`);
   const ev = getEventForFrame(frame);
   const ss = getScreenshotForFrame(frame);
   console.log(`Frame ${frame} is mapped to event ${ev} and contains screenshot ${ss}.`);
   const img = screenshots.get(ss)!;
   const g = new Graph(img.graph_definition);
-  const mg = g.asModuleGraph({frame: frame, history_size: 30, perf_log: parseResult.perf_log, threshold: 0.0});
+  const mg = g.asModuleGraph({frame: frame, history_size: 1, perf_log: parseResult.perf_log, metric: metric});
   const e = parseResult.events.find(event => event.frame === ev);
   mg.event = e;
 
@@ -354,7 +355,7 @@ async function getHistory(_event: IpcMainInvokeEvent, parent: string, frame: num
   return h;
 }
 
-async function getDiff(event: IpcMainInvokeEvent, first: number, second: number): Promise<GraphDiff> {
+async function getDiff(event: IpcMainInvokeEvent, first: number, second: number, metric: Metric): Promise<GraphDiff> {
   const ssim_val = await getSsim(event, first, second);
   const first_i = screenshots.get(getScreenshotForFrame(first))!;
   const second_i = screenshots.get(getScreenshotForFrame(second))!;
@@ -363,14 +364,14 @@ async function getDiff(event: IpcMainInvokeEvent, first: number, second: number)
     frame: first,
     history_size: 1,
     perf_log: parseResult.perf_log,
-    threshold: 0.0
+    metric: metric
   });
   const second_g = new Graph(second_i.graph_definition);
   const second_mg = second_g.asModuleGraph({
     frame: second,
     history_size: 1,
     perf_log: parseResult.perf_log,
-    threshold: 0.0
+    metric
   });
   const supergraph = Graph.diff(first, first_mg, second, second_mg, parseResult.perf_log);
   return {

@@ -1,10 +1,19 @@
-import {Module, ModuleGraph, ModuleGraphCall, ModuleParamDiff, ModuleParameters, PerfLogRow, Slot} from "../types";
+import {
+  Module,
+  ModuleGraph,
+  ModuleGraphCall,
+  ModuleParamDiff,
+  Metric,
+  ModuleParameters,
+  PerfLogRow,
+  Slot
+} from "../types";
 
 type AnnotateOpts = {
   perf_log: PerfLogRow[];
   frame: number;
   history_size: number;
-  threshold: number;
+  metric: Metric;
 };
 
 type View = {
@@ -157,24 +166,22 @@ export default class Graph {
     const perf_log = opts.perf_log;
     const frame = opts.frame;
     const history_size = opts.history_size;
-    const threshold = opts.threshold;
+    const metric = opts.metric;
 
     const start = Math.max(0, frame - history_size);
     const end = frame; // Remember: this is not getHistory(). This is only getTemp()!
 
-    const performance_data = perf_log.filter(
-      row => row.frame >= start && row.frame <= end && row.self_time > threshold
-    );
+    const performance_data = perf_log.filter(row => row.frame > start && row.frame <= end);
 
     // to prevent nans, coerce to 0.0 in case `performance_data` is empty
-    const frame_data = performance_data.filter(r => r.frame === frame).map(r => r.self_time);
+    const frame_data = performance_data.filter(r => r.frame === frame).map(r => r[metric]);
     this.min_val = Math.max(0.0, Math.min(...frame_data));
     this.max_val = Math.max(0.0, Math.max(...frame_data));
 
     for (const call of this.calls) {
       const perf_current = performance_data.filter(row => row.frame === frame && row.parent === call.parent);
       if (perf_current.length > 0) {
-        perf_current.sort((a, b) => b.self_time - a.self_time); // sort by self time DESC: highest self time comes first
+        perf_current.sort((a, b) => b[metric] - a[metric]); // sort by self time DESC: highest self time comes first
         const mexp_call = perf_current[0]; // most expensive call for this parent in this frame
         call.time[frame] = {
           api: mexp_call.api,

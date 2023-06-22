@@ -1,3 +1,5 @@
+export type Metric = "self_time" | "total_time";
+
 export type CheckResult = {
   perf_log_st_check: boolean;
   perf_log_headers: boolean;
