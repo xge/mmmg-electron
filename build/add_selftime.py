@@ -1,9 +1,3 @@
-"""
-Instructions:
-    - install dependencies: pandas, scikit-learn, tqdm
-    - change paths to input files, see `files` in `main()`
-    - run (optional: set logging level)
-"""
 import argparse
 import csv
 import logging
@@ -50,10 +44,52 @@ def process_stack(
     return result
 
 
-def get_self_times_for_frame_rec(df: pd.DataFrame) -> pd.Series:
+def process_frame(dataframe, stack_start, stack_end) -> list[tuple[int, float]]:
+    result = []
+
+    tasks = []
+    for row_it in range(stack_start, stack_end + 1):
+        tasks.append(row_it)
+
+    while len(tasks) > 0:
+        task = tasks.pop(0)
+        row = dataframe.iloc[task]
+        dur = row["total_time"]
+        parent = row["parent"]
+        callback = row["name"]
+        dest_mod = row["target_module"]
+
+        for row_it in range(task + 1, stack_end + 1):
+            r2 = dataframe.iloc[row_it]
+            p2 = r2["parent"]
+            c2 = r2["name"]
+            d2 = r2["total_time"]
+            sm = r2["source_module"]
+            dm = r2["target_module"]
+            if dm == dest_mod:
+                # we got called again ourselves, stack was closed
+                break
+            if sm == dest_mod:
+                # we called stuff
+                dur = dur - d2
+
+        if dur < 0:
+            logging.error(
+                f"duration should be positive, but is {dur} for {parent} in frame {row['frame']} and api {row['api']}"
+            )
+
+        result.append((row.name, dur))
+    return result
+
+
+def get_self_times_for_frame(df: pd.DataFrame, mode: str = "FRAME") -> pd.Series:
+    fn = process_stack
+    if mode == "FRAME":
+        fn = process_frame
+
     stack_start = 0
     stack_end = len(df.index) - 1
-    indices_values = process_stack(df, stack_start, stack_end)
+    indices_values = fn(df, stack_start, stack_end)
     indices = list(map(lambda x: x[0], indices_values))
     values = list(map(lambda x: x[1], indices_values))
     return pd.Series(data=values, index=indices)
@@ -113,7 +149,7 @@ if __name__ == "__main__":
             for f in tqdm(range(start, end), desc=f"Parsing tasks for {api}"):
                 tasks.append(dataframe[dataframe.frame == f])
             self_time_values = process_map(
-                get_self_times_for_frame_rec,
+                get_self_times_for_frame,
                 tasks,
                 max_workers=14,
                 chunksize=25,
@@ -122,31 +158,6 @@ if __name__ == "__main__":
             self_times = pd.concat(self_time_values)
             self_times = self_times.sort_index()
             df.loc[self_times.index, "self_time"] = self_times
-
-            # Include scaling in pre-processing, as it's horrible to do in js.
-            self_times_scaled = [
-                pd.Series(
-                    StandardScaler().fit_transform(x.values.reshape(-1, 1)).reshape(-1),
-                    index=x.index,
-                )
-                for x in self_time_values
-            ]
-            self_times_scaled = pd.concat(self_times_scaled)
-            self_times_scaled = self_times_scaled.sort_index()
-            df.loc[self_times_scaled.index, "self_time_scaled"] = self_times_scaled
-
-            total_times_scaled = [
-                pd.Series(
-                    StandardScaler()
-                    .fit_transform(x.total_time.values.reshape(-1, 1))
-                    .reshape(-1),
-                    index=x.index,
-                )
-                for x in tasks
-            ]
-            total_times_scaled = pd.concat(total_times_scaled)
-            total_times_scaled = total_times_scaled.sort_index()
-            df.loc[total_times_scaled.index, "total_time_scaled"] = total_times_scaled
 
         et = time.time()
         logging.info(f"Finished calculations of self time in {(et - st):.2f}s.")
@@ -158,7 +169,7 @@ if __name__ == "__main__":
             OUT_CSV, sep=";", quotechar="'", index=False, quoting=csv.QUOTE_NONNUMERIC
         )
         et = time.time()
-        logging.info(f"Csv export {OUT_CSV} finished in {(et - st):.2f}s.")
+        logging.info(f"csv export {OUT_CSV} finished in {(et - st):.2f}s.")
 
         if (
             EXCEL_EXPORT == True and df.index.size < 1048576
