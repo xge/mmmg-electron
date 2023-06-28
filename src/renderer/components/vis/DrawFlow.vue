@@ -429,8 +429,8 @@
 
   #drawflowLegend {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
+    top: 1em;
+    left: 1em;
     z-index: 2;
   }
 

@@ -58,7 +58,9 @@
     data: () => ({
       option: {} as EChartsOption,
       picking: "FIRST" as Slot,
-      updateOptions: {}
+      updateOptions: {},
+      targetTime: "None",
+      targetTimes: ["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]
     }),
     computed: {
       currentEvent() {
@@ -110,6 +112,14 @@
       },
       globalData() {
         this.initChart();
+      },
+      targetTime() {
+        const vc = this.$refs.globalTimeline as typeof VChart;
+        vc.setOption({
+          yAxis: {
+            max: this.targetTime === "None" ? "dataMax" : this.targetTime
+          }
+        });
       }
     },
     methods: {
@@ -270,41 +280,59 @@
 
 <template>
   <div id="GlobalTimeline">
-    <div id="currentFrameMarker" class="btn-group btn-group-sm">
-      <button class="btn btn-primary btn-sm" type="button">Frame {{ currentFrame }}</button>
-      <button class="btn btn-primary btn-sm" type="button" @click="scrollTo(currentFrame)">
-        <i class="bi bi-search"></i>
-      </button>
-      <button
-        class="btn btn-primary btn-sm"
-        type="button"
-        :class="{active: picking === 'FIRST'}"
-        @click="picking = 'FIRST'"
-      >
-        <i class="bi bi-bullseye"></i>
-      </button>
-      <button :disabled="secondFrame === -1" class="btn btn-secondary btn-sm" type="button">
-        Frame {{ secondFrame }}
-      </button>
-      <button
-        :disabled="secondFrame === -1"
-        class="btn btn-secondary btn-sm"
-        type="button"
-        @click="scrollTo(secondFrame)"
-      >
-        <i class="bi bi-search"></i>
-      </button>
-      <button
-        :disabled="currentFrame === -1"
-        class="btn btn-secondary btn-sm"
-        type="button"
-        :class="{active: picking === 'SECOND'}"
-        @click="picking = 'SECOND'"
-      >
-        <i class="bi bi-bullseye"></i>
-      </button>
-    </div>
     <div id="GlobalTimelineInnerContainer">
+      <div id="GlobalTimelineControls">
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-primary btn-sm" type="button">Frame {{ currentFrame }}</button>
+          <button class="btn btn-primary btn-sm" type="button" @click="scrollTo(currentFrame)">
+            <i class="bi bi-search"></i>
+          </button>
+          <button
+            class="btn btn-primary btn-sm"
+            type="button"
+            :class="{active: picking === 'FIRST'}"
+            @click="picking = 'FIRST'"
+          >
+            <i class="bi bi-bullseye"></i>
+          </button>
+          <button :disabled="secondFrame === -1" class="btn btn-secondary btn-sm" type="button">
+            Frame {{ secondFrame }}
+          </button>
+          <button
+            :disabled="secondFrame === -1"
+            class="btn btn-secondary btn-sm"
+            type="button"
+            @click="scrollTo(secondFrame)"
+          >
+            <i class="bi bi-search"></i>
+          </button>
+          <button
+            :disabled="currentFrame === -1"
+            class="btn btn-secondary btn-sm"
+            type="button"
+            :class="{active: picking === 'SECOND'}"
+            @click="picking = 'SECOND'"
+          >
+            <i class="bi bi-bullseye"></i>
+          </button>
+        </div>
+        <form>
+          <div class="form-floating">
+            <select
+              id="targetTimeSelectGlobal"
+              v-model="targetTime"
+              class="form-select form-select-sm"
+              name="targetTimeSelectGlobal"
+            >
+              <option value="None">None</option>
+              <option v-for="t in targetTimes.slice(1)" :key="t" :value="t">
+                {{ ((t as number) / 1000000).toFixed(2) }} ms
+              </option>
+            </select>
+            <label for="targetTimeSelectGlobal" class="mr-3">Cut y-Axis at:</label>
+          </div>
+        </form>
+      </div>
       <v-chart
         ref="globalTimeline"
         :option="option"
@@ -321,11 +349,8 @@
 </template>
 
 <style lang="scss">
-  #currentFrameMarker {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 666;
+  #GlobalTimelineControls {
+    padding: 1em;
   }
 
   #GlobalTimeline {
