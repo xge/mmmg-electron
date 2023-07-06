@@ -1,6 +1,6 @@
 <script lang="ts">
   import {defineComponent} from "vue";
-  import {useModuleGraphStore, q} from "../../stores/modulegraph";
+  import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
   import {interpolateRdBu, scaleSequential} from "d3";
 

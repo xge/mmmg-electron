@@ -7,7 +7,7 @@ import {
   ModuleParameters,
   PerfLogRow,
   Slot
-} from "../types";
+} from "@types";
 
 type AnnotateOpts = {
   perf_log: PerfLogRow[];

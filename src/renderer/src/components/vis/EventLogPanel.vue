@@ -2,8 +2,8 @@
   import {Tooltip} from "bootstrap";
   import {interpolateRdBu, scaleSequential} from "d3";
   import {defineComponent} from "vue";
-  import type {EventRow, GlobalData} from "../../../types";
-  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import type {EventRow, GlobalData} from "@types";
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import DivergentBar from "./DivergentBar.vue";
   import JsPanel from "./JsPanel.vue";
 

@@ -17,8 +17,8 @@
   } from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
-  import type {History, HistoryFrame, ModuleGraphCall} from "../../../types";
-  import {q, useModuleGraphStore} from "../../stores/modulegraph";
+  import type {History, HistoryFrame, ModuleGraphCall} from "@types";
+  import {q, useModuleGraphStore} from "@renderer/stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
   import * as d3 from "d3";
 

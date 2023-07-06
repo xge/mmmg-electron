@@ -1,5 +1,5 @@
 import {defineStore} from "pinia";
-import type {EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall, Metric} from "../../types";
+import type {EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall, Metric} from "@types";
 import PQueue from "p-queue";
 
 export const q = new PQueue({concurrency: 8});

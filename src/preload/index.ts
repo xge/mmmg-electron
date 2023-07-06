@@ -1,6 +1,6 @@
 import {electronAPI} from "@electron-toolkit/preload";
 import {contextBridge, ipcRenderer} from "electron";
-import type {GlobalResult, GraphDiff, History, Metric, ModuleGraph, CheckResult} from "../types";
+import type {GlobalResult, GraphDiff, History, Metric, ModuleGraph, CheckResult} from "@types";
 
 export interface API {
   openDataDir: () => Promise<string>;

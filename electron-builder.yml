@@ -3,6 +3,7 @@ productName: MMMG::MegaMolModuleGraphs
 directories:
   buildResources: build
 files:
+  - "!**/.github/*"
   - "!**/.vscode/*"
   - "!src/*"
   - "!electron.vite.config.{js,ts,mjs,cjs}"

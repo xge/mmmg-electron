@@ -1,6 +1,6 @@
 import workerpool from "workerpool";
 import * as fs from "node:fs";
-import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "../../types";
+import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "@types";
 import csv from "csv-parser";
 
 const LABEL_DELIMITER = "^";

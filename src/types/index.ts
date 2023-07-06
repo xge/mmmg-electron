@@ -15,7 +15,7 @@ export type Image = {
 
 type CallApiType = "CPU" | "OpenGL";
 
-type Row = {
+export type Row = {
   frame: number;
   type: string;
   parent: string;
@@ -132,7 +132,7 @@ export type GraphDiff = {
   ssim: number;
 };
 
-type ModuleParamDiff = {
+export type ModuleParamDiff = {
   name: string;
   oldValue: string | number;
   newValue: string | number;

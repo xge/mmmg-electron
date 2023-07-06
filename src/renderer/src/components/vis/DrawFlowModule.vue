@@ -1,8 +1,8 @@
 <script lang="ts">
   import type {PropType} from "vue";
   import {defineComponent} from "vue";
-  import type {Module, ModuleParamDiff} from "../../../types";
-  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import type {Module, ModuleParamDiff} from "@types";
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
 
   export default defineComponent({
     name: "DrawFlowModule",

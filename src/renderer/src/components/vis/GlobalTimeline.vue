@@ -14,8 +14,8 @@
   import type {LineSeriesOption, EChartsOption} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
-  import MEGAMOL_THEME from "../../megamol.echarts.json";
-  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
 
   type Slot = "FIRST" | "SECOND";

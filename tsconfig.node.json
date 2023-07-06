@@ -1,8 +1,13 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/*"],
+  "include": ["src/main/env.d.ts", "src/types/*", "electron.vite.config.*", "src/main/**/*", "src/preload/*"],
   "compilerOptions": {
+    "baseUrl": ".",
     "composite": true,
-    "types": ["electron-vite/node"]
+    "types": ["electron-vite/node"],
+    "paths": {
+      "@build/*": ["build/*"],
+      "@types": ["src/types/index"]
+    }
   }
 }

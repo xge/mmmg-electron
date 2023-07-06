@@ -8,8 +8,8 @@
   import type {ConnectionEvent, DrawflowExport} from "drawflow";
   import Drawflow from "drawflow";
   import {defineComponent, getCurrentInstance, h, render, markRaw} from "vue";
-  import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "../../../types";
-  import {useModuleGraphStore} from "../../stores/modulegraph";
+  import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "@types";
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
 
   export default defineComponent({
     setup() {

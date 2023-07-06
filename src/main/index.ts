@@ -6,7 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
-import add_selftime from "../../build/add_selftime.py?asset";
+import add_selftime from "@build/add_selftime.py?asset";
 import type {
   CheckResult,
   GlobalResult,
@@ -18,7 +18,7 @@ import type {
   ModuleGraph,
   PerfLogRow,
   Result
-} from "../types";
+} from "@types";
 import Graph from "./graph";
 import type {load, ssim} from "./workers/image";
 import type {parse} from "./workers/logparser";

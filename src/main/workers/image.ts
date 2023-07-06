@@ -5,7 +5,7 @@ const ImageMSSSIM = require("image-ms-ssim");
 import * as fs from "node:fs";
 import workerpool from "workerpool";
 import {Buffer} from "node:buffer";
-import type {Image} from "../../types";
+import type {Image} from "@types";
 
 type Data = number[];
 interface IImage {
