@@ -7,7 +7,7 @@ export default defineConfig({
     resolve: {
       alias: {
         "@build": resolve("build"),
-        "@types": resolve("src/types"),
+        "@types": resolve("src/types")
       }
     },
     plugins: [externalizeDepsPlugin()],
@@ -24,7 +24,7 @@ export default defineConfig({
   preload: {
     resolve: {
       alias: {
-        "@types": resolve("src/types"),
+        "@types": resolve("src/types")
       }
     },
     plugins: [externalizeDepsPlugin()]
