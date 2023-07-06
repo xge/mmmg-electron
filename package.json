@@ -27,7 +27,7 @@
     "@types/bootstrap": "^5.2.6",
     "@types/d3": "6",
     "@types/drawflow": "^0.0.5",
-    "@types/node": "^20.3.3",
+    "@types/node": "^20.4.0",
     "@types/workerpool": "^6.4.0",
     "@vitejs/plugin-vue": "^4.2.3",
     "@vue/eslint-config-prettier": "^7.1.0",
@@ -41,10 +41,10 @@
     "eslint": "^8.44.0",
     "eslint-plugin-prettier": "^4.2.1",
     "eslint-plugin-vue": "^9.15.1",
-    "prettier": "^2.8.8",
+    "prettier": "^3.0.0",
     "sass": "^1.63.6",
     "typescript": "5",
-    "vite": "^4.3.9",
+    "vite": "^4.4.0",
     "vue-tsc": "^1.8.4"
   },
   "dependencies": {
@@ -70,7 +70,7 @@
     "vue-diff": "^1.2.4",
     "vue-echarts": "^6.6.0",
     "vue-json-pretty": "^2.2.4",
-    "vue-router": "^4.2.2",
+    "vue-router": "^4.2.3",
     "workerpool": "^6.4.0"
   }
 }
