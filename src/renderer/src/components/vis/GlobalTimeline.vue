@@ -1,5 +1,7 @@
 <script lang="ts">
-  import {LineChart} from "echarts/charts";
+  import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import {BarChart} from "echarts/charts";
   import {
     DataZoomComponent,
     GridComponent,
@@ -11,11 +13,9 @@
   import type {ECElementEvent} from "echarts/core";
   import {registerTheme, use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
-  import type {LineSeriesOption, EChartsOption} from "echarts/types/dist/shared";
+  import type {EChartsOption, LineSeriesOption} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
-  import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
-  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
 
   type Slot = "FIRST" | "SECOND";
@@ -29,9 +29,40 @@
     return message;
   };
 
+  const valueFormatter = (value, target): number | object => {
+    if (target === "None") {
+      return value;
+    }
+
+    if (value >= target && value < target * 2) {
+      return {
+        value: value,
+        itemStyle: {
+          color: "rgb(250, 211, 190)"
+        }
+      };
+    } else if (value >= target * 2 && value < target * 3) {
+      return {
+        value: value,
+        itemStyle: {
+          color: "rgb(127, 8, 35)"
+        }
+      };
+    } else if (value > target * 3) {
+      return {
+        value: value,
+        itemStyle: {
+          color: "rgb(103, 0, 31)"
+        }
+      };
+    } else {
+      return value;
+    }
+  };
+
   use([
     CanvasRenderer,
-    LineChart,
+    BarChart,
     TitleComponent,
     TooltipComponent,
     LegendComponent,
@@ -115,11 +146,22 @@
       },
       targetTime() {
         const vc = this.$refs.globalTimeline as typeof VChart;
-        vc.setOption({
+
+        const option = {
           yAxis: {
             max: this.targetTime === "None" ? "dataMax" : this.targetTime
-          }
-        });
+          },
+          series: [],
+          dataZoom: vc.getOption().dataZoom
+        };
+        option.series[0] = {
+          data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime))
+        };
+        option.series[1] = {
+          data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime))
+        };
+        vc.setOption(option);
+        console.debug(vc.getOption());
       }
     },
     methods: {
@@ -131,6 +173,11 @@
         }));
 
         this.option = {
+          grid: {
+            left: 100,
+            right: 5,
+            top: 17
+          },
           textStyle: {
             fontFamily: "system-ui",
             fontSize: 10
@@ -173,15 +220,15 @@
           series: [
             {
               name: "FrameTime",
-              type: "line",
-              sampling: "lttb",
-              symbol: "circle",
-              symbolSize: 8,
+              type: "bar",
+              barGap: "0%",
+              barCategoryGap: "10%",
+              large: true,
+              largeThreshold: 100,
+              progressive: 1000,
+              progressiveThreshold: 400,
+              sampling: "max",
               data: this.chartDataFrameTime.map(v => v[1]),
-              lineStyle: {
-                color: "#eee",
-                width: 4
-              },
               itemStyle: {
                 color: "#eee"
               },
@@ -192,14 +239,14 @@
             },
             {
               name: "FrameTimeGL",
-              type: "line",
-              sampling: "lttb",
-              symbol: "circle",
-              symbolSize: 8,
-              lineStyle: {
-                color: "#aaa",
-                width: 4
-              },
+              type: "bar",
+              barGap: "0%",
+              barCategoryGap: "10%",
+              large: true,
+              largeThreshold: 100,
+              progressive: 1000,
+              progressiveThreshold: 400,
+              sampling: "max",
               itemStyle: {
                 color: "#aaa"
               },
