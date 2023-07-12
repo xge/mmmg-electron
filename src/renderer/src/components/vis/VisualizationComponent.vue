@@ -7,11 +7,10 @@
   import DrawFlow from "./DrawFlow.vue";
   import EventLogPanel from "./EventLogPanel.vue";
   import ParamDiffPanel from "./ParamDiffPanel.vue";
-  import ToolBar from "./ToolBar.vue";
 
   export default defineComponent({
     name: "VisualizationComponent",
-    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, CallPanel, ParamDiffPanel, ToolBar},
+    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, CallPanel, ParamDiffPanel},
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       moduleGraphStore.getGlobalData();
@@ -49,7 +48,6 @@
 <template>
   <fullscreen-spinner :show="loading" />
   <div id="app-container" @keyup.left="handleKey('left')" @keyup.right="handleKey('right')">
-    <tool-bar />
     <global-timeline />
     <draw-flow />
   </div>

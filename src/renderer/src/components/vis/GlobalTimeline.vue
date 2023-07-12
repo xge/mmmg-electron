@@ -100,6 +100,9 @@
       currentFrame() {
         return this.moduleGraphStore.currentFrame;
       },
+      datadir() {
+        return this.moduleGraphStore.datadir;
+      },
       secondFrame() {
         return this.moduleGraphStore.secondFrame;
       },
@@ -328,33 +331,39 @@
   <div id="GlobalTimeline">
     <div id="GlobalTimelineInnerContainer">
       <div id="GlobalTimelineControls">
-        <div class="btn-group btn-group-sm">
-          <button class="btn btn-primary btn-sm" type="button">Frame {{ currentFrame }}</button>
-          <button class="btn btn-primary btn-sm" type="button" @click="scrollTo(currentFrame)">
+        <div class="input-group mb-2">
+          <input id="datadir" v-model="datadir" class="form-control" name="datadir" type="text" disabled />
+          <button
+            class="btn btn-outline-secondary"
+            type="button"
+            data-bs-toggle="modal"
+            data-bs-target="#staticBackdrop"
+          >
+            <i class="bi bi-folder-fill" />
+          </button>
+        </div>
+        <div class="btn-group mb-2">
+          <button class="btn btn-primary" type="button">Frame {{ currentFrame }}</button>
+          <button class="btn btn-primary" type="button" @click="scrollTo(currentFrame)">
             <i class="bi bi-search" />
           </button>
           <button
-            class="btn btn-primary btn-sm"
+            class="btn btn-primary"
             type="button"
             :class="{active: picking === 'FIRST'}"
             @click="picking = 'FIRST'"
           >
             <i class="bi bi-bullseye" />
           </button>
-          <button :disabled="secondFrame === -1" class="btn btn-secondary btn-sm" type="button">
+          <button :disabled="secondFrame === -1" class="btn btn-secondary" type="button">
             Frame {{ secondFrame }}
           </button>
-          <button
-            :disabled="secondFrame === -1"
-            class="btn btn-secondary btn-sm"
-            type="button"
-            @click="scrollTo(secondFrame)"
-          >
+          <button :disabled="secondFrame === -1" class="btn btn-secondary" type="button" @click="scrollTo(secondFrame)">
             <i class="bi bi-search" />
           </button>
           <button
             :disabled="currentFrame === -1"
-            class="btn btn-secondary btn-sm"
+            class="btn btn-secondary"
             type="button"
             :class="{active: picking === 'SECOND'}"
             @click="picking = 'SECOND'"
@@ -362,14 +371,9 @@
             <i class="bi bi-bullseye" />
           </button>
         </div>
-        <form>
+        <form class="mb-2">
           <div class="form-floating">
-            <select
-              id="targetTimeSelectGlobal"
-              v-model="targetTime"
-              class="form-select form-select-sm"
-              name="targetTimeSelectGlobal"
-            >
+            <select id="targetTimeSelectGlobal" v-model="targetTime" class="form-select" name="targetTimeSelectGlobal">
               <option value="None">None</option>
               <option v-for="t in targetTimes.slice(1)" :key="t" :value="t">
                 {{ ((t as number) / 1000000).toFixed(2) }} ms
@@ -389,6 +393,29 @@
       />
       <div class="ControlsContainer">
         <ScreenshotComponent />
+      </div>
+    </div>
+  </div>
+  <div id="staticBackdrop" class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 id="staticBackdropLabel" class="modal-title fs-5">Leave {{ datadir }}?</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" />
+        </div>
+        <div class="modal-body">
+          Changing the data directory clears your current session.
+          <br />
+          Are you sure?
+        </div>
+        <div class="modal-footer">
+          <router-link v-slot="{navigate}" to="/" custom>
+            <button type="button" class="btn btn-success" role="link" data-bs-dismiss="modal" @click="navigate">
+              Yes
+            </button>
+          </router-link>
+          <button type="button" class="btn btn-danger" data-bs-dismiss="modal">No</button>
+        </div>
       </div>
     </div>
   </div>

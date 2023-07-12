@@ -9,6 +9,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     return {
       currentFrame: -1,
       currentEvent: {} as EventRow,
+      datadir: "",
       diff: {} as GraphDiff,
       events: {} as EventRow[],
       globalData: {} as GlobalData,

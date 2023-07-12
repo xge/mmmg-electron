@@ -14,13 +14,20 @@
     data: () => ({
       dataLoaded: false,
       error: "",
-      path: "",
       perf_log_headers: false,
       perf_log_st_check: false,
       sane: false,
       screenshots_check: false
     }),
     computed: {
+      datadir: {
+        get() {
+          return this.moduleGraphStore.datadir;
+        },
+        set(value: string) {
+          this.moduleGraphStore.datadir = value;
+        }
+      },
       loading: {
         get() {
           return this.moduleGraphStore.loading;
@@ -40,7 +47,7 @@
       chooseDataDir(event: Event) {
         event.preventDefault();
         window.api.openDataDir().then(async path => {
-          this.path = path;
+          this.datadir = path;
           console.log(path);
           const result = await window.api.checkDir(path);
           this.perf_log_st_check = result.perf_log_st_check;
@@ -52,7 +59,7 @@
       loadData() {
         this.loading = true;
         window.api
-          .loadData(this.path)
+          .loadData(this.datadir)
           .then(() => {
             this.loading = false;
             this.$router.push("/vis");
@@ -85,7 +92,7 @@
           type="text"
           class="form-control"
           placeholder="Data Directory (has to include annotated performance log and all of the screenshots)"
-          :value="path"
+          :value="datadir"
           disabled
         />
       </div>
@@ -149,8 +156,8 @@
             <i class="bi bi-question-circle tt" />
           </button>
         </h2>
-        <div v-if="path.length === 0">No directory chosen.</div>
-        <div v-if="path.length > 0">
+        <div v-if="datadir.length === 0">No directory chosen.</div>
+        <div v-if="datadir.length > 0">
           <div v-if="perf_log_st_check" class="alert alert-success">Directory contains performance log.</div>
           <div v-if="!perf_log_st_check" class="alert alert-danger">
             Directory does not contain a file that ends with
