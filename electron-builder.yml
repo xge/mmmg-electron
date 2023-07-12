@@ -22,4 +22,11 @@ nsis:
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
+linux:
+  target:
+    - AppImage
+    - zip
+  category: Development
+appImage:
+  artifactName: ${name}-${version}.${ext}
 npmRebuild: false
