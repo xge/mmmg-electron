@@ -153,15 +153,14 @@
           },
           series: [],
           dataZoom: vc.getOption().dataZoom
-        };
-        option.series[0] = {
+        } as EChartsOption;
+        option.series![0] = {
           data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime))
         };
-        option.series[1] = {
+        option.series![1] = {
           data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime))
         };
         vc.setOption(option);
-        console.debug(vc.getOption());
       }
     },
     methods: {
@@ -332,7 +331,7 @@
         <div class="btn-group btn-group-sm">
           <button class="btn btn-primary btn-sm" type="button">Frame {{ currentFrame }}</button>
           <button class="btn btn-primary btn-sm" type="button" @click="scrollTo(currentFrame)">
-            <i class="bi bi-search"></i>
+            <i class="bi bi-search" />
           </button>
           <button
             class="btn btn-primary btn-sm"
@@ -340,7 +339,7 @@
             :class="{active: picking === 'FIRST'}"
             @click="picking = 'FIRST'"
           >
-            <i class="bi bi-bullseye"></i>
+            <i class="bi bi-bullseye" />
           </button>
           <button :disabled="secondFrame === -1" class="btn btn-secondary btn-sm" type="button">
             Frame {{ secondFrame }}
@@ -351,7 +350,7 @@
             type="button"
             @click="scrollTo(secondFrame)"
           >
-            <i class="bi bi-search"></i>
+            <i class="bi bi-search" />
           </button>
           <button
             :disabled="currentFrame === -1"
@@ -360,7 +359,7 @@
             :class="{active: picking === 'SECOND'}"
             @click="picking = 'SECOND'"
           >
-            <i class="bi bi-bullseye"></i>
+            <i class="bi bi-bullseye" />
           </button>
         </div>
         <form>

@@ -496,11 +496,11 @@
       <header>
         <div>
           <small v-if="currentHistory.callbacks">
-            <span class="ref-marker" :style="{backgroundColor: currentColor}"></span>
+            <span class="ref-marker" :style="{backgroundColor: currentColor}" />
             Reference at Frame {{ currentFrame }}
             <span v-if="secondFrame > -1">
               and
-              <span class="ref-marker" :style="{backgroundColor: secondColor}"></span>
+              <span class="ref-marker" :style="{backgroundColor: secondColor}" />
               Variant at Frame {{ secondFrame }}
             </span>
           </small>
@@ -508,7 +508,9 @@
         <div>
           <label for="selectApi">API:</label>
           <select id="selectApi" v-model="api">
-            <option v-for="a in apis" :key="a" :value="a">{{ a }}</option>
+            <option v-for="a in apis" :key="a" :value="a">
+              {{ a }}
+            </option>
           </select>
         </div>
       </header>

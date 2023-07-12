@@ -31,6 +31,7 @@
       }
     },
     mounted() {
+      this.moduleGraphStore.$reset();
       document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
       document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
     },
@@ -95,7 +96,7 @@
             class="bi bi-question-circle tt"
             data-bs-toggle="tooltip"
             data-bs-title="Click to show directory requirements."
-          ></i>
+          />
         </button>
       </div>
     </div>
@@ -112,7 +113,7 @@
               <code>tqdm</code>
               installed. Download the necessary Python script to transform a raw MegaMol profiling log:
               <a href="#" @click="save">
-                <i class="bi bi-save"></i>
+                <i class="bi bi-save" />
                 add_selftime.py
               </a>
               and then edit the script to replace the hardcoded file paths to point to your MegaMol performance log.
@@ -145,7 +146,7 @@
         <h2>
           Sanity Check
           <button type="button" class="btn btn-link" data-bs-toggle="collapse" data-bs-target="#collapseInfo">
-            <i class="bi bi-question-circle tt"></i>
+            <i class="bi bi-question-circle tt" />
           </button>
         </h2>
         <div v-if="path.length === 0">No directory chosen.</div>
@@ -189,10 +190,12 @@
       <div class="modal-content">
         <div class="modal-header">
           <h1 id="staticBackdropLabel" class="modal-title fs-5">Something went wrong!</h1>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" />
         </div>
         <div class="modal-body">
-          <div class="alert alert-danger">{{ error }}</div>
+          <div class="alert alert-danger">
+            {{ error }}
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">I see</button>

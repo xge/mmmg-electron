@@ -390,14 +390,16 @@
           <div class="col-11">
             <div class="form-floating">
               <select id="referenceSelect" v-model="reference" class="form-select" :disabled="metricPinned">
-                <option v-for="r in references" :key="r" :value="r">{{ r }}</option>
+                <option v-for="r in references" :key="r" :value="r">
+                  {{ r }}
+                </option>
               </select>
               <label for="referenceSelect">Reference</label>
             </div>
           </div>
           <div class="col-1">
             <button type="button" class="btn btn-secondary" :disabled="mode === 'DIFF'" @click="pinMetric()">
-              <i :class="{'bi bi-pin-angle': !metricPinned, 'bi bi-pin-fill': metricPinned}"></i>
+              <i :class="{'bi bi-pin-angle': !metricPinned, 'bi bi-pin-fill': metricPinned}" />
             </button>
           </div>
         </div>
@@ -405,7 +407,9 @@
           <div class="col">
             <div class="form-floating">
               <select id="metricSelect" v-model="metric" class="form-select">
-                <option v-for="m in metrics" :key="m.key" :value="m.key">{{ m.value }}</option>
+                <option v-for="m in metrics" :key="m.key" :value="m.key">
+                  {{ m.value }}
+                </option>
               </select>
               <label for="metricSelect">Metric</label>
             </div>
@@ -413,9 +417,9 @@
         </div>
       </form>
       Color Legend
-      <div class="colorLegend"></div>
+      <div class="colorLegend" />
     </div>
-    <div id="drawflow"></div>
+    <div id="drawflow" />
   </div>
 </template>
 

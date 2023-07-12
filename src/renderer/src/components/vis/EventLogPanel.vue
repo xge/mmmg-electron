@@ -129,7 +129,7 @@
                 class="bi bi-question-circle"
                 data-bs-toggle="tooltip"
                 data-bs-title="Multi-scale Structural Similarity."
-              ></i>
+              />
               <br />
               <button class="btn btn-primary btn-sm" @click="moduleGraphStore.clearQueue()">Stop</button>
             </th>
@@ -154,7 +154,9 @@
               <br />
               <div v-if="currentEvent.frame" class="btn-group btn-group-sm">
                 <button class="btn btn-primary btn-sm">Event {{ currentEvent.frame }}</button>
-                <button class="btn btn-primary btn-sm" @click="scrollTo('first')"><i class="bi bi-search"></i></button>
+                <button class="btn btn-primary btn-sm" @click="scrollTo('first')">
+                  <i class="bi bi-search" />
+                </button>
               </div>
             </th>
             <th scope="col">
@@ -163,10 +165,10 @@
               <div v-if="secondEvent.frame" class="btn-group btn-group-sm">
                 <button class="btn btn-secondary btn-sm">Event {{ secondEvent.frame }}</button>
                 <button class="btn btn-secondary btn-sm" @click="scrollTo('second')">
-                  <i class="bi bi-search"></i>
+                  <i class="bi bi-search" />
                 </button>
                 <button class="btn btn-secondary btn-sm" @click="moduleGraphStore.deselectSecond()">
-                  <i class="bi bi-x-circle"></i>
+                  <i class="bi bi-x-circle" />
                 </button>
               </div>
             </th>
@@ -201,7 +203,9 @@
                   </thead>
                   <tbody>
                     <tr v-for="label in event.label.split(eventDelimiter)" :key="label">
-                      <td v-for="text in label.split(labelDelimiter)" :key="`${label}-${text}`">{{ text }}</td>
+                      <td v-for="text in label.split(labelDelimiter)" :key="`${label}-${text}`">
+                        {{ text }}
+                      </td>
                     </tr>
                   </tbody>
                 </table>

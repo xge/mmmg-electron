@@ -61,7 +61,7 @@
   <div class="DrawflowModule">
     <header>
       {{ mod.type }}
-      <i v-if="changeType === 'BOTH'" class="bi bi-file-earmark-diff" @click="showDiff()"></i>
+      <i v-if="changeType === 'BOTH'" class="bi bi-file-earmark-diff" @click="showDiff()" />
     </header>
     <div class="body">
       {{ mod.name }}

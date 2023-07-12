@@ -69,7 +69,7 @@ function handleEvents(events: EventRow[]): EventRow[] {
       result.set(event.frame, [result.get(event.frame), event.label].join(EVENT_DELIMITER));
     }
   });
-  return Array.from(result, ([frame, label]) => ({frame: frame, label: label} as EventRow));
+  return Array.from(result, ([frame, label]) => ({frame: frame, label: label}) as EventRow);
 }
 
 function handleCall(row: Row): PerfLogRow {
