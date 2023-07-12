@@ -13,7 +13,7 @@ export type Image = {
   frame: number;
 };
 
-type CallApiType = "CPU" | "OpenGL";
+export type CallApiType = "CPU" | "OpenGL";
 
 export type Row = {
   frame: number;

@@ -17,8 +17,12 @@
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
+  import type {CallApiType} from "@types";
 
   type Slot = "FIRST" | "SECOND";
+
+  const COLOR_CPU = "#eee";
+  const COLOR_GPU = "#aaa";
 
   const tooltipFormatter = (params): string => {
     let message = "";
@@ -29,34 +33,54 @@
     return message;
   };
 
-  const valueFormatter = (value, target): number | object => {
+  const valueFormatter = (value: number, target: number | "None", API: CallApiType): number | object => {
     if (target === "None") {
       return value;
+    }
+
+    const colors = {
+      CPU: {
+        default: COLOR_CPU,
+        high: "rgb(250, 211, 190)",
+        higher: "rgb(127, 8, 35)",
+        highest: "rgb(103, 0, 31)"
+      },
+      OpenGL: {
+        default: COLOR_GPU,
+        high: "rgb(220, 181, 160)",
+        higher: "rgb(97, 0, 5)",
+        highest: "rgb(73, 0, 1)"
+      }
     }
 
     if (value >= target && value < target * 2) {
       return {
         value: value,
         itemStyle: {
-          color: "rgb(250, 211, 190)"
+          color: colors[API].high
         }
       };
     } else if (value >= target * 2 && value < target * 3) {
       return {
         value: value,
         itemStyle: {
-          color: "rgb(127, 8, 35)"
+          color: colors[API].higher
         }
       };
     } else if (value > target * 3) {
       return {
         value: value,
         itemStyle: {
-          color: "rgb(103, 0, 31)"
+          color: colors[API].highest
         }
       };
     } else {
-      return value;
+      return {
+        value: value,
+        itemStyle: {
+          color: colors[API].default
+        }
+      };
     }
   };
 
@@ -158,10 +182,10 @@
           dataZoom: vc.getOption().dataZoom
         } as EChartsOption;
         option.series![0] = {
-          data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime))
+          data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime, "CPU"))
         };
         option.series![1] = {
-          data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime))
+          data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime, "OpenGL"))
         };
         vc.setOption(option);
       }
@@ -216,6 +240,7 @@
               rangeMode: ["value", "value"]
             },
             {
+              type: "slider",
               rangeMode: ["value", "value"]
             }
           ],
@@ -232,7 +257,7 @@
               sampling: "max",
               data: this.chartDataFrameTime.map(v => v[1]),
               itemStyle: {
-                color: "#eee"
+                color: COLOR_CPU
               },
               emphasis: {
                 disabled: false,
@@ -250,7 +275,7 @@
               progressiveThreshold: 400,
               sampling: "max",
               itemStyle: {
-                color: "#aaa"
+                color: COLOR_GPU
               },
               emphasis: {
                 disabled: false,
