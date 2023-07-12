@@ -33,10 +33,12 @@
     return message;
   };
 
-  const valueFormatter = (value: number, target: number | "None", API: CallApiType): number | object => {
+  const valueFormatter = (value: number, target: string, API: CallApiType): number | object => {
     if (target === "None") {
       return value;
     }
+
+    const targetf = parseFloat(target);
 
     const colors = {
       CPU: {
@@ -53,21 +55,21 @@
       }
     }
 
-    if (value >= target && value < target * 2) {
+    if (value >= targetf && value < targetf * 2) {
       return {
         value: value,
         itemStyle: {
           color: colors[API].high
         }
       };
-    } else if (value >= target * 2 && value < target * 3) {
+    } else if (value >= targetf * 2 && value < targetf * 3) {
       return {
         value: value,
         itemStyle: {
           color: colors[API].higher
         }
       };
-    } else if (value > target * 3) {
+    } else if (value > targetf * 3) {
       return {
         value: value,
         itemStyle: {
