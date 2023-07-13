@@ -435,6 +435,9 @@
           } as TitleOption);
         });
 
+        const legendSelected = {};
+        legendData.forEach(ld => (legendSelected[ld] = false));
+
         this.option = {
           title: titles,
           xAxis: xAxes,
@@ -476,6 +479,7 @@
             // top: "33%",
             // right: 2,
             data: legendData,
+            selected: legendSelected,
             show: true,
             formatter: (param): string => {
               const [legendCb, legendName, _legendValType] = param.split(",");
