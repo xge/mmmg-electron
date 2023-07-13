@@ -1,6 +1,6 @@
 {
   "name": "megamol-module-graphs-electron",
-  "version": "0.3.26",
+  "version": "0.3.27",
   "description": "Standalone MMMG Impl",
   "main": "./out/main/index.js",
   "scripts": {
