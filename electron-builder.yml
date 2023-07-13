@@ -13,20 +13,14 @@ files:
 asarUnpack:
   - resources/**
 win:
+  artifactName: ${productName}-${version}-${os}.${ext}
   target:
     - zip
     - portable
-  executableName: mmmg
-nsis:
-  artifactName: ${name}-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
 linux:
+  artifactName: ${productName}-${version}-${os}.${ext}
   target:
     - AppImage
     - zip
   category: Development
-appImage:
-  artifactName: ${name}-${version}.${ext}
 npmRebuild: false
