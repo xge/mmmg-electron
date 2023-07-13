@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {Tooltip} from "bootstrap";
   import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import {BarChart} from "echarts/charts";
@@ -13,11 +14,11 @@
   import type {ECElementEvent} from "echarts/core";
   import {registerTheme, use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
-  import type {EChartsOption, LineSeriesOption} from "echarts/types/dist/shared";
+  import type {EChartsOption, BarSeriesOption} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
-  import type {CallApiType} from "@types";
+  import type {CallApiType, GlobalResultRow} from "@types";
 
   type Slot = "FIRST" | "SECOND";
 
@@ -53,7 +54,7 @@
         higher: "rgb(97, 0, 5)",
         highest: "rgb(73, 0, 1)"
       }
-    }
+    };
 
     if (value >= targetf && value < targetf * 2) {
       return {
@@ -116,6 +117,7 @@
       option: {} as EChartsOption,
       picking: "FIRST" as Slot,
       updateOptions: {},
+      smartFilter: true,
       targetTime: "None",
       targetTimes: ["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]
     }),
@@ -143,24 +145,84 @@
       },
       chartDataFrameTime() {
         type TimelineDataType = [number, number];
-        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime.map(ft => [
-          ft.frame,
-          ft.total_time
-        ]);
+        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime
+          .filter(this.smartFilterFn)
+          .map(ft => [ft.frame, ft.total_time]);
+        console.log(timelineData);
         return timelineData;
       },
       chartDataFrameTimeGL() {
         type TimelineDataType = [number, number];
-        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl.map(ft => [
-          ft.frame,
-          ft.total_time
-        ]);
+        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl
+          .filter(this.smartFilterFn)
+          .map(ft => [ft.frame, ft.total_time]);
+        console.log(timelineData);
         return timelineData;
       },
       chartDataEvents() {
         type EventDataType = [number, number];
         const eventsData: EventDataType[] = this.moduleGraphStore.events.map(ev => [ev.frame, this.globalMaxVal]);
         return eventsData;
+      },
+      seriesCPU(): BarSeriesOption {
+        return {
+          name: "FrameTime",
+          type: "bar",
+          barGap: "0%",
+          barCategoryGap: "10%",
+          large: true,
+          largeThreshold: 100,
+          progressive: 1000,
+          progressiveThreshold: 400,
+          sampling: "max",
+          data: this.chartDataFrameTime.map(v => v[1]),
+          itemStyle: {
+            color: COLOR_CPU
+          },
+          emphasis: {
+            disabled: false,
+            focus: "series"
+          }
+        };
+      },
+      seriesGPU(): BarSeriesOption {
+        const markLines = this.chartDataEvents.map(ev => ({
+          xAxis: ev[0],
+          name: "Event"
+        }));
+
+        return {
+          name: "FrameTimeGL",
+          type: "bar",
+          barGap: "0%",
+          barCategoryGap: "10%",
+          large: true,
+          largeThreshold: 100,
+          progressive: 1000,
+          progressiveThreshold: 400,
+          sampling: "max",
+          itemStyle: {
+            color: COLOR_GPU
+          },
+          emphasis: {
+            disabled: false,
+            focus: "series"
+          },
+          data: this.chartDataFrameTimeGL.map(v => v[1]),
+          markLine: {
+            symbol: "diamond",
+            data: markLines,
+            // animation: false,
+            label: {
+              show: true,
+              formatter: "Event at Frame {c}",
+              position: "middle"
+            },
+            lineStyle: {
+              color: "#aaa"
+            }
+          }
+        };
       }
     },
     watch: {
@@ -192,13 +254,12 @@
         vc.setOption(option);
       }
     },
+    mounted() {
+      document.querySelectorAll("#smartFilteringTooltip").forEach(el => new Tooltip(el));
+    },
     methods: {
       initChart(): void {
         const date = this.chartDataFrameTime.map(v => v[0]);
-        const markLines = this.chartDataEvents.map(ev => ({
-          xAxis: ev[0],
-          name: "Event"
-        }));
 
         this.option = {
           grid: {
@@ -246,59 +307,7 @@
               rangeMode: ["value", "value"]
             }
           ],
-          series: [
-            {
-              name: "FrameTime",
-              type: "bar",
-              barGap: "0%",
-              barCategoryGap: "10%",
-              large: true,
-              largeThreshold: 100,
-              progressive: 1000,
-              progressiveThreshold: 400,
-              sampling: "max",
-              data: this.chartDataFrameTime.map(v => v[1]),
-              itemStyle: {
-                color: COLOR_CPU
-              },
-              emphasis: {
-                disabled: false,
-                focus: "series"
-              }
-            },
-            {
-              name: "FrameTimeGL",
-              type: "bar",
-              barGap: "0%",
-              barCategoryGap: "10%",
-              large: true,
-              largeThreshold: 100,
-              progressive: 1000,
-              progressiveThreshold: 400,
-              sampling: "max",
-              itemStyle: {
-                color: COLOR_GPU
-              },
-              emphasis: {
-                disabled: false,
-                focus: "series"
-              },
-              data: this.chartDataFrameTimeGL.map(v => v[1]),
-              markLine: {
-                symbol: "diamond",
-                data: markLines,
-                // animation: false,
-                label: {
-                  show: true,
-                  formatter: "Event at Frame {c}",
-                  position: "middle"
-                },
-                lineStyle: {
-                  color: "#aaa"
-                }
-              }
-            }
-          ]
+          series: [this.seriesCPU, this.seriesGPU]
         };
       },
       scrollTo(frame: number) {
@@ -317,9 +326,25 @@
           this.moduleGraphStore.loadDiff(this.currentFrame, frame);
         }
       },
+      smartFilterFn(ft: GlobalResultRow, idx: number, arr: GlobalResultRow[]): boolean {
+        if (this.smartFilter) {
+          if (arr.length > idx + 1) {
+            const curr = ft.total_time;
+            const next = arr[idx + 1].total_time;
+            const percDiff = 100 * Math.abs((curr - next) / ((curr + next) / 2));
+            return percDiff > 0.2;
+          } else {
+            // last element
+            return true;
+          }
+        } else {
+          // smart filter disabled
+          return true;
+        }
+      },
       updateMarker(): void {
         const vc = this.$refs.globalTimeline as typeof VChart;
-        const series: LineSeriesOption[] = [];
+        const series: BarSeriesOption[] = [];
         series.push({
           markLine: {
             symbol: "none",
@@ -398,8 +423,8 @@
             <i class="bi bi-bullseye" />
           </button>
         </div>
-        <form class="mb-2">
-          <div class="form-floating">
+        <form>
+          <div class="form-floating mb-2">
             <select id="targetTimeSelectGlobal" v-model="targetTime" class="form-select" name="targetTimeSelectGlobal">
               <option value="None">None</option>
               <option v-for="t in targetTimes.slice(1)" :key="t" :value="t">
@@ -407,6 +432,18 @@
               </option>
             </select>
             <label for="targetTimeSelectGlobal" class="mr-3">Cut y-Axis at:</label>
+          </div>
+          <div class="form-check mb-2">
+            <input id="smartFilterCb" v-model="smartFilter" class="form-check-input" type="checkbox" />
+            <label class="form-check-label" for="smartFilterCb">
+              Smart Filtering
+              <i
+                id="smartFilteringTooltip"
+                class="bi bi-question-circle"
+                data-bs-toggle="tooltip"
+                data-bs-title="Show only frames with +20% change."
+              />
+            </label>
           </div>
         </form>
       </div>
