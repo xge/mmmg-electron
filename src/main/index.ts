@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import {autoUpdater} from "electron-updater";
 import {BrowserWindow, IpcMainInvokeEvent, app, shell, dialog, ipcMain} from "electron";
 import {electronApp, optimizer, is, devTools} from "@electron-toolkit/utils";
 import * as fs from "node:fs";
@@ -65,6 +66,7 @@ function createWindow(): void {
     mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
   } else {
     mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
+    autoUpdater.checkForUpdatesAndNotify();
   }
 }
 
