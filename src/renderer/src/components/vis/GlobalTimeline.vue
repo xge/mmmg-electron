@@ -146,7 +146,7 @@
       chartDataFrameTime() {
         type TimelineDataType = [number, number];
         const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime
-          .filter(this.smartFilterFn)
+          // .filter(this.smartFilterFn)
           .map(ft => [ft.frame, ft.total_time]);
         console.log(timelineData);
         return timelineData;
@@ -154,7 +154,7 @@
       chartDataFrameTimeGL() {
         type TimelineDataType = [number, number];
         const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl
-          .filter(this.smartFilterFn)
+          // .filter(this.smartFilterFn)
           .map(ft => [ft.frame, ft.total_time]);
         console.log(timelineData);
         return timelineData;
