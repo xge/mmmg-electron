@@ -10,7 +10,7 @@ export default defineConfig({
         "@types": resolve("src/types")
       }
     },
-    plugins: [externalizeDepsPlugin()],
+    plugins: [externalizeDepsPlugin({exclude: ["d3"]})],
     build: {
       rollupOptions: {
         input: {
@@ -27,7 +27,7 @@ export default defineConfig({
         "@types": resolve("src/types")
       }
     },
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin({exclude: ["d3"]})]
   },
   renderer: {
     resolve: {

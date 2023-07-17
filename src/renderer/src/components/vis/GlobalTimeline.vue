@@ -19,7 +19,7 @@
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
-  import type {CallApiType, GlobalResultRow} from "@types";
+  import type {CallApiType} from "@types";
 
   type Slot = "FIRST" | "SECOND";
 
