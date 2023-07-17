@@ -9,12 +9,13 @@
     LegendComponent,
     MarkLineComponent,
     TitleComponent,
-    TooltipComponent
+    TooltipComponent,
+    VisualMapComponent
   } from "echarts/components";
   import type {ECElementEvent} from "echarts/core";
   import {registerTheme, use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
-  import type {EChartsOption, BarSeriesOption} from "echarts/types/dist/shared";
+  import type {EChartsOption, LineSeriesOption, BarSeriesOption} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
@@ -95,7 +96,8 @@
     LegendComponent,
     GridComponent,
     DataZoomComponent,
-    MarkLineComponent
+    MarkLineComponent,
+    VisualMapComponent
   ]);
 
   registerTheme("megamol", MEGAMOL_THEME);
@@ -114,10 +116,11 @@
       return {moduleGraphStore};
     },
     data: () => ({
+      chartMode: "Bar",
+      chartModes: ["Bar", "Line"],
       option: {} as EChartsOption,
       picking: "FIRST" as Slot,
       updateOptions: {},
-      smartFilter: true,
       targetTime: "None",
       targetTimes: ["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]
     }),
@@ -145,18 +148,18 @@
       },
       chartDataFrameTime() {
         type TimelineDataType = [number, number];
-        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime
-          // .filter(this.smartFilterFn)
-          .map(ft => [ft.frame, ft.total_time]);
-        console.log(timelineData);
+        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime.map(ft => [
+          ft.frame,
+          ft.total_time
+        ]);
         return timelineData;
       },
       chartDataFrameTimeGL() {
         type TimelineDataType = [number, number];
-        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl
-          // .filter(this.smartFilterFn)
-          .map(ft => [ft.frame, ft.total_time]);
-        console.log(timelineData);
+        const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl.map(ft => [
+          ft.frame,
+          ft.total_time
+        ]);
         return timelineData;
       },
       chartDataEvents() {
@@ -164,7 +167,7 @@
         const eventsData: EventDataType[] = this.moduleGraphStore.events.map(ev => [ev.frame, this.globalMaxVal]);
         return eventsData;
       },
-      seriesCPU(): BarSeriesOption {
+      seriesCPUBar(): BarSeriesOption {
         return {
           name: "FrameTime",
           type: "bar",
@@ -185,7 +188,28 @@
           }
         };
       },
-      seriesGPU(): BarSeriesOption {
+      seriesCPULine(): LineSeriesOption {
+        return {
+          name: "FrameTime",
+          type: "line",
+          sampling: "lttb",
+          symbol: "circle",
+          symbolSize: 8,
+          data: this.chartDataFrameTime.map(v => v[1]),
+          lineStyle: {
+            color: COLOR_CPU,
+            width: 4
+          },
+          itemStyle: {
+            color: "#eee"
+          },
+          emphasis: {
+            disabled: false,
+            focus: "series"
+          }
+        };
+      },
+      seriesGPUBar(): BarSeriesOption {
         const markLines = this.chartDataEvents.map(ev => ({
           xAxis: ev[0],
           name: "Event"
@@ -223,9 +247,53 @@
             }
           }
         };
+      },
+      seriesGPULine(): LineSeriesOption {
+        const markLines = this.chartDataEvents.map(ev => ({
+          xAxis: ev[0],
+          name: "Event"
+        }));
+        return {
+          name: "FrameTimeGL",
+          type: "line",
+          sampling: "lttb",
+          symbol: "circle",
+          symbolSize: 8,
+          lineStyle: {
+            color: COLOR_GPU,
+            width: 4
+          },
+          itemStyle: {
+            color: "#aaa"
+          },
+          emphasis: {
+            disabled: false,
+            focus: "series"
+          },
+          data: this.chartDataFrameTimeGL.map(v => v[1]),
+          markLine: {
+            symbol: "diamond",
+            data: markLines,
+            // animation: false,
+            label: {
+              show: true,
+              formatter: "Event at Frame {c}",
+              position: "middle"
+            },
+            lineStyle: {
+              color: "#aaa"
+            }
+          }
+        };
       }
     },
     watch: {
+      async chartMode() {
+        this.initChart();
+
+        await this.$nextTick();
+        this.updateYAxis();
+      },
       currentFrame() {
         this.updateMarker();
       },
@@ -236,22 +304,7 @@
         this.initChart();
       },
       targetTime() {
-        const vc = this.$refs.globalTimeline as typeof VChart;
-
-        const option = {
-          yAxis: {
-            max: this.targetTime === "None" ? "dataMax" : this.targetTime
-          },
-          series: [],
-          dataZoom: vc.getOption().dataZoom
-        } as EChartsOption;
-        option.series![0] = {
-          data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime, "CPU"))
-        };
-        option.series![1] = {
-          data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime, "OpenGL"))
-        };
-        vc.setOption(option);
+        this.updateYAxis();
       }
     },
     mounted() {
@@ -260,6 +313,8 @@
     methods: {
       initChart(): void {
         const date = this.chartDataFrameTime.map(v => v[0]);
+        const series =
+          this.chartMode === "Bar" ? [this.seriesCPUBar, this.seriesGPUBar] : [this.seriesCPULine, this.seriesGPULine];
 
         this.option = {
           grid: {
@@ -307,7 +362,7 @@
               rangeMode: ["value", "value"]
             }
           ],
-          series: [this.seriesCPU, this.seriesGPU]
+          series: series
         };
       },
       scrollTo(frame: number) {
@@ -324,22 +379,6 @@
           this.moduleGraphStore.loadFrame(frame);
         } else {
           this.moduleGraphStore.loadDiff(this.currentFrame, frame);
-        }
-      },
-      smartFilterFn(ft: GlobalResultRow, idx: number, arr: GlobalResultRow[]): boolean {
-        if (this.smartFilter) {
-          if (arr.length > idx + 1) {
-            const curr = ft.total_time;
-            const next = arr[idx + 1].total_time;
-            const percDiff = 100 * Math.abs((curr - next) / ((curr + next) / 2));
-            return percDiff > 0.2;
-          } else {
-            // last element
-            return true;
-          }
-        } else {
-          // smart filter disabled
-          return true;
         }
       },
       updateMarker(): void {
@@ -374,6 +413,23 @@
           series: series,
           dataZoom: vc.getOption().dataZoom
         });
+      },
+      updateYAxis() {
+        const vc = this.$refs.globalTimeline as typeof VChart;
+        const option = {
+          yAxis: {
+            max: this.targetTime === "None" ? "dataMax" : this.targetTime
+          },
+          series: [],
+          dataZoom: vc.getOption().dataZoom
+        } as EChartsOption;
+        option.series![0] = {
+          data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime, "CPU"))
+        };
+        option.series![1] = {
+          data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime, "OpenGL"))
+        };
+        vc.setOption(option);
       }
     }
   });
@@ -425,7 +481,7 @@
         </div>
         <form>
           <div class="form-floating mb-2">
-            <select id="targetTimeSelectGlobal" v-model="targetTime" class="form-select" name="targetTimeSelectGlobal">
+            <select id="targetTimeSelectGlobal" v-model="targetTime" class="form-select">
               <option value="None">None</option>
               <option v-for="t in targetTimes.slice(1)" :key="t" :value="t">
                 {{ ((t as number) / 1000000).toFixed(2) }} ms
@@ -433,17 +489,11 @@
             </select>
             <label for="targetTimeSelectGlobal" class="mr-3">Cut y-Axis at:</label>
           </div>
-          <div class="form-check mb-2">
-            <input id="smartFilterCb" v-model="smartFilter" class="form-check-input" type="checkbox" />
-            <label class="form-check-label" for="smartFilterCb">
-              Smart Filtering
-              <i
-                id="smartFilteringTooltip"
-                class="bi bi-question-circle"
-                data-bs-toggle="tooltip"
-                data-bs-title="Show only frames with +20% change."
-              />
-            </label>
+          <div class="form-floating mb-2">
+            <select id="chartModeSelectGlobal" v-model="chartMode" class="form-select">
+              <option v-for="m in chartModes" :key="m" :value="m">{{ m }} Chart</option>
+            </select>
+            <label for="chartModeSelectGlobal" class="mr-3">Display as:</label>
           </div>
         </form>
       </div>
