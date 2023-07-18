@@ -16,11 +16,11 @@ interface IImage {
 }
 
 export type ImageLoader = {
-  load(fullPath: string): Image;
+  load(fullPath: string, fullscreen: boolean): Image;
   ssim(first: Image, second: Image): number;
 };
 
-function resize(original: Metadata): Uint8Array {
+function resize(original: Metadata, fullscreen: boolean): Uint8Array {
   const from = {
     data: original.data,
     width: original.width,
@@ -30,8 +30,8 @@ function resize(original: Metadata): Uint8Array {
 
   const to = {
     data: [] as Data,
-    width: 640,
-    height: 360,
+    width: fullscreen ? 1920 : 640,
+    height: fullscreen ? 1080 : 360,
     channels: 4
   };
 
@@ -59,13 +59,13 @@ function b64toiimg(from: string): IImage {
   return iimg;
 }
 
-export function load(fullPath: string): Image {
+export function load(fullPath: string, fullscreen = false): Image {
   const buffer = fs.readFileSync(fullPath);
   const data = png.decode(buffer);
   const graph_definition = data.compressedText!["MegaMol project"];
   const frame = parseInt(data.text!["Frame ID"]);
 
-  const b = Buffer.from(resize(data));
+  const b = Buffer.from(resize(data, fullscreen));
 
   return {
     graph_definition: graph_definition,

@@ -61,7 +61,7 @@
     "csv-parser": "^3.0.0",
     "d3": "7",
     "drawflow": "^0.0.59",
-    "echarts": "^5.4.2",
+    "echarts": "^5.4.3",
     "image-ms-ssim": "^0.2.0",
     "image-resize-linear": "^0.1.0",
     "jspanel4": "^4.16.1",

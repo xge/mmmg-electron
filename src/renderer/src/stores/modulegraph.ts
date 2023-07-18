@@ -34,6 +34,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         setStatus: "normalized",
         theme: "bootstrap-dark filleddark"
       } as object,
+      showFullscreenImage: false,
       secondFrame: -1,
       secondEvent: {} as EventRow,
       selectedCalls: new Set<string>(),

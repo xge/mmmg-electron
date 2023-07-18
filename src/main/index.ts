@@ -294,10 +294,16 @@ function findClosestBefore(needle: number, stack: number[]): number {
   return f;
 }
 
-async function getImg(_event: IpcMainInvokeEvent, frame: number): Promise<string> {
+async function getImg(_event: IpcMainInvokeEvent, frame: number, fullscreen = false): Promise<string> {
   const ev = getScreenshotForFrame(frame);
   const img = screenshots.get(ev)!;
-  return img.b64;
+  if (fullscreen) {
+    return pool_i.exec<typeof load>("load", [img.path, true]).then(img => {
+      return img.b64;
+    });
+  } else {
+    return img.b64;
+  }
 }
 
 async function getHistory(_event: IpcMainInvokeEvent, parent: string, frame: number): Promise<History> {

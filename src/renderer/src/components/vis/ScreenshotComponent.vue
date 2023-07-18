@@ -3,10 +3,12 @@
   import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
   import {interpolateRdBu, scaleSequential} from "d3";
+  import FullscreenImage from "./FullscreenImage.vue";
 
   export default defineComponent({
     name: "ScreenshotPanel",
     components: {
+      FullscreenImage,
       ImgComparisonSlider
     },
     setup() {
@@ -23,6 +25,14 @@
       },
       secondFrame() {
         return this.moduleGraphStore.secondFrame;
+      },
+      fullscreen: {
+        get() {
+          return this.moduleGraphStore.showFullscreenImage;
+        },
+        set(value) {
+          this.moduleGraphStore.showFullscreenImage = value;
+        }
       }
     },
     watch: {
@@ -50,6 +60,7 @@
   });
 </script>
 <template>
+  <div v-if="second === '-1' && first === '-1'" class="placeholder mt-2">No screenshot selected.</div>
   <img v-if="second === '-1' && first !== '-1'" :src="first" class="img-fluid" />
   <div v-if="second !== '-1'" class="comp">
     <ImgComparisonSlider hover="hover">
@@ -59,12 +70,16 @@
     <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
       MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}
     </div>
-    <div class="first">Event {{ moduleGraphStore.currentEvent.frame }}</div>
-    <div class="second">Event {{ moduleGraphStore.secondEvent.frame }}</div>
+    <div class="event first">Event {{ moduleGraphStore.currentEvent.frame }}</div>
+    <div class="event second">Event {{ moduleGraphStore.secondEvent.frame }}</div>
   </div>
+  <button v-if="first !== '-1'" class="btn btn-secondary btn-zoom-in" type="button" @click="fullscreen = true">
+    <i class="bi bi-zoom-in" />
+  </button>
+  <fullscreen-image v-if="fullscreen" :show="fullscreen" />
 </template>
 
-<style>
+<style lang="scss" scoped>
   img-comparison-slider {
     --divider-width: 9px;
     --divider-color: var(--bs-primary);
@@ -72,9 +87,16 @@
     --default-handle-opacity: 0;
   }
 
+  .placeholder {
+    text-align: center;
+  }
+
   .comp {
     overflow: hidden;
     position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
   }
 
   .comp-ssim {
@@ -85,23 +107,28 @@
     top: 0;
   }
 
-  .first {
+  .btn-zoom-in {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 2;
+  }
+
+  .event {
     font-size: 10px;
     padding: 2px;
     color: var(--bs-white);
     background: var(--bs-primary);
     position: absolute;
-    left: 0;
-    bottom: 7px;
-  }
+    bottom: 5px;
+    &.first {
+      left: 0;
+      background: var(--bs-primary);
+    }
 
-  .second {
-    font-size: 10px;
-    padding: 2px;
-    color: var(--bs-white);
-    background: var(--bs-secondary);
-    position: absolute;
-    right: 0;
-    bottom: 7px;
+    &.second {
+      right: 0;
+      background: var(--bs-secondary);
+    }
   }
 </style>
