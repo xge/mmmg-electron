@@ -210,7 +210,7 @@ export default class Graph {
       const call_name = line.substring(0, line.indexOf("("));
       // FIXME: in case there is "(" but no ")" params does not contain what you might think
       const p_start = line.indexOf("(") + 1;
-      const p_end = line.indexOf(")") > p_start ? line.indexOf(")") : undefined;
+      const p_end = line.lastIndexOf(")") > p_start ? line.lastIndexOf(")") : undefined;
       const params = line.substring(p_start, p_end);
 
       switch (call_name) {
