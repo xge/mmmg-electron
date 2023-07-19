@@ -408,7 +408,6 @@
             xAxis: this.secondFrame
           });
         }
-        console.debug(series);
         vc.setOption({
           series: series,
           dataZoom: vc.getOption().dataZoom

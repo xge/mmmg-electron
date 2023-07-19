@@ -93,6 +93,7 @@
                 b.time[this.moduleGraphStore.currentFrame][this.metric] -
                 a.time[this.moduleGraphStore.currentFrame][this.metric]
             )[0].parent;
+          this.colorCalls();
         }
       },
       reference() {
