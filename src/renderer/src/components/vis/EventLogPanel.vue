@@ -1,8 +1,8 @@
 <script lang="ts">
   import {Tooltip} from "bootstrap";
-  import {interpolateRdBu, scaleSequential} from "d3";
+  import {interpolateRdBu, scaleSequential, max, min, median, mean} from "d3";
   import {defineComponent} from "vue";
-  import type {EventRow, GlobalData} from "@types";
+  import type {EventRow, GlobalData, GlobalResultRow} from "@types";
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import DivergentBar from "./DivergentBar.vue";
   import JsPanel from "./JsPanel.vue";
@@ -10,8 +10,32 @@
   const LABEL_DELIMITER = "^";
   const EVENT_DELIMITER = "|";
 
+  type API = "CPU" | "GPU";
+  type AGG_FUNC = "None" | "min" | "max" | "median" | "avg";
+
   type EventLogRow = EventRow & {
     ssim?: number;
+  };
+
+  type AGG_FUNCS = {
+    [key: string]: (event: number, range: GlobalResultRow[]) => number | undefined;
+  };
+  const AGG_FUNCS: AGG_FUNCS = {
+    None: (event: number, range: GlobalResultRow[]): number | undefined => {
+      return range.find(row => row.frame === event)?.total_time;
+    },
+    min: (_event: number, range: GlobalResultRow[]): number | undefined => {
+      return min(range.map(row => row.total_time));
+    },
+    max: (_event: number, range: GlobalResultRow[]): number | undefined => {
+      return max(range.map(row => row.total_time));
+    },
+    median: (_event: number, range: GlobalResultRow[]): number | undefined => {
+      return median(range.map(row => row.total_time));
+    },
+    avg: (_event: number, range: GlobalResultRow[]): number | undefined => {
+      return mean(range.map(row => row.total_time));
+    }
   };
 
   export default defineComponent({
@@ -21,6 +45,10 @@
       return {moduleGraphStore};
     },
     data: () => ({
+      aggregation: "None" as AGG_FUNC,
+      aggregations: ["None", "min", "median", "avg", "max"] as AGG_FUNC[],
+      api: "CPU" as API,
+      apis: ["CPU", "GPU"] as API[],
       eventDelimiter: EVENT_DELIMITER,
       labelDelimiter: LABEL_DELIMITER,
       ssimCache: {} as {
@@ -71,13 +99,17 @@
       },
       perfData() {
         const result: {
-          [key: number]: number;
+          [key: number]: number | undefined;
         } = {};
-        this.globalData.frametime.forEach(ft => {
-          const k = ft.frame;
-          const v = ft.total_time;
-          result[k] = v;
+
+        const gd = this.api === "CPU" ? this.globalData.frametime : this.globalData.frametime_gl;
+        const events = this.rows.map(ev => ev.frame);
+        events.forEach((ev, idx) => {
+          const next = events.length > idx + 1 ? events[idx + 1] : events[idx];
+          const range = gd.filter(g => g.frame >= ev && g.frame < next);
+          result[ev] = AGG_FUNCS[this.aggregation](ev, range);
         });
+
         return result;
       },
       rows() {
@@ -90,8 +122,11 @@
     watch: {
       currentEvent() {
         this.moduleGraphStore.loadSsim();
-        this.targetTimes = [...this.defaultTimes, this.perfData[this.currentEvent.frame]];
-        this.targetTime = this.perfData[this.currentEvent.frame];
+        this.targetTimes = [...this.defaultTimes];
+        if (this.perfData[this.currentEvent.frame] !== undefined) {
+          this.targetTimes.push(this.perfData[this.currentEvent.frame]!);
+          this.targetTime = this.perfData[this.currentEvent.frame]!;
+        }
       }
     },
     mounted() {
@@ -120,9 +155,9 @@
       <table class="table table-striped table-hover table-sm align-middle">
         <thead class="table-dark">
           <tr>
-            <th>Frame</th>
-            <th>Label</th>
-            <th scope="col" class="w-150">
+            <th scope="col" class="col-frame">Frame</th>
+            <th scope="col" class="col-label">Label</th>
+            <th scope="col" class="col-ssim">
               SSIM
               <i
                 id="ssimTooltip"
@@ -133,10 +168,10 @@
               <br />
               <button class="btn btn-primary btn-sm" @click="moduleGraphStore.clearQueue()">Stop</button>
             </th>
-            <th scope="col" class="w-150">
+            <th scope="col" class="col-time">
               Time (ms)
               <br />
-              <form>
+              <div class="input-group">
                 <select
                   id="targetTimeSelect"
                   v-model="targetTime"
@@ -147,9 +182,34 @@
                     Target: {{ (t / 1000000).toFixed(2) }} ms
                   </option>
                 </select>
-              </form>
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-gear-fill" />
+                  </button>
+                  <div class="dropdown-menu">
+                    <form>
+                      <h6 class="dropdown-header">API</h6>
+                      <div class="form-check ms-1" v-for="a in apis" :key="a">
+                        <input class="form-check-input" type="radio" v-model="api" :value="a" :id="`check-${a}`" />
+                        <label class="form-check-label" :for="`check-${a}`">{{ a }}</label>
+                      </div>
+                      <h6 class="dropdown-header">Frame Aggregation</h6>
+                      <div class="form-check ms-1" v-for="agg in aggregations" :key="agg">
+                        <input
+                          class="form-check-input"
+                          type="radio"
+                          v-model="aggregation"
+                          :value="agg"
+                          :id="`check-${agg}`"
+                        />
+                        <label class="form-check-label" :for="`check-${agg}`">{{ agg }}</label>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
             </th>
-            <th scope="col">
+            <th scope="col" class="col-reference">
               Reference
               <br />
               <div v-if="currentEvent.frame" class="btn-group btn-group-sm">
@@ -159,7 +219,7 @@
                 </button>
               </div>
             </th>
-            <th scope="col">
+            <th scope="col" class="col-compare">
               Compare to
               <br />
               <div v-if="secondEvent.frame" class="btn-group btn-group-sm">
@@ -255,12 +315,35 @@
     font-size: 0.8rem;
   }
 
-  .w-150 {
+  th {
+    vertical-align: top;
+  }
+
+  th.col-frame {
+    width: 50px;
+  }
+
+  th.col-label {
+    width: auto;
+  }
+
+  th.col-ssim {
     width: 150px;
   }
 
-  th {
-    vertical-align: top;
+  th.col-time {
+    width: 200px;
+    .dropdown-menu {
+      font-weight: normal;
+    }
+  }
+
+  th.col-reference {
+    width: 150px;
+  }
+
+  th.col-compare {
+    width: 150px;
   }
 
   thead {
@@ -269,7 +352,7 @@
     z-index: 4;
   }
 
-  tr {
+  td {
     height: 2rem;
   }
 </style>

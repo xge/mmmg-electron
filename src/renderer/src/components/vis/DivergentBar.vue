@@ -42,12 +42,20 @@
     mounted() {
       const container = this.$refs.container as HTMLDivElement;
       this.width = container.offsetWidth;
-      container.querySelectorAll('div.bar[data-bs-toggle="tooltip"]').forEach(el => new Tooltip(el));
+      const el = container.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
+      new Tooltip(el);
     },
     methods: {
       getBlue(value: number): string {
         const s = d3.scaleDiverging(d3.interpolateRdBu).domain([100, 50, 0]);
         return s(value);
+      }
+    },
+    watch: {
+      value(n) {
+        const container = this.$refs.container as HTMLDivElement;
+        const el = container.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
+        Tooltip.getInstance(el)!.setContent({".tooltip-inner": `${(n / 1000000).toFixed(2)} ms`});
       }
     }
   });
