@@ -18,23 +18,28 @@
   };
 
   type AGG_FUNCS = {
-    [key: string]: (event: number, range: GlobalResultRow[]) => number | undefined;
+    [key: string]: (event: number, range: GlobalResultRow[]) => number;
   };
   const AGG_FUNCS: AGG_FUNCS = {
-    None: (event: number, range: GlobalResultRow[]): number | undefined => {
-      return range.find(row => row.frame === event)?.total_time;
+    None: (event: number, range: GlobalResultRow[]): number => {
+      const f = range.find(row => row.frame === event);
+      if (f !== undefined) {
+        return f.total_time;
+      } else {
+        return 0.0;
+      }
     },
-    min: (_event: number, range: GlobalResultRow[]): number | undefined => {
-      return min(range.map(row => row.total_time));
+    min: (_event: number, range: GlobalResultRow[]): number => {
+      return min(range.map(row => row.total_time))!;
     },
-    max: (_event: number, range: GlobalResultRow[]): number | undefined => {
-      return max(range.map(row => row.total_time));
+    max: (_event: number, range: GlobalResultRow[]): number => {
+      return max(range.map(row => row.total_time))!;
     },
-    median: (_event: number, range: GlobalResultRow[]): number | undefined => {
-      return median(range.map(row => row.total_time));
+    median: (_event: number, range: GlobalResultRow[]): number => {
+      return median(range.map(row => row.total_time))!;
     },
-    avg: (_event: number, range: GlobalResultRow[]): number | undefined => {
-      return mean(range.map(row => row.total_time));
+    avg: (_event: number, range: GlobalResultRow[]): number => {
+      return mean(range.map(row => row.total_time))!;
     }
   };
 
@@ -99,12 +104,15 @@
       },
       perfData() {
         const result: {
-          [key: number]: number | undefined;
+          [key: number]: number;
         } = {};
 
         const gd = this.api === "CPU" ? this.globalData.frametime : this.globalData.frametime_gl;
         const events = this.rows.map(ev => ev.frame);
         events.forEach((ev, idx) => {
+          if (ev === gd.length) {
+            return;
+          }
           const next = events.length > idx + 1 ? events[idx + 1] : events[idx];
           const range = gd.filter(g => g.frame >= ev && g.frame < next);
           result[ev] = AGG_FUNCS[this.aggregation](ev, range);
@@ -122,11 +130,13 @@
     watch: {
       currentEvent() {
         this.moduleGraphStore.loadSsim();
-        this.targetTimes = [...this.defaultTimes];
-        if (this.perfData[this.currentEvent.frame] !== undefined) {
-          this.targetTimes.push(this.perfData[this.currentEvent.frame]!);
-          this.targetTime = this.perfData[this.currentEvent.frame]!;
-        }
+        this.updateTimes();
+      },
+      aggregation() {
+        this.updateTimes();
+      },
+      api() {
+        this.updateTimes();
       }
     },
     mounted() {
@@ -144,6 +154,13 @@
           behavior: "smooth",
           block: "center"
         });
+      },
+      updateTimes() {
+        this.targetTimes = [...this.defaultTimes];
+        if (this.perfData[this.currentEvent.frame] !== undefined) {
+          this.targetTimes.push(this.perfData[this.currentEvent.frame]!);
+          this.targetTime = this.perfData[this.currentEvent.frame]!;
+        }
       }
     }
   });
