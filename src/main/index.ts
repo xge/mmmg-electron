@@ -73,7 +73,7 @@ function createWindow(): void {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
   // Set app user model id for windows
-  electronApp.setAppUserModelId("com.electron");
+  electronApp.setAppUserModelId("de.hagen-tarner.mmmg");
 
   ipcMain.handle("dialog:openDirectory", handleDirOpen);
   ipcMain.handle("checkDataDir", checkDataDir);
@@ -93,10 +93,6 @@ app.whenReady().then(() => {
   app.on("browser-window-created", (_, window) => {
     optimizer.watchWindowShortcuts(window);
   });
-
-  if (is.dev) {
-    devTools.install("VUEJS_DEVTOOLS", {allowFileAccess: true});
-  }
 
   createWindow();
 
