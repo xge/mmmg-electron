@@ -1,5 +1,6 @@
 appId: de.hagen-tarner.mmmg
-productName: MMMG::MegaMolModuleGraphs
+productName: MegaMolModuleGraphs
+executableName: MegaMolModuleGraphs
 directories:
   buildResources: build
 files:
