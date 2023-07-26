@@ -221,6 +221,11 @@
     ajv "^6.12.0"
     ajv-keywords "^3.4.1"
 
+"@electron-toolkit/eslint-config@^1.0.1":
+  version "1.0.1"
+  resolved "https://registry.yarnpkg.com/@electron-toolkit/eslint-config/-/eslint-config-1.0.1.tgz#bf7ccf65d8e5c0b9eb8febcd7fb2a93657e4f87c"
+  integrity sha512-fqXviqkUSk6uFkMVhrMBTzFFxwsWQCF4nB+O79zHKSDj7YGFP5bZA1e2T5iK8KeaG1v8og3tKnDU3OSzgypCDQ==
+
 "@electron-toolkit/preload@^2.0.0":
   version "2.0.0"
   resolved "https://registry.yarnpkg.com/@electron-toolkit/preload/-/preload-2.0.0.tgz#1b704c4c4643ae1d960835db196625e17c9dcf4e"

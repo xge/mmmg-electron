@@ -7,15 +7,13 @@ module.exports = {
     browser: true,
     commonjs: true,
     es6: true,
-    node: true,
-    "vue/setup-compiler-macros": true
+    node: true
   },
   plugins: ["prettier"],
   extends: [
-    "plugin:vue/vue3-recommended",
-    "eslint:recommended",
-    "prettier",
-    "@vue/eslint-config-typescript/recommended"
+    "@electron-toolkit",
+    "@vue/eslint-config-typescript/recommended",
+    "@vue/eslint-config-prettier/skip-formatting"
   ],
   rules: {
     "@typescript-eslint/ban-ts-comment": ["error", {"ts-ignore": "allow-with-description"}],
