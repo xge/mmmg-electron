@@ -59,7 +59,7 @@
         :current="paramToString(parameter.newValue)"
         language="json"
         :folding="true"
-        :virtual-scroll="true"
+        :virtual-scroll="false"
       />
     </div>
   </JsPanel>
