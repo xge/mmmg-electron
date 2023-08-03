@@ -72,26 +72,31 @@ function handleEvents(events: EventRow[]): EventRow[] {
   return Array.from(result, ([frame, label]) => ({frame: frame, label: label}) as EventRow);
 }
 
-function handleCall(row: Row): PerfLogRow {
+function handleCall(row: Row): PerfLogRow | null {
+  const blacklist = ["OnMouseMove"];
   const [source, target] = row.parent.split("->");
   const [_s, source_module, source_slot] = source.split("::");
   const [_t, target_module, target_slot] = target.split("::");
-  return {
-    frame: row.frame,
-    type: row.type,
-    parent: row.parent,
-    source_module: source_module,
-    source_slot: source_slot,
-    target_module: target_module,
-    target_slot: target_slot,
-    name: row.name,
-    comment: row.comment,
-    frame_index: row.frame_index,
-    api: row.api === "CPU" ? "CPU" : "OpenGL",
-    start: row.start,
-    total_time: row.total_time,
-    self_time: row.self_time
-  };
+  if (blacklist.includes(row.name)) {
+    return null;
+  } else {
+    return {
+      frame: row.frame,
+      type: row.type,
+      parent: row.parent,
+      source_module: source_module,
+      source_slot: source_slot,
+      target_module: target_module,
+      target_slot: target_slot,
+      name: row.name,
+      comment: row.comment,
+      frame_index: row.frame_index,
+      api: row.api === "CPU" ? "CPU" : "OpenGL",
+      start: row.start,
+      total_time: row.total_time,
+      self_time: row.self_time
+    };
+  }
 }
 
 function mapValues(data: {header: string; index: number; value: string}): number | string {
@@ -132,7 +137,10 @@ export function parse(path: string): Promise<Result> {
             global.push(handleGlobal(data));
             break;
           case "Call":
-            perf.push(handleCall(data));
+            const result = handleCall(data);
+            if (result !== null) {
+              perf.push(result);
+            }
             break;
         }
       })
