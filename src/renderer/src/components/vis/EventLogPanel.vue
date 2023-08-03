@@ -104,18 +104,26 @@
       },
       perfData() {
         const result: {
-          [key: number]: number;
+          [key: number]: {
+            start: number;
+            end: number;
+            value: number;
+          };
         } = {};
 
         const gd = this.api === "CPU" ? this.globalData.frametime : this.globalData.frametime_gl;
         const events = this.rows.map(ev => ev.frame);
         events.forEach((ev, idx) => {
-          if (ev === gd.length) {
+          if (ev === events.at(-1)) {
             return;
           }
-          const next = events.length > idx + 1 ? events[idx + 1] : events[idx];
+          const next = events[idx + 1];
           const range = gd.filter(g => g.frame >= ev && g.frame < next);
-          result[ev] = AGG_FUNCS[this.aggregation](ev, range);
+          result[ev] = {
+            start: ev,
+            end: this.aggregation === "None" ? ev : next - 1,
+            value: AGG_FUNCS[this.aggregation](ev, range)
+          };
         });
 
         return result;
@@ -158,8 +166,8 @@
       updateTimes() {
         this.targetTimes = [...this.defaultTimes];
         if (this.perfData[this.currentEvent.frame] !== undefined) {
-          this.targetTimes.push(this.perfData[this.currentEvent.frame]!);
-          this.targetTime = this.perfData[this.currentEvent.frame]!;
+          this.targetTimes.push(this.perfData[this.currentEvent.frame]!.value);
+          this.targetTime = this.perfData[this.currentEvent.frame]!.value;
         }
       }
     }
@@ -301,7 +309,13 @@
               </div>
             </td>
             <td class="w-150 p-0">
-              <DivergentBar v-if="perfData[event.frame]" :value="perfData[event.frame]" :target="targetTime" />
+              <DivergentBar
+                v-if="perfData[event.frame]"
+                :value="perfData[event.frame].value"
+                :start="perfData[event.frame].start"
+                :end="perfData[event.frame].end"
+                :target="targetTime"
+              />
             </td>
             <td>
               <button type="button" class="btn btn-primary btn-sm" @click="moduleGraphStore.loadFrame(event.frame)">

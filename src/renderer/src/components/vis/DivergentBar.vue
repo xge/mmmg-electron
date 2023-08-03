@@ -5,6 +5,14 @@
 
   export default defineComponent({
     props: {
+      start: {
+        type: Number,
+        required: true
+      },
+      end: {
+        type: Number,
+        required: true
+      },
       value: {
         type: Number,
         required: true
@@ -52,10 +60,12 @@
       }
     },
     watch: {
-      value(n) {
+      value() {
         const container = this.$refs.container as HTMLDivElement;
         const el = container.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
-        Tooltip.getInstance(el)!.setContent({".tooltip-inner": `${(n / 1000000).toFixed(2)} ms`});
+        Tooltip.getInstance(el)!.setContent({
+          ".tooltip-inner": `[${this.start}, ${this.end}]: ${(this.value / 1000000).toFixed(2)} ms`
+        });
       }
     }
   });
@@ -63,7 +73,12 @@
 
 <template>
   <div ref="container" class="bar-container">
-    <div class="bar" :style="barStyle" data-bs-toggle="tooltip" :data-bs-title="`${(value / 1000000).toFixed(2)} ms`" />
+    <div
+      class="bar"
+      :style="barStyle"
+      data-bs-toggle="tooltip"
+      :data-bs-title="`[${start}, ${end}]: ${(value / 1000000).toFixed(2)} ms`"
+    />
     <div class="marker" :style="markerStyle" />
   </div>
 </template>
