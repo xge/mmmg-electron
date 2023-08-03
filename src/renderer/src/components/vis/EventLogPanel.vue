@@ -55,6 +55,8 @@
       api: "CPU" as API,
       apis: ["CPU", "GPU"] as API[],
       eventDelimiter: EVENT_DELIMITER,
+      filter: undefined,
+      filterInput: undefined,
       labelDelimiter: LABEL_DELIMITER,
       ssimCache: {} as {
         [key: string]: number;
@@ -112,12 +114,13 @@
         } = {};
 
         const gd = this.api === "CPU" ? this.globalData.frametime : this.globalData.frametime_gl;
+        const lastFrame = gd.map(g => g.frame).at(-1);
         const events = this.rows.map(ev => ev.frame);
         events.forEach((ev, idx) => {
-          if (ev === events.at(-1)) {
+          if (ev === lastFrame) {
             return;
           }
-          const next = events[idx + 1];
+          const next = idx + 1 > events.length ? events[idx] : events[idx + 1];
           const range = gd.filter(g => g.frame >= ev && g.frame < next);
           result[ev] = {
             start: ev,
@@ -129,7 +132,11 @@
         return result;
       },
       rows() {
-        return this.moduleGraphStore.events as EventLogRow[];
+        if (this.filter !== undefined) {
+          return this.moduleGraphStore.events.filter(e => e.label.includes(this.filter!));
+        } else {
+          return this.moduleGraphStore.events as EventLogRow[];
+        }
       },
       ssim() {
         return this.moduleGraphStore.ssim;
@@ -181,7 +188,21 @@
         <thead class="table-dark">
           <tr>
             <th scope="col" class="col-frame">Frame</th>
-            <th scope="col" class="col-label">Label</th>
+            <th scope="col" class="col-label">
+              Label
+              <br />
+              <div class="input-group">
+                <input
+                  v-model="filterInput"
+                  class="form-control form-control-sm"
+                  type="text"
+                  placeholder="Filter by..."
+                />
+                <button class="btn btn-sm btn-secondary" type="button" @click="filter = filterInput">
+                  <i class="bi bi-funnel-fill" />
+                </button>
+              </div>
+            </th>
             <th scope="col" class="col-ssim">
               SSIM
               <i
