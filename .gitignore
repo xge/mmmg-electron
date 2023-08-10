@@ -140,7 +140,7 @@ dist
 
 # End of https://www.toptal.com/developers/gitignore/api/node
 
-
+.idea
 node_modules
 dist
 first_g.json
