@@ -23,6 +23,7 @@ module.exports = {
     "@typescript-eslint/no-explicit-any": "error",
     "@typescript-eslint/no-non-null-assertion": "off",
     "@typescript-eslint/no-var-requires": "off",
+    "@typescript-eslint/no-unused-vars": "warn",
     "vue/require-default-prop": "off",
     "vue/multi-word-component-names": "off",
     "prettier/prettier": "warn"

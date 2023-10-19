@@ -196,7 +196,17 @@
           const IN = mod.slots.filter(s => s.type === "IN");
 
           this.editor.registerNode(mod.name, markRaw(DrawFlowModule), {mod: mod}, {});
-          const n = this.editor.addNode(mod.name, IN.length, OUT.length, mod.x, mod.y, mod.type, {}, mod.name, "vue");
+          const n = this.editor.addNode(
+            mod.name,
+            IN.length,
+            OUT.length,
+            mod.x,
+            mod.y,
+            mod.type,
+            {},
+            mod.name,
+            "vue"
+          ) as number;
           this.nodeIds[mod.name] = n;
         }
 
