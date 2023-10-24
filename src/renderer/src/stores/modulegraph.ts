@@ -1,5 +1,5 @@
 import {defineStore} from "pinia";
-import type {EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall, Metric} from "@types";
+import type {Annotations, EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall, Metric} from "@types";
 import PQueue from "p-queue";
 
 export const q = new PQueue({concurrency: 8});
@@ -7,6 +7,73 @@ export const q = new PQueue({concurrency: 8});
 export const useModuleGraphStore = defineStore("modulegraph", {
   state: () => {
     return {
+      annotations: {
+        tracks: [
+          {
+            name: "Dataset",
+            color: "#ff0000",
+            ranges: [
+              {
+                start: 0,
+                end: 7191,
+                label: "Balken"
+              },
+              {
+                start: 7192,
+                end: 13721,
+                label: "Drops"
+              },
+              {
+                start: 13722,
+                end: 39451,
+                label: "iris"
+              }
+            ]
+          },
+          {
+            name: "Resolution",
+            color: "#00ff00",
+            ranges: [
+              {
+                start: 0,
+                end: 333,
+                label: "1080p"
+              },
+              {
+                start: 334,
+                end: 666,
+                label: "2k"
+              },
+              {
+                start: 667,
+                end: 999,
+                label: "4k"
+              }
+            ]
+          },
+          {
+            name: "Amort Level",
+            color: "#0000ff",
+            ranges: [
+              {
+                start: 0,
+                end: 111,
+                label: "Amort Level: Off"
+              },
+              {
+                start: 112,
+                end: 222,
+                label: "Amort Level: 2"
+              },
+              {
+                start: 223,
+                end: 333,
+                label: "Amort Level: 4"
+              }
+            ]
+          }
+        ]
+      } as Annotations,
       currentFrame: -1,
       currentEvent: {} as EventRow,
       datadir: "",

@@ -155,3 +155,19 @@ export type HistoryFrame = {
   self_time: number[];
   total_time: number[];
 };
+
+export type Annotations = {
+  tracks: Track[];
+};
+
+type Track = {
+  name: string;
+  color: string;
+  ranges: FrameRange[];
+};
+
+type FrameRange = {
+  start: number;
+  end: number;
+  label: string;
+};

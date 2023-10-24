@@ -7,10 +7,19 @@
   import DrawFlow from "./DrawFlow.vue";
   import EventLogPanel from "./EventLogPanel.vue";
   import ParamDiffPanel from "./ParamDiffPanel.vue";
+  import AnnotationEditor from "./AnnotationEditor.vue";
 
   export default defineComponent({
     name: "VisualizationComponent",
-    components: {GlobalTimeline, FullscreenSpinner, DrawFlow, EventLogPanel, CallPanel, ParamDiffPanel},
+    components: {
+      GlobalTimeline,
+      FullscreenSpinner,
+      DrawFlow,
+      EventLogPanel,
+      CallPanel,
+      ParamDiffPanel,
+      AnnotationEditor
+    },
     setup() {
       const moduleGraphStore = useModuleGraphStore();
       moduleGraphStore.getGlobalData();
@@ -52,6 +61,7 @@
     <draw-flow />
   </div>
   <event-log-panel />
+  <annotation-editor />
   <CallPanel v-for="call in calls" :key="call" :parent="call" />
   <ParamDiffPanel v-for="paramDiff in paramDiffs" :key="paramDiff" :module-name="paramDiff" />
 </template>
