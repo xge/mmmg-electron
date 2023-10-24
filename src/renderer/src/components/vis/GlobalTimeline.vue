@@ -1,6 +1,7 @@
 <script lang="ts">
   import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import {graphic} from "echarts";
   import {BarChart} from "echarts/charts";
   import {
     DataZoomComponent,
@@ -14,18 +15,17 @@
   import {registerTheme, use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
   import type {
-    EChartsOption,
-    LineSeriesOption,
     BarSeriesOption,
-    MarkLineOption,
-    CustomSeriesOption,
-    SeriesOption
+    CustomSeriesRenderItem,
+    CustomSeriesRenderItemAPI,
+    CustomSeriesRenderItemParams,
+    CustomSeriesRenderItemReturn,
+    EChartsOption,
+    MarkLineOption
   } from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
-  import type {CallApiType} from "@types";
-  import * as echarts from "echarts";
 
   type Slot = "FIRST" | "SECOND";
 
@@ -43,68 +43,15 @@
     return message;
   };
 
-  const valueFormatter = (value: number, target: string, API: CallApiType): number | object => {
-    if (target === "None") {
-      return value;
-    }
-
-    const targetf = parseFloat(target);
-
-    const colors = {
-      CPU: {
-        default: COLOR_CPU,
-        high: "rgb(250, 211, 190)",
-        higher: "rgb(127, 8, 35)",
-        highest: "rgb(103, 0, 31)"
-      },
-      OpenGL: {
-        default: COLOR_GPU,
-        high: "rgb(220, 181, 160)",
-        higher: "rgb(97, 0, 5)",
-        highest: "rgb(73, 0, 1)"
-      }
-    };
-
-    if (value >= targetf && value < targetf * 2) {
-      return {
-        value: value,
-        itemStyle: {
-          color: colors[API].high
-        }
-      };
-    } else if (value >= targetf * 2 && value < targetf * 3) {
-      return {
-        value: value,
-        itemStyle: {
-          color: colors[API].higher
-        }
-      };
-    } else if (value > targetf * 3) {
-      return {
-        value: value,
-        itemStyle: {
-          color: colors[API].highest
-        }
-      };
-    } else {
-      return {
-        value: value,
-        itemStyle: {
-          color: colors[API].default
-        }
-      };
-    }
-  };
-
   function renderTrackItem(
-    params: echarts.CustomSeriesRenderItemParams,
-    api: echarts.CustomSeriesRenderItemAPI
-  ): echarts.CustomSeriesRenderItemReturn {
+    params: CustomSeriesRenderItemParams,
+    api: CustomSeriesRenderItemAPI
+  ): CustomSeriesRenderItemReturn {
     const categoryIndex = api.value("track");
     const start = api.coord([api.value("start"), categoryIndex]);
     const end = api.coord([api.value("end"), categoryIndex]);
     const height = api.size!([0, 1])[1] * 0.6;
-    const rectShape = echarts.graphic.clipRectByRect(
+    const rectShape = graphic.clipRectByRect(
       {
         x: start[0],
         y: start[1] - height / 2,
@@ -112,9 +59,13 @@
         height: height
       },
       {
+        // @ts-expect-error: TS2339
         x: params.coordSys.x,
+        // @ts-expect-error: TS2339
         y: params.coordSys.y,
+        // @ts-expect-error: TS2339
         width: params.coordSys.width,
+        // @ts-expect-error: TS2339
         height: params.coordSys.height
       }
     );
@@ -141,7 +92,7 @@
             truncateMinChar: 1
           }
         }
-      } as echarts.CustomSeriesRenderItemReturn)
+      } as CustomSeriesRenderItemReturn)
     );
   }
 
@@ -172,8 +123,6 @@
       return {moduleGraphStore};
     },
     data: () => ({
-      chartMode: "Line",
-      chartModes: ["Bar", "Line"],
       option: {} as EChartsOption,
       picking: "FIRST" as Slot,
       updateOptions: {},
@@ -224,170 +173,6 @@
         });
         return dataset;
       },
-      // chartDataFrameTime() {
-      //   type TimelineDataType = [number, number];
-      //   const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime.map(ft => [
-      //     ft.frame,
-      //     ft.total_time
-      //   ]);
-      //   return timelineData;
-      // },
-      // chartDataFrameTimeGL() {
-      //   type TimelineDataType = [number, number];
-      //   const timelineData: TimelineDataType[] = this.moduleGraphStore.globalData.frametime_gl.map(ft => [
-      //     ft.frame,
-      //     ft.total_time
-      //   ]);
-      //   return timelineData;
-      // },
-      // chartDataEvents() {
-      //   type EventDataType = [number, number];
-      //   const eventsData: EventDataType[] = this.moduleGraphStore.events.map(ev => [ev.frame, this.globalMaxVal]);
-      //   return eventsData;
-      // },
-      seriesCPUBar(): BarSeriesOption {
-        return {
-          name: "FrameTime",
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          type: "bar",
-          barGap: "0%",
-          barCategoryGap: "10%",
-          large: true,
-          largeThreshold: 100,
-          progressive: 1000,
-          progressiveThreshold: 400,
-          sampling: "max",
-          datasetId: "frametimes",
-          encode: {
-            x: "frame",
-            y: "frametime"
-          },
-          itemStyle: {
-            color: COLOR_CPU
-          },
-          emphasis: {
-            disabled: false,
-            focus: "series"
-          }
-        };
-      },
-      seriesCPULine(): LineSeriesOption {
-        return {
-          name: "FrameTime",
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          type: "line",
-          sampling: "lttb",
-          symbol: "circle",
-          symbolSize: 8,
-          datasetId: "frametimes",
-          encode: {
-            x: "frame",
-            y: "frametime"
-          },
-          lineStyle: {
-            color: COLOR_CPU,
-            width: 2
-          },
-          itemStyle: {
-            color: "#eee"
-          },
-          emphasis: {
-            disabled: false,
-            focus: "series"
-          }
-        };
-      },
-      seriesGPUBar(): BarSeriesOption {
-        const markLines = this.events.map(ev => ({
-          xAxis: ev.frame,
-          name: ev.label
-        }));
-
-        return {
-          name: "FrameTimeGL",
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          type: "bar",
-          barGap: "0%",
-          barCategoryGap: "10%",
-          large: true,
-          largeThreshold: 100,
-          progressive: 1000,
-          progressiveThreshold: 400,
-          sampling: "max",
-          itemStyle: {
-            color: COLOR_GPU
-          },
-          emphasis: {
-            disabled: false,
-            focus: "series"
-          },
-          datasetId: "frametimes",
-          encode: {
-            x: "frame",
-            y: "frametimegl"
-          },
-          markLine: {
-            symbol: "diamond",
-            data: markLines,
-            // animation: false,
-            label: {
-              show: true,
-              formatter: "Event at Frame {c}",
-              position: "middle"
-            },
-            lineStyle: {
-              color: "#aaa"
-            }
-          }
-        };
-      },
-      seriesGPULine(): LineSeriesOption {
-        const markLines = this.events.map(ev => ({
-          xAxis: ev.frame,
-          name: ev.label
-        }));
-        return {
-          name: "FrameTimeGL",
-          xAxisIndex: 0,
-          yAxisIndex: 0,
-          type: "line",
-          sampling: "lttb",
-          symbol: "circle",
-          symbolSize: 8,
-          lineStyle: {
-            color: COLOR_GPU,
-            width: 2
-          },
-          itemStyle: {
-            color: "#aaa"
-          },
-          emphasis: {
-            disabled: false,
-            focus: "series"
-          },
-          datasetId: "frametimes",
-          encode: {
-            x: "frame",
-            y: "frametimegl"
-          },
-          markLine: {
-            symbol: "diamond",
-            data: markLines,
-            // animation: false,
-            label: {
-              show: true,
-              formatter: "Event at Frame {c}",
-              position: "middle"
-            },
-            lineStyle: {
-              color: "#aaa"
-            }
-          }
-        };
-      },
       tracks(): string[] {
         return this.moduleGraphStore.annotations.tracks.map(t => t.name);
       }
@@ -397,7 +182,6 @@
         this.initChart();
 
         await this.$nextTick();
-        this.updateYAxis();
         this.updateMarker();
       },
       async showMinMax() {
@@ -413,18 +197,14 @@
         this.initChart();
       },
       targetTime() {
-        this.updateYAxis();
+        this.updateMarker();
       },
       tracks() {
         console.log(this.tracks);
       }
     },
-    mounted() {},
     methods: {
       initChart(): void {
-        const series: (BarSeriesOption | LineSeriesOption | CustomSeriesOption)[] =
-          this.chartMode === "Bar" ? [this.seriesCPUBar, this.seriesGPUBar] : [this.seriesCPULine, this.seriesGPULine];
-
         const trackData: (string | number)[][] = [];
         trackData.push(["track", "start", "end", "duration", "label", "color"]);
         this.moduleGraphStore.annotations.tracks.forEach((track, idx) => {
@@ -433,25 +213,10 @@
           });
         });
 
-        series.push({
-          type: "custom",
-          renderItem: renderTrackItem,
-          xAxisIndex: 1,
-          yAxisIndex: 1,
-          itemStyle: {
-            opacity: 0.8
-          },
-          encode: {
-            x: [1, 2],
-            y: 0
-            // itemName: 4,
-            // tooltip: [0, 4]
-            // seriesName: 0,
-            // itemId: 4,
-            // itemGroupId: 0
-          },
-          datasetId: "tracks"
-        } as CustomSeriesOption);
+        const markLines = this.events.map(ev => ({
+          xAxis: ev.frame,
+          name: ev.label
+        }));
 
         this.option = {
           textStyle: {
@@ -466,6 +231,14 @@
             },
             position: (pt: [number, number]): (string | number)[] => {
               return [pt[0] + 25, "25%"];
+            }
+          },
+          toolbox: {
+            feature: {
+              saveAsImage: {},
+              magicType: {
+                type: ["line", "bar"]
+              }
             }
           },
           grid: [
@@ -512,16 +285,18 @@
           dataZoom: [
             {
               type: "inside",
-              rangeMode: ["value", "value"],
+              // rangeMode: ["value", "value"],
               filterMode: "weakFilter",
               xAxisIndex: 0
             },
             {
               type: "slider",
-              rangeMode: ["value", "value"],
+              // rangeMode: ["value", "value"],
               filterMode: "weakFilter",
               top: "90%",
-              xAxisIndex: "all"
+              xAxisIndex: [0, 1],
+              startValue: 0,
+              endValue: 90
             }
           ],
           dataset: [
@@ -540,7 +315,90 @@
               source: trackData
             }
           ],
-          series: series
+          series: [
+            {
+              name: "FrameTime",
+              xAxisIndex: 0,
+              yAxisIndex: 0,
+              type: "line",
+              sampling: "max",
+              symbol: "circle",
+              symbolSize: 8,
+              datasetId: "frametimes",
+              encode: {
+                x: "frame",
+                y: "frametime"
+              },
+              lineStyle: {
+                color: COLOR_CPU,
+                width: 2
+              },
+              itemStyle: {
+                color: "#eee"
+              },
+              emphasis: {
+                disabled: false,
+                focus: "series"
+              }
+            },
+            {
+              name: "FrameTimeGL",
+              xAxisIndex: 0,
+              yAxisIndex: 0,
+              type: "line",
+              sampling: "max",
+              symbol: "circle",
+              symbolSize: 8,
+              lineStyle: {
+                color: COLOR_GPU,
+                width: 2
+              },
+              itemStyle: {
+                color: "#aaa"
+              },
+              emphasis: {
+                disabled: false,
+                focus: "series"
+              },
+              datasetId: "frametimes",
+              encode: {
+                x: "frame",
+                y: "frametimegl"
+              },
+              markLine: {
+                symbol: "diamond",
+                data: markLines,
+                // animation: false,
+                label: {
+                  show: true,
+                  formatter: "Event at Frame {c}",
+                  position: "middle"
+                },
+                lineStyle: {
+                  color: "#aaa"
+                }
+              }
+            },
+            {
+              type: "custom",
+              renderItem: renderTrackItem as CustomSeriesRenderItem,
+              xAxisIndex: 1,
+              yAxisIndex: 1,
+              itemStyle: {
+                opacity: 0.8
+              },
+              encode: {
+                x: [1, 2],
+                y: 0
+                // itemName: 4,
+                // tooltip: [0, 4]
+                // seriesName: 0,
+                // itemId: 4,
+                // itemGroupId: 0
+              },
+              datasetId: "tracks"
+            }
+          ]
         };
       },
       scrollTo(frame: number) {
@@ -568,7 +426,7 @@
           lineStyle: {
             color: "white",
             type: "solid",
-            width: 4
+            width: 2
           }
         });
 
@@ -577,18 +435,36 @@
             {
               // Use the same name with starting and ending point
               name: "Minimum to Maximum",
+              label: {},
               type: "max",
               symbol: "arrow",
               lineStyle: {
                 color: "#84122a",
                 type: "solid",
-                width: 4
+                width: 2
               }
             },
             {
-              type: "min"
+              type: "min",
+              label: {},
+              symbol: "none"
             }
           ]);
+        }
+
+        if (this.targetTime !== "None") {
+          data.push({
+            name: "Frame Budget",
+            yAxis: this.targetTime,
+            lineStyle: {
+              color: "#84122a",
+              type: "dotted",
+              width: 2
+            },
+            label: {
+              formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
+            }
+          });
         }
 
         series.push({
@@ -596,7 +472,7 @@
             symbol: "none",
             animation: false,
             data: data,
-
+            silent: true,
             label: {
               show: true
             }
@@ -612,25 +488,6 @@
           series: series,
           dataZoom: vc.getOption().dataZoom
         });
-      },
-      updateYAxis() {
-        const vc = this.$refs.globalTimeline as typeof VChart;
-        const option = {
-          yAxis: {
-            max: this.targetTime === "None" ? "dataMax" : this.targetTime
-          },
-          series: [],
-          dataZoom: vc.getOption().dataZoom
-        } as EChartsOption;
-
-        // TODO: rewrite to use dataset/dimensions
-        option.series![0] = {
-          data: this.chartDataFrameTime.map(v => valueFormatter(v[1], this.targetTime, "CPU"))
-        };
-        option.series![1] = {
-          data: this.chartDataFrameTimeGL.map(v => valueFormatter(v[1], this.targetTime, "OpenGL"))
-        };
-        vc.setOption(option);
       }
     }
   });
@@ -688,13 +545,7 @@
                 {{ ((t as number) / 1000000).toFixed(2) }} ms
               </option>
             </select>
-            <label for="targetTimeSelectGlobal" class="mr-3">Cut y-Axis at:</label>
-          </div>
-          <div class="form-floating mb-2">
-            <select id="chartModeSelectGlobal" v-model="chartMode" class="form-select">
-              <option v-for="m in chartModes" :key="m" :value="m">{{ m }} Chart</option>
-            </select>
-            <label for="chartModeSelectGlobal" class="mr-3">Display as:</label>
+            <label for="targetTimeSelectGlobal" class="mr-3">Frame budget:</label>
           </div>
           <div class="form-check mb-2">
             <input class="form-check-input" type="checkbox" id="cbShowMinMax" v-model="showMinMax" />
