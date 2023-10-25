@@ -199,5 +199,13 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         this.selectedParamDiffs.add(module.name);
       }
     }
+  },
+  getters: {
+    tracks(state) {
+      return state.annotations.tracks;
+    },
+    trackNames(state) {
+      return state.annotations.tracks.map(t => t.name);
+    }
   }
 });

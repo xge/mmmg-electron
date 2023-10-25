@@ -21,8 +21,27 @@
         return {
           config: this.options,
           headerTitle: "Annotation Editor",
-          setStatus: "minimized"
+          setStatus: "minimized",
+          headerControls: {
+            smallify: "remove",
+            maximize: "remove",
+            close: "remove"
+          }
         };
+      }
+    },
+    methods: {
+      addRange(track: string) {
+        this.moduleGraphStore.annotations.tracks
+          .find(t => t.name === track)
+          ?.ranges.push({start: 1000, end: 2000, label: "New Frame Range"});
+      },
+      addTrack() {
+        this.moduleGraphStore.annotations.tracks.push({
+          name: "New Annotation Track",
+          color: "#ff00ff",
+          ranges: []
+        });
       }
     }
   });
@@ -30,7 +49,7 @@
 
 <template>
   <JsPanel :visible="true" :options="panelOptions">
-    <div id="annot-accordion" class="accordion accordion-flush">
+    <div id="annot-accordion" class="accordion accordion-flush mb-3">
       <div class="accordion-item" v-for="(track, idx) in annotations.tracks" :key="track.name">
         <h2 class="accordion-header">
           <button class="accordion-button" type="button" data-bs-toggle="collapse" :data-bs-target="`#collapse-${idx}`">
@@ -43,7 +62,7 @@
               <div class="row mb-3">
                 <label :for="`name-${idx}`" class="col-sm-2 col-form-label">Name</label>
                 <div class="col-sm-10">
-                  <input :id="`name-${idx}`" type="text" class="form-control" v-model="track.name" />
+                  <input :id="`name-${idx}`" type="text" class="form-control" v-model.lazy="track.name" />
                 </div>
               </div>
               <div class="row mb-3">
@@ -53,14 +72,40 @@
                     :id="`color-${idx}`"
                     class="form-control form-control-color"
                     type="color"
-                    v-model="track.color"
+                    v-model.lazy="track.color"
                   />
                 </div>
               </div>
             </form>
+            <table class="table table-borderless table-sm">
+              <thead>
+                <tr>
+                  <th scope="col">Label</th>
+                  <th scope="col">Start</th>
+                  <th scope="col">End</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="range in track.ranges" :key="`${range.start}-${range.end}`">
+                  <td>
+                    <input type="text" class="form-control" v-model="range.label" />
+                  </td>
+                  <td>
+                    <input type="number" class="form-control" v-model="range.start" min="1" />
+                  </td>
+                  <td>
+                    <input type="number" class="form-control" v-model="range.end" min="1" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <button class="btn btn-secondary" type="button" @click="addRange(track.name)">Add Frame Range</button>
           </div>
         </div>
       </div>
+    </div>
+    <div class="p-3 mb-3">
+      <button class="btn btn-secondary" type="button" @click="addTrack()">Add Annotation Track</button>
     </div>
   </JsPanel>
 </template>

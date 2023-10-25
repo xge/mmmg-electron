@@ -173,8 +173,21 @@
         });
         return dataset;
       },
-      tracks(): string[] {
-        return this.moduleGraphStore.annotations.tracks.map(t => t.name);
+      tracks() {
+        return this.moduleGraphStore.tracks;
+      },
+      trackNames(): string[] {
+        return this.moduleGraphStore.trackNames;
+      },
+      trackData(): (string | number)[][] {
+        const trackData: (string | number)[][] = [];
+        trackData.push(["track", "start", "end", "duration", "label", "color"]);
+        this.tracks.forEach((track, idx) => {
+          track.ranges.forEach(r => {
+            trackData.push([idx, r.start, r.end, r.end - r.start, r.label, track.color]);
+          });
+        });
+        return trackData;
       }
     },
     watch: {
@@ -199,20 +212,27 @@
       targetTime() {
         this.updateMarker();
       },
-      tracks() {
-        console.log(this.tracks);
+      tracks: {
+        handler() {
+          const vc = this.$refs.globalTimeline as typeof VChart;
+          const option = vc.getOption();
+          const yAxis = option.yAxis;
+          yAxis[1].data = this.trackNames;
+          vc.setOption({
+            yAxis: yAxis,
+            dataset: [
+              {
+                id: "tracks",
+                source: this.trackData
+              }
+            ]
+          });
+        },
+        deep: true
       }
     },
     methods: {
       initChart(): void {
-        const trackData: (string | number)[][] = [];
-        trackData.push(["track", "start", "end", "duration", "label", "color"]);
-        this.moduleGraphStore.annotations.tracks.forEach((track, idx) => {
-          track.ranges.forEach(r => {
-            trackData.push([idx, r.start, r.end, r.end - r.start, r.label, track.color]);
-          });
-        });
-
         const markLines = this.events.map(ev => ({
           xAxis: ev.frame,
           name: ev.label
@@ -252,14 +272,16 @@
               max: this.frames.at(-1)![0],
               type: "value",
               alignTicks: true,
-              show: false
+              axisLine: {onZero: true},
+              position: "top"
             },
             {
               gridIndex: 1,
               min: 0,
               max: this.frames.at(-1)![0],
               type: "value",
-              alignTicks: true
+              alignTicks: true,
+              axisLine: {onZero: true}
             }
           ],
           yAxis: [
@@ -278,7 +300,7 @@
             },
             {
               gridIndex: 1,
-              data: this.tracks,
+              data: this.trackNames,
               type: "category"
             }
           ],
@@ -294,9 +316,7 @@
               // rangeMode: ["value", "value"],
               filterMode: "weakFilter",
               top: "90%",
-              xAxisIndex: [0, 1],
-              startValue: 0,
-              endValue: 90
+              xAxisIndex: [0, 1]
             }
           ],
           dataset: [
@@ -312,7 +332,7 @@
             },
             {
               id: "tracks",
-              source: trackData
+              source: this.trackData
             }
           ],
           series: [
@@ -495,9 +515,10 @@
 
 <template>
   <div id="GlobalTimeline">
-    <div id="GlobalTimelineInnerContainer">
-      <div id="GlobalTimelineControls">
-        <div class="input-group mb-2">
+    <div class="d-flex flex-row gap-1 h-100">
+      <div class="p-3">
+        <p class="ControlHeader">Data Directory</p>
+        <div class="input-group mb-4">
           <input id="datadir" v-model="datadir" class="form-control" name="datadir" type="text" disabled />
           <button
             class="btn btn-outline-secondary"
@@ -508,6 +529,20 @@
             <i class="bi bi-folder-fill" />
           </button>
         </div>
+
+        <p class="ControlHeader">Session</p>
+        <div class="input-group mb-4">
+          <button class="btn btn-secondary" type="button">
+            <i class="bi bi-folder2-open" />
+            Load
+          </button>
+          <button class="btn btn-secondary ms-2" type="button" disabled>
+            <i class="bi bi-floppy" />
+            Save
+          </button>
+        </div>
+
+        <p class="ControlHeader">Global Timeline</p>
         <div class="btn-group mb-2">
           <button class="btn btn-primary" type="button">Frame {{ currentFrame }}</button>
           <button class="btn btn-primary" type="button" @click="scrollTo(currentFrame)">
@@ -547,7 +582,7 @@
             </select>
             <label for="targetTimeSelectGlobal" class="mr-3">Frame budget:</label>
           </div>
-          <div class="form-check mb-2">
+          <div class="form-check mb-4">
             <input class="form-check-input" type="checkbox" id="cbShowMinMax" v-model="showMinMax" />
             <label class="form-check-label" for="cbShowMinMax">Highlight Min/Max?</label>
           </div>
@@ -591,24 +626,13 @@
   </div>
 </template>
 
-<style lang="scss">
-  #GlobalTimelineControls {
-    padding: 1em;
-  }
-
+<style lang="scss" scoped>
   #GlobalTimeline {
     height: 450px;
     flex: 0 0 450px;
     width: 100%;
     border-bottom: 2px solid var(--bs-secondary);
     background-color: var(--bs-dark);
-  }
-
-  #GlobalTimelineInnerContainer {
-    display: flex;
-    flex-direction: row;
-    gap: 1em;
-    height: 100%;
   }
 
   .chart {
@@ -620,5 +644,10 @@
     color: white;
     border-left: 2px solid var(--bs-secondary);
     overflow: hidden;
+  }
+
+  .ControlHeader {
+    font-variant: small-caps;
+    margin-bottom: 0.5rem;
   }
 </style>
