@@ -36,18 +36,28 @@ export const useModuleGraphStore = defineStore("modulegraph", {
             ranges: [
               {
                 start: 0,
-                end: 333,
-                label: "1080p"
+                end: 1573,
+                label: "480"
               },
               {
-                start: 334,
-                end: 666,
-                label: "2k"
+                start: 1574,
+                end: 3040,
+                label: "720"
               },
               {
-                start: 667,
-                end: 999,
-                label: "4k"
+                start: 3041,
+                end: 4508,
+                label: "1080"
+              },
+              {
+                start: 4509,
+                end: 5952,
+                label: "1440"
+              },
+              {
+                start: 5953,
+                end: 7191,
+                label: "2160"
               }
             ]
           },
@@ -55,21 +65,14 @@ export const useModuleGraphStore = defineStore("modulegraph", {
             name: "Amort Level",
             color: "#0000ff",
             ranges: [
-              {
-                start: 0,
-                end: 111,
-                label: "Amort Level: Off"
-              },
-              {
-                start: 112,
-                end: 222,
-                label: "Amort Level: 2"
-              },
-              {
-                start: 223,
-                end: 333,
-                label: "Amort Level: 4"
-              }
+              {start: 1, end: 100, label: "a=Off"},
+              {start: 101, end: 127, label: "a=2"},
+              {start: 128, end: 184, label: "a=3"},
+              {start: 185, end: 283, label: "a=4"},
+              {start: 284, end: 436, label: "a=5"},
+              {start: 437, end: 655, label: "a=6"},
+              {start: 656, end: 952, label: "a=7"},
+              {start: 953, end: 1573, label: "a=8"}
             ]
           }
         ]
