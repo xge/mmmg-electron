@@ -10,70 +10,9 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       annotations: {
         tracks: [
           {
-            name: "Dataset",
-            color: "#ff0000",
-            ranges: [
-              {
-                start: 0,
-                end: 7191,
-                label: "Balken"
-              },
-              {
-                start: 7192,
-                end: 13721,
-                label: "Drops"
-              },
-              {
-                start: 13722,
-                end: 39451,
-                label: "iris"
-              }
-            ]
-          },
-          {
-            name: "Resolution",
-            color: "#00ff00",
-            ranges: [
-              {
-                start: 0,
-                end: 1573,
-                label: "480"
-              },
-              {
-                start: 1574,
-                end: 3040,
-                label: "720"
-              },
-              {
-                start: 3041,
-                end: 4508,
-                label: "1080"
-              },
-              {
-                start: 4509,
-                end: 5952,
-                label: "1440"
-              },
-              {
-                start: 5953,
-                end: 7191,
-                label: "2160"
-              }
-            ]
-          },
-          {
-            name: "Amort Level",
-            color: "#0000ff",
-            ranges: [
-              {start: 1, end: 100, label: "a=Off"},
-              {start: 101, end: 127, label: "a=2"},
-              {start: 128, end: 184, label: "a=3"},
-              {start: 185, end: 283, label: "a=4"},
-              {start: 284, end: 436, label: "a=5"},
-              {start: 437, end: 655, label: "a=6"},
-              {start: 656, end: 952, label: "a=7"},
-              {start: 953, end: 1573, label: "a=8"}
-            ]
+            name: "Default",
+            color: "#28548c",
+            ranges: []
           }
         ]
       } as Annotations,
@@ -157,6 +96,12 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         }
       });
     },
+    async loadSession() {
+      this.annotations = await window.api.loadSession();
+    },
+    async saveSession() {
+      await window.api.saveSession(JSON.stringify(this.annotations));
+    },
     async loadSsim() {
       this.ssim = [];
       const allEvents: number[] = this.events.map(event => event.frame);
@@ -201,6 +146,10 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       } else {
         this.selectedParamDiffs.add(module.name);
       }
+    },
+    setAnnotations(value: Annotations) {
+      console.log("Store: annotations dirty");
+      this.annotations = value;
     }
   },
   getters: {

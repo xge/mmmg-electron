@@ -1,6 +1,6 @@
 import {electronAPI} from "@electron-toolkit/preload";
 import {contextBridge, ipcRenderer} from "electron";
-import type {GlobalResult, GraphDiff, History, Metric, ModuleGraph, CheckResult} from "@types";
+import type {GlobalResult, GraphDiff, History, Metric, ModuleGraph, CheckResult, Annotations} from "@types";
 
 export interface API {
   openDataDir: () => Promise<string>;
@@ -12,7 +12,9 @@ export interface API {
   getImg: (frame: number, fullscreen?: boolean) => Promise<string>;
   getHistory: (parent: string, frame: number) => Promise<History>;
   getDiff: (first: number, second: number, metric: Metric) => Promise<GraphDiff>;
-  saveFile: (filename: string) => Promise<void>;
+  saveTransformerScript: (filename: string) => Promise<void>;
+  saveSession: (annotations: string) => Promise<void>;
+  loadSession: () => Promise<Annotations>;
 }
 
 const api: API = {
@@ -25,7 +27,9 @@ const api: API = {
   getImg: (frame, fullscreen) => ipcRenderer.invoke("getImg", frame, fullscreen),
   getHistory: (parent, frame) => ipcRenderer.invoke("getHistory", parent, frame),
   getDiff: (first, second, metric) => ipcRenderer.invoke("getDiff", first, second, metric),
-  saveFile: filename => ipcRenderer.invoke("dialog:saveFile", filename)
+  saveTransformerScript: filename => ipcRenderer.invoke("dialog:saveTransformerScript", filename),
+  saveSession: (annotations: string) => ipcRenderer.invoke("dialog:saveSession", annotations),
+  loadSession: () => ipcRenderer.invoke("dialog:loadSession")
 };
 
 // Use `contextBridge` APIs to expose Electron APIs to

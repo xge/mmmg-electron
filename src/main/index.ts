@@ -8,6 +8,7 @@ import * as readline from "node:readline/promises";
 import workerpool from "workerpool";
 import add_selftime from "@build/add_selftime.py?asset";
 import type {
+  Annotations,
   CheckResult,
   GlobalResult,
   GraphDiff,
@@ -75,7 +76,6 @@ app.whenReady().then(() => {
   // Set app user model id for windows
   electronApp.setAppUserModelId("de.hagen-tarner.mmmg");
 
-  ipcMain.handle("dialog:openDirectory", handleDirOpen);
   ipcMain.handle("checkDataDir", checkDataDir);
   ipcMain.handle("loadData", loadData);
   ipcMain.handle("getGlobalData", getGlobalData);
@@ -84,7 +84,10 @@ app.whenReady().then(() => {
   ipcMain.handle("getImg", getImg);
   ipcMain.handle("getHistory", getHistory);
   ipcMain.handle("getDiff", getDiff);
-  ipcMain.handle("dialog:saveFile", handleSaveFile);
+  ipcMain.handle("dialog:openDirectory", handleDirOpen);
+  ipcMain.handle("dialog:saveTransformerScript", handleSaveTransformerScript);
+  ipcMain.handle("dialog:saveSession", handleSaveSession);
+  ipcMain.handle("dialog:loadSession", handleLoadSession);
   console.debug(`Available cores for threads to spawn: ${os.availableParallelism()}`);
 
   // Default open or close DevTools by F12 in development
@@ -112,13 +115,33 @@ app.on("window-all-closed", () => {
   }
 });
 
-async function handleSaveFile(): Promise<void> {
+async function handleSaveTransformerScript(): Promise<void> {
   const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {
     filters: [{name: "Python file", extensions: ["py"]}]
   });
   if (!canceled) {
     const content = await fs.promises.readFile(add_selftime);
     await fs.promises.writeFile(filePath!, content, "utf-8");
+  }
+}
+
+async function handleSaveSession(_event: IpcMainInvokeEvent, annotations: string): Promise<void> {
+  const {canceled, filePath} = await dialog.showSaveDialog(mainWindow, {
+    filters: [{name: "JSON file", extensions: ["json"]}]
+  });
+  if (!canceled) {
+    await fs.promises.writeFile(filePath!, JSON.stringify(JSON.parse(annotations), null, 4), "utf-8");
+  }
+}
+
+async function handleLoadSession(): Promise<Annotations | void> {
+  const {canceled, filePaths} = await dialog.showOpenDialog({
+    filters: [{name: "JSON file", extensions: ["json"]}],
+    properties: ["openFile"]
+  });
+  if (!canceled) {
+    const fileContent = await fs.promises.readFile(filePaths[0], {encoding: "utf-8"});
+    return JSON.parse(fileContent) as Annotations;
   }
 }
 
@@ -135,7 +158,7 @@ async function getFirstLine(pathToFile: string): Promise<string> {
   return line as string;
 }
 
-export async function handleDirOpen(): Promise<string> {
+async function handleDirOpen(): Promise<string> {
   const {canceled, filePaths} = await dialog.showOpenDialog({properties: ["openDirectory"]});
   if (canceled) {
     return "";

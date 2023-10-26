@@ -421,6 +421,12 @@
           ]
         };
       },
+      loadSession() {
+        this.moduleGraphStore.loadSession();
+      },
+      saveSession() {
+        this.moduleGraphStore.saveSession();
+      },
       scrollTo(frame: number) {
         const vc = this.$refs.globalTimeline as typeof VChart;
         vc.dispatchAction({
@@ -532,11 +538,11 @@
 
         <p class="ControlHeader">Session</p>
         <div class="input-group mb-4">
-          <button class="btn btn-secondary" type="button">
+          <button class="btn btn-secondary" type="button" @click="loadSession()">
             <i class="bi bi-folder2-open" />
             Load
           </button>
-          <button class="btn btn-secondary ms-2" type="button" disabled>
+          <button class="btn btn-secondary ms-2" type="button" @click="saveSession()">
             <i class="bi bi-floppy" />
             Save
           </button>

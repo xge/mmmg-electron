@@ -11,8 +11,13 @@
     },
     data: () => ({}),
     computed: {
-      annotations() {
-        return this.moduleGraphStore.annotations;
+      annotations: {
+        get() {
+          return this.moduleGraphStore.annotations;
+        },
+        set(value) {
+          this.moduleGraphStore.setAnnotations(value);
+        }
       },
       options() {
         return this.moduleGraphStore.panelDefaultOptions;
@@ -32,14 +37,14 @@
     },
     methods: {
       addRange(track: string) {
-        this.moduleGraphStore.annotations.tracks
+        this.annotations.tracks
           .find(t => t.name === track)
           ?.ranges.push({start: 1000, end: 2000, label: "New Frame Range"});
       },
       addTrack() {
-        this.moduleGraphStore.annotations.tracks.push({
+        this.annotations.tracks.push({
           name: "New Annotation Track",
-          color: "#ff00ff",
+          color: "#28548c",
           ranges: []
         });
       }
@@ -50,7 +55,7 @@
 <template>
   <JsPanel :visible="true" :options="panelOptions">
     <div id="annot-accordion" class="accordion accordion-flush mb-3">
-      <div class="accordion-item" v-for="(track, idx) in annotations.tracks" :key="track.name">
+      <div class="accordion-item" v-for="(track, idx) in annotations.tracks" :key="idx">
         <h2 class="accordion-header">
           <button class="accordion-button" type="button" data-bs-toggle="collapse" :data-bs-target="`#collapse-${idx}`">
             {{ track.name }}
@@ -88,13 +93,13 @@
               <tbody>
                 <tr v-for="range in track.ranges" :key="`${range.start}-${range.end}`">
                   <td>
-                    <input type="text" class="form-control" v-model="range.label" />
+                    <input type="text" class="form-control" v-model.lazy="range.label" />
                   </td>
                   <td>
-                    <input type="number" class="form-control" v-model="range.start" min="1" />
+                    <input type="number" class="form-control" v-model.lazy="range.start" min="1" />
                   </td>
                   <td>
-                    <input type="number" class="form-control" v-model="range.end" min="1" />
+                    <input type="number" class="form-control" v-model.lazy="range.end" min="1" />
                   </td>
                 </tr>
               </tbody>

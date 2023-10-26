@@ -71,7 +71,7 @@
           });
       },
       save() {
-        window.api.saveFile("add_selftime.py");
+        window.api.saveTransformerScript("add_selftime.py");
       }
     }
   });
