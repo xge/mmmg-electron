@@ -160,13 +160,13 @@ export type Annotations = {
   tracks: Track[];
 };
 
-type Track = {
+export type Track = {
   name: string;
   color: string;
   ranges: FrameRange[];
 };
 
-type FrameRange = {
+export type FrameRange = {
   start: number;
   end: number;
   label: string;

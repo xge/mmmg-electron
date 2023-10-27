@@ -16,11 +16,13 @@
   import {CanvasRenderer} from "echarts/renderers";
   import type {
     BarSeriesOption,
+    CustomSeriesOption,
     CustomSeriesRenderItem,
     CustomSeriesRenderItemAPI,
     CustomSeriesRenderItemParams,
     CustomSeriesRenderItemReturn,
     EChartsOption,
+    LineSeriesOption,
     MarkLineOption
   } from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
@@ -32,16 +34,16 @@
   const COLOR_CPU = "#eee";
   const COLOR_GPU = "#aaa";
 
-  const tooltipFormatter = (params): string => {
-    let message = "";
-    message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
-    params.forEach(param => {
-      message += `<br/>${param.marker}${param.seriesName}: <strong>${(
-        param.value[param.seriesIndex + 1] / 1000000
-      ).toFixed(2)}</strong> ms`;
-    });
-    return message;
-  };
+  // const tooltipFormatter = (params): string => {
+  //   let message = "";
+  //   message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
+  //   params.forEach(param => {
+  //     message += `<br/>${param.marker}${param.seriesName}: <strong>${(
+  //       param.value[param.seriesIndex + 1] / 1000000
+  //     ).toFixed(2)}</strong> ms`;
+  //   });
+  //   return message;
+  // };
 
   function renderTrackItem(
     params: CustomSeriesRenderItemParams,
@@ -76,7 +78,8 @@
         transition: ["shape"],
         shape: rectShape,
         style: {
-          fill: api.value("color")
+          fill: api.value("color"),
+          opacity: 0.8
         },
         textConfig: {
           position: "insideLeft"
@@ -245,7 +248,9 @@
           },
           tooltip: {
             trigger: "axis",
-            formatter: tooltipFormatter,
+            // formatter: tooltipFormatter,
+            // @ts-expect-error
+            valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
             },
@@ -260,6 +265,13 @@
                 type: ["line", "bar"]
               }
             }
+          },
+          axisPointer: {
+            link: [
+              {
+                xAxisIndex: "all"
+              }
+            ]
           },
           grid: [
             {top: "7%", height: "50%"},
@@ -337,7 +349,7 @@
           ],
           series: [
             {
-              name: "FrameTime",
+              name: "CPU",
               xAxisIndex: 0,
               yAxisIndex: 0,
               type: "line",
@@ -360,9 +372,9 @@
                 disabled: false,
                 focus: "series"
               }
-            },
+            } as LineSeriesOption,
             {
-              name: "FrameTimeGL",
+              name: "GPU",
               xAxisIndex: 0,
               yAxisIndex: 0,
               type: "line",
@@ -388,7 +400,7 @@
               markLine: {
                 symbol: "diamond",
                 data: markLines,
-                // animation: false,
+                animation: false,
                 label: {
                   show: true,
                   formatter: "Event at Frame {c}",
@@ -398,26 +410,24 @@
                   color: "#aaa"
                 }
               }
-            },
+            } as LineSeriesOption,
             {
+              name: "Annotation",
               type: "custom",
               renderItem: renderTrackItem as CustomSeriesRenderItem,
               xAxisIndex: 1,
               yAxisIndex: 1,
-              itemStyle: {
-                opacity: 0.8
-              },
               encode: {
                 x: [1, 2],
-                y: 0
+                y: 0,
                 // itemName: 4,
-                // tooltip: [0, 4]
+                tooltip: 4
                 // seriesName: 0,
                 // itemId: 4,
                 // itemGroupId: 0
               },
               datasetId: "tracks"
-            }
+            } as CustomSeriesOption
           ]
         };
       },
@@ -436,11 +446,26 @@
         });
       },
       selectFrame(params: ECElementEvent): void {
-        const frame = params.componentType === "markLine" ? (params.value as number) : params.dataIndex;
-        if (this.picking === "FIRST") {
-          this.moduleGraphStore.loadFrame(frame);
-        } else {
-          this.moduleGraphStore.loadDiff(this.currentFrame, frame);
+        if (params.componentType === "series" && params.componentSubType === "line") {
+          // load frame
+          const frame = params.dataIndex;
+          if (this.picking === "FIRST") {
+            this.moduleGraphStore.loadFrame(frame);
+          } else {
+            this.moduleGraphStore.loadDiff(this.currentFrame, frame);
+          }
+        } else if (params.componentType === "markLine") {
+          // load event
+          const frame = params.value as number;
+          if (this.picking === "FIRST") {
+            this.moduleGraphStore.loadFrame(frame);
+          } else {
+            this.moduleGraphStore.loadDiff(this.currentFrame, frame);
+          }
+        } else if (params.componentType === "series" && params.componentSubType === "custom") {
+          // TODO: load boxplots
+          console.debug(`show boxplots for ${params.name}.`);
+          console.debug(params);
         }
       },
       updateMarker(): void {

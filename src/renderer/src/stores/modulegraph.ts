@@ -1,5 +1,16 @@
 import {defineStore} from "pinia";
-import type {Annotations, EventRow, GlobalData, GraphDiff, Module, ModuleGraph, ModuleGraphCall, Metric} from "@types";
+import type {
+  Annotations,
+  EventRow,
+  GlobalData,
+  GraphDiff,
+  Module,
+  ModuleGraph,
+  ModuleGraphCall,
+  Metric,
+  Track,
+  FrameRange
+} from "@types";
 import PQueue from "p-queue";
 
 export const q = new PQueue({concurrency: 8});
@@ -150,6 +161,25 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     setAnnotations(value: Annotations) {
       console.log("Store: annotations dirty");
       this.annotations = value;
+    },
+    getFramesByRange(range: FrameRange): GlobalData {
+      return {
+        frametime: this.globalData.frametime.filter(ft => ft.frame >= range.start && ft.frame <= range.end),
+        frametime_gl: this.globalData.frametime_gl.filter(ft => ft.frame >= range.start && ft.frame <= range.end)
+      } as GlobalData;
+    },
+    getTracksByFrame(frame: number): Track[] {
+      const result: Track[] = [];
+      this.annotations.tracks.forEach(track => {
+        if (track.ranges.some(r => frame >= r.start && frame <= r.end)) {
+          result.push({
+            color: track.color,
+            name: track.name,
+            ranges: track.ranges.filter(r => frame >= r.start && frame <= r.end)
+          } as Track);
+        }
+      });
+      return result;
     }
   },
   getters: {

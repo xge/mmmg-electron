@@ -81,6 +81,15 @@
                   />
                 </div>
               </div>
+              <div class="row mb-3">
+                <div class="col-sm-2">Delete?</div>
+                <div class="col-sm-10">
+                  <button class="btn btn-danger" type="button" @click="annotations.tracks.splice(idx, 1)">
+                    <b class="bi bi-trash"></b>
+                    Delete
+                  </button>
+                </div>
+              </div>
             </form>
             <table class="table table-borderless table-sm">
               <thead>
@@ -88,10 +97,11 @@
                   <th scope="col">Label</th>
                   <th scope="col">Start</th>
                   <th scope="col">End</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="range in track.ranges" :key="`${range.start}-${range.end}`">
+                <tr v-for="(range, i) in track.ranges" :key="`${range.start}-${range.end}`">
                   <td>
                     <input type="text" class="form-control" v-model.lazy="range.label" />
                   </td>
@@ -100,6 +110,11 @@
                   </td>
                   <td>
                     <input type="number" class="form-control" v-model.lazy="range.end" min="1" />
+                  </td>
+                  <td>
+                    <button class="btn btn-danger" type="button" @click="track.ranges.splice(i, 1)">
+                      <b class="bi bi-trash"></b>
+                    </button>
                   </td>
                 </tr>
               </tbody>
