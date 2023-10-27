@@ -8,6 +8,7 @@
   import EventLogPanel from "./EventLogPanel.vue";
   import ParamDiffPanel from "./ParamDiffPanel.vue";
   import AnnotationEditor from "./AnnotationEditor.vue";
+  import TrackExplorer from "./TrackExplorer.vue";
 
   export default defineComponent({
     name: "VisualizationComponent",
@@ -18,7 +19,8 @@
       EventLogPanel,
       CallPanel,
       ParamDiffPanel,
-      AnnotationEditor
+      AnnotationEditor,
+      TrackExplorer
     },
     setup() {
       const moduleGraphStore = useModuleGraphStore();
@@ -62,6 +64,7 @@
   </div>
   <event-log-panel />
   <annotation-editor />
+  <track-explorer />
   <CallPanel v-for="call in calls" :key="call" :parent="call" />
   <ParamDiffPanel v-for="paramDiff in paramDiffs" :key="paramDiff" :module-name="paramDiff" />
 </template>

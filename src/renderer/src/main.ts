@@ -2,6 +2,9 @@ import {createPinia} from "pinia";
 import {createApp} from "vue";
 import {createRouter, createWebHashHistory} from "vue-router";
 
+import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
+import {registerTheme, use} from "echarts/core";
+
 import VueDiff from "vue-diff";
 import "vue-diff/dist/index.css";
 
@@ -27,3 +30,6 @@ app.use(router);
 app.use(createPinia());
 app.use(VueDiff);
 app.mount("#app");
+
+// ECharts Setup
+registerTheme("megamol", MEGAMOL_THEME);

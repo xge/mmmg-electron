@@ -1,5 +1,4 @@
 <script lang="ts">
-  import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import {graphic} from "echarts";
   import {BarChart} from "echarts/charts";
@@ -12,7 +11,7 @@
     TooltipComponent
   } from "echarts/components";
   import type {ECElementEvent} from "echarts/core";
-  import {registerTheme, use} from "echarts/core";
+  import {use} from "echarts/core";
   import {CanvasRenderer} from "echarts/renderers";
   import type {
     BarSeriesOption,
@@ -110,8 +109,6 @@
     MarkLineComponent
   ]);
 
-  registerTheme("megamol", MEGAMOL_THEME);
-
   export default defineComponent({
     name: "GlobalTimeline",
     components: {
@@ -128,7 +125,6 @@
     data: () => ({
       option: {} as EChartsOption,
       picking: "FIRST" as Slot,
-      updateOptions: {},
       targetTime: "None",
       targetTimes: ["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000],
       showMinMax: false
@@ -242,6 +238,7 @@
         }));
 
         this.option = {
+          legend: {},
           textStyle: {
             fontFamily: "system-ui",
             fontSize: 10
@@ -355,22 +352,22 @@
               type: "line",
               sampling: "max",
               symbol: "circle",
-              symbolSize: 8,
+              // symbolSize: 8,
+              // itemStyle: {
+              //   color: "#eee"
+              // },
+              // lineStyle: {
+              //   color: COLOR_CPU,
+              //   width: 2
+              // },
+              emphasis: {
+                disabled: false,
+                focus: "series"
+              },
               datasetId: "frametimes",
               encode: {
                 x: "frame",
                 y: "frametime"
-              },
-              lineStyle: {
-                color: COLOR_CPU,
-                width: 2
-              },
-              itemStyle: {
-                color: "#eee"
-              },
-              emphasis: {
-                disabled: false,
-                focus: "series"
               }
             } as LineSeriesOption,
             {
@@ -380,14 +377,14 @@
               type: "line",
               sampling: "max",
               symbol: "circle",
-              symbolSize: 8,
-              lineStyle: {
-                color: COLOR_GPU,
-                width: 2
-              },
-              itemStyle: {
-                color: "#aaa"
-              },
+              // symbolSize: 8,
+              // lineStyle: {
+              //   color: COLOR_GPU,
+              //   width: 2
+              // },
+              // itemStyle: {
+              //   color: "#aaa"
+              // },
               emphasis: {
                 disabled: false,
                 focus: "series"
@@ -619,14 +616,7 @@
           </div>
         </form>
       </div>
-      <v-chart
-        ref="globalTimeline"
-        :option="option"
-        :update-options="updateOptions"
-        autoresize
-        class="chart"
-        @click="selectFrame"
-      />
+      <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="selectFrame" />
       <div class="ControlsContainer">
         <ScreenshotComponent />
       </div>
