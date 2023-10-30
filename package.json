@@ -54,6 +54,7 @@
     "@electron-toolkit/preload": "^2.0.0",
     "@electron-toolkit/utils": "^2.0.1",
     "@img-comparison-slider/vue": "^8.0.0",
+    "@manufac/echarts-simple-transform": "^2.0.10",
     "@pintora/dagre": "^0.10.10",
     "@pintora/graphlib": "^2.2.2",
     "@popperjs/core": "^2.11.8",

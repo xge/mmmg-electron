@@ -587,6 +587,13 @@
     lodash "^4.17.15"
     tmp-promise "^3.0.2"
 
+"@manufac/echarts-simple-transform@^2.0.10":
+  version "2.0.10"
+  resolved "https://registry.yarnpkg.com/@manufac/echarts-simple-transform/-/echarts-simple-transform-2.0.10.tgz#82718aa5d1a499563f1d211a0a83cc2a8ef00b53"
+  integrity sha512-KHTWfl6EnTQd7IYJa60S2gOEm7K0/v27LTAeKrZt/RStvDxaVbl1Zr7vgZzgg/4Jimjgp5F3br6Mhsy0aL7O4A==
+  dependencies:
+    tslib "^2.3.1"
+
 "@nicolo-ribaudo/semver-v6@^6.3.3":
   version "6.3.3"
   resolved "https://registry.yarnpkg.com/@nicolo-ribaudo/semver-v6/-/semver-v6-6.3.3.tgz#ea6d23ade78a325f7a52750aab1526b02b628c29"
@@ -4576,6 +4583,11 @@ tslib@2.3.0:
   version "2.3.0"
   resolved "https://registry.yarnpkg.com/tslib/-/tslib-2.3.0.tgz#803b8cdab3e12ba581a4ca41c8839bbb0dacb09e"
   integrity sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==
+
+tslib@^2.3.1:
+  version "2.6.2"
+  resolved "https://registry.yarnpkg.com/tslib/-/tslib-2.6.2.tgz#703ac29425e7b37cd6fd456e92404d46d1f3e4ae"
+  integrity sha512-AEYxH93jGFPn/a2iVAwW87VuUIkR1FVUKB77NwMF7nBTDkDrrT/Hpt/IrCJ0QXhW27jTBDcf5ZY7w6RiqTMw2Q==
 
 tslib@^2.5.0, tslib@^2.6.0:
   version "2.6.0"

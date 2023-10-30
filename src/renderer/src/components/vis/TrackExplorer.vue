@@ -13,10 +13,11 @@
       return {moduleGraphStore};
     },
     provide: {
-      [THEME_KEY.toString()]: "purple-passion"
+      [THEME_KEY.toString()]: "dark"
     },
     data: () => ({
-      dataset: {} as {cpu: number[][]; gpu: number[][]},
+      dataset: [] as (string | number)[][],
+      filterBy: "",
       option: {} as EChartsOption,
       trackName: "",
       updates: {}
@@ -43,7 +44,8 @@
             smallify: "remove",
             maximize: "remove",
             close: "remove"
-          }
+          },
+          resizeit: false
         };
       },
       track() {
@@ -58,57 +60,91 @@
     },
     methods: {
       transformDataset() {
-        const cpu: number[][] = [];
-        const gpu: number[][] = [];
+        const dataset: (string | number)[][] = [];
+        dataset.push(["label", "api", "frametime"]);
         this.track.ranges.forEach(r => {
           const d = this.moduleGraphStore.getFramesByRange(r);
-          cpu.push(d.frametime.map(ft => ft.total_time / 1000000));
-          gpu.push(d.frametime_gl.map(ft => ft.total_time / 1000000));
+          d.frametime.forEach(ft => dataset.push([r.label, "CPU", ft.total_time / 1000000]));
+          d.frametime_gl.forEach(ft => dataset.push([r.label, "GPU", ft.total_time / 1000000]));
         });
-        this.dataset = {cpu: cpu, gpu: gpu};
+        this.dataset = dataset;
       },
       setOption() {
-        this.option = {
+        const re = this.filterBy.length > 0 ? new RegExp(this.filterBy) : new RegExp(".*");
+        const opt = {
           dataset: [
             {
-              id: "CPU",
-              source: this.dataset.cpu
-            },
-            {
-              id: "GPU",
-              source: this.dataset.gpu
+              id: "dataset",
+              source: this.dataset
             },
             {
               id: "CPU-boxplot",
-              fromDatasetId: "CPU",
-              transform: {type: "boxplot"}
+              fromDatasetId: "dataset",
+              transform: [
+                {
+                  type: "filter",
+                  config: {
+                    and: [
+                      {dimension: "api", "=": "CPU"},
+                      {dimension: "label", reg: new RegExp(re)}
+                    ]
+                  }
+                },
+                {
+                  type: "ecSimpleTransform:aggregate",
+                  config: {
+                    groupBy: "label",
+                    resultDimensions: [
+                      {name: "min", from: "frametime", method: "min"},
+                      {name: "Q1", from: "frametime", method: "Q1"},
+                      {name: "median", from: "frametime", method: "median"},
+                      {name: "Q3", from: "frametime", method: "Q3"},
+                      {name: "max", from: "frametime", method: "max"},
+                      {name: "label", from: "label"}
+                    ]
+                  }
+                }
+              ]
             },
             {
               id: "GPU-boxplot",
-              fromDatasetId: "GPU",
-              transform: {type: "boxplot"}
+              fromDatasetId: "dataset",
+              transform: [
+                {
+                  type: "filter",
+                  config: {
+                    and: [
+                      {dimension: "api", "=": "GPU"},
+                      {dimension: "label", reg: re}
+                    ]
+                  }
+                },
+                {
+                  type: "ecSimpleTransform:aggregate",
+                  config: {
+                    groupBy: "label",
+                    resultDimensions: [
+                      {name: "min", from: "frametime", method: "min"},
+                      {name: "Q1", from: "frametime", method: "Q1"},
+                      {name: "median", from: "frametime", method: "median"},
+                      {name: "Q3", from: "frametime", method: "Q3"},
+                      {name: "max", from: "frametime", method: "max"},
+                      {name: "label", from: "label"}
+                    ]
+                  }
+                }
+              ]
             }
           ],
-          legend: {
-            top: "10%"
-          },
+          legend: {},
           tooltip: {
             trigger: "item",
             axisPointer: {
               type: "shadow"
             }
           },
-          grid: {
-            left: "10%",
-            top: "20%",
-            right: "10%",
-            bottom: "15%"
-          },
           xAxis: {
             type: "category",
-            axisLabel: {
-              formatter: (value, index) => this.track.ranges.map(r => r.label)[value]
-            },
             boundaryGap: true,
             nameGap: 30,
             splitArea: {
@@ -127,36 +163,47 @@
           },
           dataZoom: [
             {
-              type: "inside",
-              start: 0,
-              end: 20
+              type: "inside"
             },
             {
               show: true,
               type: "slider",
               top: "90%",
-              xAxisIndex: [0],
-              start: 0,
-              end: 20
+              xAxisIndex: [0]
             }
           ],
           series: [
             {
               name: "CPU",
               type: "boxplot",
-              datasetId: "CPU-boxplot"
+              datasetId: "CPU-boxplot",
+              encode: {
+                y: ["min", "Q1", "median", "Q3", "max"],
+                x: "label",
+                itemName: ["label"],
+                tooltip: ["min", "Q1", "median", "Q3", "max"]
+              }
             },
             {
               name: "GPU",
               type: "boxplot",
-              datasetId: "GPU-boxplot"
+              datasetId: "GPU-boxplot",
+              encode: {
+                y: ["min", "Q1", "median", "Q3", "max"],
+                x: "label",
+                itemName: ["label"],
+                tooltip: ["min", "Q1", "median", "Q3", "max"]
+              }
             }
           ]
-        };
+        } as EChartsOption;
+        this.option = opt;
       }
     },
     watch: {
-      dataset() {},
+      filterBy() {
+        this.setOption();
+      },
       trackName() {
         this.transformDataset();
         this.setOption();
@@ -167,23 +214,42 @@
 
 <template>
   <JsPanel :visible="true" :options="panelOptions">
-    <header>
-      <select name="" id="" v-model="trackName">
-        <option :value="t" v-for="t in trackNames" :key="t">{{ t }}</option>
-      </select>
-    </header>
-    <main>
-      <v-chart v-if="trackName.length > 0" :option="option" autoresize />
-    </main>
+    <div class="container-fluid">
+      <div class="row header">
+        <label for="trackNameSelect" class="col-sm-2 col-form-label">Choose Track</label>
+        <div class="col-sm-10 p-1">
+          <select name="trackNameSelect" id="trackNameSelect" v-model="trackName" class="form-select">
+            <option :value="t" v-for="t in trackNames" :key="t">{{ t }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="row header">
+        <label for="trackFilterInput" class="col-sm-2 col-form-label">Filter</label>
+        <div class="col-sm-10 p-1">
+          <input
+            type="text"
+            name="trackFilterInput"
+            id="trackFilterInput"
+            class="form-control"
+            v-model.lazy="filterBy"
+          />
+        </div>
+      </div>
+      <div class="row chart">
+        <v-chart v-if="trackName.length > 0" :option="option" autoresize ref="vcTrackExplorer" />
+      </div>
+    </div>
   </JsPanel>
 </template>
 
 <style lang="scss" scoped>
-  header {
-    height: 2rem;
+  .header {
+    height: 43px;
   }
-  main {
-    width: 1400px;
-    height: 500px;
+
+  .chart {
+    // width: 100%;
+    height: calc(600px - 2 * 43px);
+    background-color: #222529;
   }
 </style>

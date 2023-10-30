@@ -1,8 +1,5 @@
 <script lang="ts">
-  import {LineChart} from "echarts/charts";
-  import {LegendComponent, SingleAxisComponent, TitleComponent, TooltipComponent} from "echarts/components";
-  import {graphic, use} from "echarts/core";
-  import {CanvasRenderer} from "echarts/renderers";
+  import {graphic} from "echarts/core";
   import type {
     EChartsOption,
     GridOption,
@@ -21,8 +18,6 @@
   import {q, useModuleGraphStore} from "@renderer/stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
   import * as d3 from "d3";
-
-  use([CanvasRenderer, LineChart, TitleComponent, LegendComponent, TooltipComponent, SingleAxisComponent]);
 
   type OptionDataValue = string | number | Date;
   type ChartType = "SINGLE" | "BAND";

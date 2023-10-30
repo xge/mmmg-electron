@@ -1,18 +1,7 @@
 <script lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import {graphic} from "echarts";
-  import {BarChart} from "echarts/charts";
-  import {
-    DataZoomComponent,
-    GridComponent,
-    LegendComponent,
-    MarkLineComponent,
-    TitleComponent,
-    TooltipComponent
-  } from "echarts/components";
   import type {ECElementEvent} from "echarts/core";
-  import {use} from "echarts/core";
-  import {CanvasRenderer} from "echarts/renderers";
   import type {
     BarSeriesOption,
     CustomSeriesOption,
@@ -30,8 +19,8 @@
 
   type Slot = "FIRST" | "SECOND";
 
-  const COLOR_CPU = "#eee";
-  const COLOR_GPU = "#aaa";
+  // const COLOR_CPU = "#eee";
+  // const COLOR_GPU = "#aaa";
 
   // const tooltipFormatter = (params): string => {
   //   let message = "";
@@ -97,17 +86,6 @@
       } as CustomSeriesRenderItemReturn)
     );
   }
-
-  use([
-    CanvasRenderer,
-    BarChart,
-    TitleComponent,
-    TooltipComponent,
-    LegendComponent,
-    GridComponent,
-    DataZoomComponent,
-    MarkLineComponent
-  ]);
 
   export default defineComponent({
     name: "GlobalTimeline",
@@ -246,7 +224,7 @@
           tooltip: {
             trigger: "axis",
             // formatter: tooltipFormatter,
-            // @ts-expect-error
+            // @ts-expect-error I don't care!
             valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
