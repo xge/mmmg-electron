@@ -207,6 +207,10 @@ async function checkDataDir(_event: IpcMainInvokeEvent, directory: string): Prom
 }
 
 async function loadData(_event: IpcMainInvokeEvent, directory: string): Promise<void> {
+  screenshots.clear();
+  ssim_cache.clear();
+  parseResult = {} as Result;
+
   console.time("loadData");
   const directory_content = await fs.promises.readdir(directory);
 
