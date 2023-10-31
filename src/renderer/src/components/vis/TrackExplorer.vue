@@ -141,7 +141,9 @@
             trigger: "item",
             axisPointer: {
               type: "shadow"
-            }
+            },
+            // @ts-expect-error I don't care!
+            valueFormatter: v => (Number.isFinite(v) ? `${parseFloat(v).toFixed(2)} ms` : "")
           },
           xAxis: {
             type: "category",
@@ -170,6 +172,14 @@
               type: "slider",
               top: "90%",
               xAxisIndex: [0]
+            },
+            {
+              type: "slider",
+              filterMode: "none",
+              right: "7%",
+              top: "7%",
+              yAxisIndex: [0],
+              orient: "vertical"
             }
           ],
           series: [

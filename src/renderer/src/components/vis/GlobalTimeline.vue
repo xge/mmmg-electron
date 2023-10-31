@@ -249,8 +249,8 @@
             ]
           },
           grid: [
-            {top: "7%", height: "50%"},
-            {top: "60%", height: "25%"}
+            {top: "7%", height: "50%", right: "10%"},
+            {top: "70%", height: "25%"}
           ],
           xAxis: [
             {
@@ -294,16 +294,22 @@
           dataZoom: [
             {
               type: "inside",
-              // rangeMode: ["value", "value"],
               filterMode: "weakFilter",
               xAxisIndex: 0
             },
             {
               type: "slider",
-              // rangeMode: ["value", "value"],
               filterMode: "weakFilter",
-              top: "90%",
+              top: "60%",
               xAxisIndex: [0, 1]
+            },
+            {
+              type: "slider",
+              filterMode: "none",
+              right: "7%",
+              top: "7%",
+              yAxisIndex: [0],
+              orient: "vertical"
             }
           ],
           dataset: [
@@ -325,6 +331,7 @@
           series: [
             {
               name: "CPU",
+              connectNulls: true,
               xAxisIndex: 0,
               yAxisIndex: 0,
               type: "line",
@@ -350,6 +357,7 @@
             } as LineSeriesOption,
             {
               name: "GPU",
+              connectNulls: true,
               xAxisIndex: 0,
               yAxisIndex: 0,
               type: "line",
