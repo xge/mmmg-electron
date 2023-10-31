@@ -39,7 +39,7 @@
           config: this.panelDefaultOptions,
           contentSize: "1400 600",
           headerTitle: "Track Explorer",
-          // setStatus: "minimized",
+          setStatus: "minimized",
           headerControls: {
             smallify: "remove",
             maximize: "remove",

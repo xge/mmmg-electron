@@ -37,9 +37,16 @@
     },
     methods: {
       addRange(track: string) {
-        this.annotations.tracks
-          .find(t => t.name === track)
-          ?.ranges.push({start: 1000, end: 2000, label: "New Frame Range"});
+        const t = this.annotations.tracks.find(t => t.name === track)!;
+        const r = t.ranges.at(-1);
+        if (r) {
+          const start = r.end + 1;
+          const nextEvent = this.moduleGraphStore.findNextEventForFrame(r.end + 1);
+          const end = nextEvent ? nextEvent : start + 1;
+          t.ranges.push({start: start, end: end, label: r.label});
+        } else {
+          t.ranges.push({start: 1000, end: 2000, label: "New Frame Range"});
+        }
       },
       addTrack() {
         this.annotations.tracks.push({

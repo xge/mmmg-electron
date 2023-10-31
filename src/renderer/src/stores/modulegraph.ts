@@ -180,6 +180,9 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         }
       });
       return result;
+    },
+    findNextEventForFrame(frame: number): number | undefined {
+      return this.events.map(e => e.frame).find(start => start > frame);
     }
   },
   getters: {

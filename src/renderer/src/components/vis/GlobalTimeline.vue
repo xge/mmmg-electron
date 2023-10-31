@@ -226,11 +226,11 @@
             // formatter: tooltipFormatter,
             // @ts-expect-error I don't care!
             valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
-            axisPointer: {
-              type: "cross"
-            },
             position: (pt: [number, number]): (string | number)[] => {
               return [pt[0] + 25, "25%"];
+            },
+            axisPointer: {
+              type: "cross"
             }
           },
           toolbox: {
