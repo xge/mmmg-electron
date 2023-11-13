@@ -651,6 +651,7 @@
   .ControlsContainer {
     flex: 0 0 640px;
     color: white;
+    background-color: #000020;
     border-left: 2px solid var(--bs-secondary);
     overflow: hidden;
   }
