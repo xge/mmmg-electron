@@ -13,7 +13,7 @@
       return {moduleGraphStore};
     },
     provide: {
-      [THEME_KEY.toString()]: "dark"
+      [THEME_KEY.toString()]: "megamol"
     },
     data: () => ({
       dataset: [] as (string | number)[][],
@@ -53,8 +53,13 @@
       tracks() {
         return this.annotations.tracks;
       },
-      trackName() {
-        return this.moduleGraphStore.trackName;
+      trackName: {
+        get() {
+          return this.moduleGraphStore.trackName;
+        },
+        set(value) {
+          this.moduleGraphStore.trackName = value;
+        }
       },
       trackNames() {
         return this.tracks.map(t => t.name);
@@ -88,7 +93,7 @@
                   config: {
                     and: [
                       {dimension: "api", "=": "CPU"},
-                      {dimension: "label", reg: new RegExp(re)}
+                      {dimension: "label", reg: re}
                     ]
                   }
                 },
@@ -151,19 +156,18 @@
             type: "category",
             boundaryGap: true,
             nameGap: 30,
-            splitArea: {
-              show: true
-            },
             splitLine: {
               show: false
+            },
+            splitArea: {
+              show: true,
+              areaStyle: {
+                color: ["rgba(1.0, 1.0, 1.0, 0.1)", "rgba(1.0, 1.0, 1.0, 0.2)"]
+              }
             }
           },
           yAxis: {
-            type: "value",
-            name: "Value",
-            splitArea: {
-              show: false
-            }
+            type: "value"
           },
           dataZoom: [
             {
@@ -179,7 +183,7 @@
               type: "slider",
               filterMode: "none",
               right: "7%",
-              top: "7%",
+              top: "10%",
               yAxisIndex: [0],
               orient: "vertical"
             }
@@ -194,6 +198,10 @@
                 x: "label",
                 itemName: ["label"],
                 tooltip: ["min", "Q1", "median", "Q3", "max"]
+              },
+              itemStyle: {
+                color: "rgba(40, 84, 140, 0.4)",
+                borderColor: "rgba(40, 84, 140, 1.0)"
               }
             },
             {
@@ -205,6 +213,10 @@
                 x: "label",
                 itemName: ["label"],
                 tooltip: ["min", "Q1", "median", "Q3", "max"]
+              },
+              itemStyle: {
+                color: "rgba(27, 158, 119, 0.4)",
+                borderColor: "rgba(27, 158, 119, 1.0)"
               }
             }
           ]

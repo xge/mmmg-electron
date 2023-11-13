@@ -1,6 +1,6 @@
 {
   "color": ["#28548c", "#1b9e77", "#6c757d", "#d95f02", "#756fb3", "#e7298b", "#66a61e", "#e6aa02", "#a6761d"],
-  "backgroundColor": "rgba(33,37,41,1)",
+  "backgroundColor": "#212529",
   "textStyle": {},
   "title": {
     "textStyle": {
@@ -52,7 +52,7 @@
   },
   "boxplot": {
     "itemStyle": {
-      "borderWidth": 0,
+      "borderWidth": 1,
       "borderColor": "#6c757d"
     }
   },
@@ -103,13 +103,13 @@
     "smooth": false,
     "color": ["#28548c", "#1b9e77", "#6c757d", "#d95f02", "#756fb3", "#e7298b", "#66a61e", "#e6aa02", "#a6761d"],
     "label": {
-      "color": "#eee"
+      "color": "#eeeeee"
     }
   },
   "map": {
     "itemStyle": {
-      "areaColor": "#eee",
-      "borderColor": "#444",
+      "areaColor": "#eeeeee",
+      "borderColor": "#444444",
       "borderWidth": 0.5
     },
     "label": {
@@ -118,7 +118,7 @@
     "emphasis": {
       "itemStyle": {
         "areaColor": "rgba(255,215,0,0.8)",
-        "borderColor": "#444",
+        "borderColor": "#444444",
         "borderWidth": 1
       },
       "label": {
@@ -128,8 +128,8 @@
   },
   "geo": {
     "itemStyle": {
-      "areaColor": "#eee",
-      "borderColor": "#444",
+      "areaColor": "#eeeeee",
+      "borderColor": "#444444",
       "borderWidth": 0.5
     },
     "label": {
@@ -138,7 +138,7 @@
     "emphasis": {
       "itemStyle": {
         "areaColor": "rgba(255,215,0,0.8)",
-        "borderColor": "#444",
+        "borderColor": "#444444",
         "borderWidth": 1
       },
       "label": {
@@ -172,7 +172,7 @@
     "splitArea": {
       "show": false,
       "areaStyle": {
-        "color": ["#eeeeee"]
+        "color": ["#333940"]
       }
     }
   },
@@ -202,7 +202,7 @@
     "splitArea": {
       "show": false,
       "areaStyle": {
-        "color": ["#eeeeee"]
+        "color": ["#333940"]
       }
     }
   },
@@ -232,7 +232,7 @@
     "splitArea": {
       "show": false,
       "areaStyle": {
-        "color": ["#eeeeee"]
+        "color": ["#333940"]
       }
     }
   },
@@ -262,7 +262,7 @@
     "splitArea": {
       "show": false,
       "areaStyle": {
-        "color": ["#eeeeee"]
+        "color": ["#333940"]
       }
     }
   },
@@ -343,11 +343,11 @@
   },
   "markPoint": {
     "label": {
-      "color": "#eee"
+      "color": "#eeeeee"
     },
     "emphasis": {
       "label": {
-        "color": "#eee"
+        "color": "#eeeeee"
       }
     }
   }
