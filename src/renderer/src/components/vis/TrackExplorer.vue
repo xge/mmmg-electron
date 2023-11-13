@@ -19,7 +19,6 @@
       dataset: [] as (string | number)[][],
       filterBy: "",
       option: {} as EChartsOption,
-      trackName: "",
       updates: {}
     }),
     computed: {
@@ -53,6 +52,9 @@
       },
       tracks() {
         return this.annotations.tracks;
+      },
+      trackName() {
+        return this.moduleGraphStore.trackName;
       },
       trackNames() {
         return this.tracks.map(t => t.name);

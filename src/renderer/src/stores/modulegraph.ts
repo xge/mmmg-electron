@@ -59,7 +59,8 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       secondEvent: {} as EventRow,
       selectedCalls: new Set<string>(),
       selectedParamDiffs: new Set<string>(),
-      ssim: {} as {[key: number]: number}
+      ssim: {} as {[key: number]: number},
+      trackName: "Default"
     };
   },
   actions: {
@@ -109,6 +110,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     },
     async loadSession() {
       this.annotations = await window.api.loadSession();
+      this.trackName = this.annotations.tracks[0].name;
     },
     async saveSession() {
       await window.api.saveSession(JSON.stringify(this.annotations));

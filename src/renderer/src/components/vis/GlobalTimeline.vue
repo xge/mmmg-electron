@@ -19,19 +19,16 @@
 
   type Slot = "FIRST" | "SECOND";
 
-  // const COLOR_CPU = "#eee";
-  // const COLOR_GPU = "#aaa";
-
-  // const tooltipFormatter = (params): string => {
-  //   let message = "";
-  //   message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
-  //   params.forEach(param => {
-  //     message += `<br/>${param.marker}${param.seriesName}: <strong>${(
-  //       param.value[param.seriesIndex + 1] / 1000000
-  //     ).toFixed(2)}</strong> ms`;
-  //   });
-  //   return message;
-  // };
+  const tooltipFormatter = (params): string => {
+    let message = "";
+    message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
+    params.forEach(param => {
+      message += `<br/>${param.marker}${param.seriesName}: <strong>${(
+        param.value[param.seriesIndex + 1] / 1000000
+      ).toFixed(2)}</strong> ms`;
+    });
+    return message;
+  };
 
   function renderTrackItem(
     params: CustomSeriesRenderItemParams,
@@ -216,14 +213,23 @@
         }));
 
         this.option = {
-          legend: {},
+          legend: {
+            data: [
+              {
+                name: "CPU"
+              },
+              {
+                name: "GPU"
+              }
+            ]
+          },
           textStyle: {
             fontFamily: "system-ui",
             fontSize: 10
           },
           tooltip: {
             trigger: "axis",
-            // formatter: tooltipFormatter,
+            formatter: tooltipFormatter,
             // @ts-expect-error I don't care!
             valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
             position: (pt: [number, number]): (string | number)[] => {
@@ -299,17 +305,35 @@
             },
             {
               type: "slider",
+              realtime: false,
               filterMode: "weakFilter",
               top: "60%",
               xAxisIndex: [0, 1]
             },
             {
               type: "slider",
+              realtime: false,
               filterMode: "none",
               right: "7%",
               top: "7%",
               yAxisIndex: [0],
-              orient: "vertical"
+              orient: "vertical",
+              dataBackground: {
+                lineStyle: {
+                  opacity: 0.0
+                },
+                areaStyle: {
+                  opacity: 0.0
+                }
+              },
+              selectedDataBackground: {
+                lineStyle: {
+                  opacity: 0.0
+                },
+                areaStyle: {
+                  opacity: 0.0
+                }
+              }
             }
           ],
           dataset: [
@@ -337,18 +361,6 @@
               type: "line",
               sampling: "max",
               symbol: "circle",
-              // symbolSize: 8,
-              // itemStyle: {
-              //   color: "#eee"
-              // },
-              // lineStyle: {
-              //   color: COLOR_CPU,
-              //   width: 2
-              // },
-              emphasis: {
-                disabled: false,
-                focus: "series"
-              },
               datasetId: "frametimes",
               encode: {
                 x: "frame",
@@ -363,18 +375,6 @@
               type: "line",
               sampling: "max",
               symbol: "circle",
-              // symbolSize: 8,
-              // lineStyle: {
-              //   color: COLOR_GPU,
-              //   width: 2
-              // },
-              // itemStyle: {
-              //   color: "#aaa"
-              // },
-              emphasis: {
-                disabled: false,
-                focus: "series"
-              },
               datasetId: "frametimes",
               encode: {
                 x: "frame",
@@ -409,7 +409,10 @@
                 // itemId: 4,
                 // itemGroupId: 0
               },
-              datasetId: "tracks"
+              datasetId: "tracks",
+              tooltip: {
+                show: false
+              }
             } as CustomSeriesOption
           ]
         };
@@ -447,8 +450,7 @@
           }
         } else if (params.componentType === "series" && params.componentSubType === "custom") {
           // TODO: load boxplots
-          console.debug(`show boxplots for ${params.name}.`);
-          console.debug(params);
+          this.moduleGraphStore.trackName = params.name;
         }
       },
       updateMarker(): void {
