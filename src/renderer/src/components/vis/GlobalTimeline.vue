@@ -19,17 +19,6 @@
 
   type Slot = "FIRST" | "SECOND";
 
-  const tooltipFormatter = (params): string => {
-    let message = "";
-    message += `<strong>Frame ${params[0].axisValueLabel}</strong>`;
-    params.forEach(param => {
-      message += `<br/>${param.marker}${param.seriesName}: <strong>${(
-        param.value[param.seriesIndex + 1] / 1000000
-      ).toFixed(2)}</strong> ms`;
-    });
-    return message;
-  };
-
   function renderTrackItem(
     params: CustomSeriesRenderItemParams,
     api: CustomSeriesRenderItemAPI
@@ -229,7 +218,7 @@
           },
           tooltip: {
             trigger: "axis",
-            formatter: tooltipFormatter,
+            formatter: this.tooltipFormatter,
             // @ts-expect-error I don't care!
             valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
             position: (pt: [number, number]): (string | number)[] => {
@@ -452,6 +441,28 @@
           // TODO: load boxplots
           this.moduleGraphStore.trackName = params.name;
         }
+      },
+      tooltipFormatter(params): string {
+        const frame = params[0].axisValue;
+        const tracks = this.moduleGraphStore.getTracksByFrame(frame);
+        let message = "";
+        message += `<div class="mb-1">`;
+        message += `<strong>Frame ${frame}</strong>`;
+        message += `</div>`;
+        params.forEach(param => {
+          message += `<div class="mb-1">`;
+          message += `${param.marker}${param.seriesName}: `;
+          message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
+          message += "</div>";
+        });
+
+        // trick to reverse without mutating: create new array!
+        [...tracks].reverse().forEach(track => {
+          message += `<div class="mb-1">`;
+          message += `<span style="color:white;padding-left:5px;padding-right:5px;border-radius:5px;background-color:${track.color}">${track.ranges[0].label}</span>`;
+          message += `</div>`;
+        });
+        return message;
       },
       updateMarker(): void {
         const vc = this.$refs.globalTimeline as typeof VChart;
