@@ -93,8 +93,8 @@ export default function Legend(
     const thresholds = color.thresholds
       ? color.thresholds() // scaleQuantize
       : color.quantiles
-      ? color.quantiles() // scaleQuantile
-      : color.domain(); // scaleThreshold
+        ? color.quantiles() // scaleQuantile
+        : color.domain(); // scaleThreshold
 
     const thresholdFormat =
       tickFormat === undefined ? d => d : typeof tickFormat === "string" ? d3.format(tickFormat) : tickFormat;
