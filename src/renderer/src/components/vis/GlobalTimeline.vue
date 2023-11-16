@@ -154,12 +154,6 @@
       }
     },
     watch: {
-      async chartMode() {
-        this.initChart();
-
-        await this.$nextTick();
-        this.updateMarker();
-      },
       async showMinMax() {
         this.updateMarker();
       },
@@ -251,7 +245,7 @@
             {
               gridIndex: 0,
               min: 0,
-              max: this.frames.at(-1)![0],
+              max: this.frames.at(-1),
               type: "value",
               alignTicks: true,
               axisLine: {onZero: true},
@@ -260,7 +254,7 @@
             {
               gridIndex: 1,
               min: 0,
-              max: this.frames.at(-1)![0],
+              max: this.frames.at(-1),
               type: "value",
               alignTicks: true,
               axisLine: {onZero: true}

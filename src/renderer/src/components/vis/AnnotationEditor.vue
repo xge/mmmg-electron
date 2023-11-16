@@ -19,6 +19,12 @@
           this.moduleGraphStore.setAnnotations(value);
         }
       },
+      frames() {
+        return Array.from(new Set(this.globalData.frametime.map(f => f.frame)));
+      },
+      globalData() {
+        return this.moduleGraphStore.globalData;
+      },
       options() {
         return this.moduleGraphStore.panelDefaultOptions;
       },
@@ -113,10 +119,16 @@
                     <input type="text" class="form-control" v-model.lazy="range.label" />
                   </td>
                   <td>
-                    <input type="number" class="form-control" v-model.lazy="range.start" min="1" />
+                    <input type="number" class="form-control" v-model.lazy="range.start" min="1" :max="range.end - 1" />
                   </td>
                   <td>
-                    <input type="number" class="form-control" v-model.lazy="range.end" min="1" />
+                    <input
+                      type="number"
+                      class="form-control"
+                      v-model.lazy="range.end"
+                      :min="range.start + 1"
+                      :max="frames.at(-1)"
+                    />
                   </td>
                   <td>
                     <button class="btn btn-danger" type="button" @click="track.ranges.splice(i, 1)">
