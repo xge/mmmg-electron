@@ -68,7 +68,7 @@
     "image-ms-ssim": "^0.2.0",
     "image-resize-linear": "^0.1.0",
     "jspanel4": "^4.16.1",
-    "p-queue": "^7.4.1",
+    "p-queue": "^8.0.0",
     "pinia": "^2.1.7",
     "vue": "^3.3.11",
     "vue-diff": "^1.2.4",
