@@ -3,7 +3,7 @@
   import {defineComponent} from "vue";
   import JsPanel from "./JsPanel.vue";
 
-  import type {EChartsOption} from "echarts/types/dist/shared";
+  import type {EChartsOption} from "echarts";
   import VChart, {THEME_KEY} from "vue-echarts";
 
   export default defineComponent({

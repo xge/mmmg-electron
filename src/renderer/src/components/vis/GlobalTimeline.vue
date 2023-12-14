@@ -1,7 +1,7 @@
 <script lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import {graphic} from "echarts";
-  import type {ECElementEvent} from "echarts/core";
+  import type {ECElementEvent} from "echarts";
   import type {
     BarSeriesOption,
     CustomSeriesOption,
@@ -288,14 +288,12 @@
             },
             {
               type: "slider",
-              realtime: false,
               filterMode: "weakFilter",
               top: "60%",
               xAxisIndex: [0, 1]
             },
             {
               type: "slider",
-              realtime: false,
               filterMode: "none",
               right: "7%",
               top: "7%",
@@ -410,6 +408,7 @@
         const vc = this.$refs.globalTimeline as typeof VChart;
         vc.dispatchAction({
           type: "dataZoom",
+          dataZoomIndex: 0,
           startValue: frame - 90,
           endValue: frame + 90
         });
@@ -432,6 +431,15 @@
             this.moduleGraphStore.loadDiff(this.currentFrame, frame);
           }
         } else if (params.componentType === "series" && params.componentSubType === "custom") {
+          const start = params.data[params.dimensionNames!.indexOf("start")];
+          const end = params.data[params.dimensionNames!.indexOf("end")];
+          const vc = this.$refs.globalTimeline as typeof VChart;
+          vc.dispatchAction({
+            type: "dataZoom",
+            dataZoomIndex: 0,
+            startValue: start,
+            endValue: end
+          });
           // TODO: load boxplots
           this.moduleGraphStore.trackName = params.name;
         }
