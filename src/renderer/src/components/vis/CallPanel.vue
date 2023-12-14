@@ -2,16 +2,15 @@
   import {graphic} from "echarts/core";
   import type {
     EChartsOption,
-    GridOption,
+    GridComponentOption,
     LineSeriesOption,
-    MarkLineOption,
-    XAXisOption,
-    YAXisOption,
-    TitleOption,
-    TooltipFormatterCallback,
-    TopLevelFormatterParams,
-    CallbackDataParams
-  } from "echarts/types/dist/shared";
+    MarkLineComponentOption,
+    XAXisComponentOption,
+    YAXisComponentOption,
+    TitleComponentOption,
+    TooltipComponentFormatterCallback
+  } from "echarts";
+  import type {CallbackDataParams, TopLevelFormatterParams} from "echarts/types/dist/shared";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import type {History, HistoryFrame, ModuleGraphCall} from "@types";
@@ -35,7 +34,7 @@
     return [...range(start, end)];
   }
 
-  const tooltipFormatter: TooltipFormatterCallback<TopLevelFormatterParams> = (
+  const tooltipFormatter: TooltipComponentFormatterCallback<TopLevelFormatterParams> = (
     params: CallbackDataParams | CallbackDataParams[]
   ): string => {
     if (typeof params === "string") {
@@ -145,7 +144,7 @@
           q.add(() => window.api.getHistory(this.parent, this.secondFrame), {priority: 1})
         ]);
       },
-      makeCurrentFrameMarker(x: number, name: string): MarkLineOption {
+      makeCurrentFrameMarker(x: number, name: string): MarkLineComponentOption {
         return {
           symbol: "none",
           lineStyle: {
@@ -331,7 +330,7 @@
           symbol: "none"
         };
       },
-      makeXAxisOption(data: number[], gridIdx: number, slot: Slot): XAXisOption {
+      makeXAxisOption(data: number[], gridIdx: number, slot: Slot): XAXisComponentOption {
         return {
           type: "category",
           data: data,
@@ -345,7 +344,7 @@
           }
         };
       },
-      makeYAxisOption(gridIdx: number): YAXisOption {
+      makeYAxisOption(gridIdx: number): YAXisComponentOption {
         return {
           type: "value",
           gridIndex: gridIdx,
@@ -378,12 +377,12 @@
           frameNumbersCurrent.includes(g.frame)
         );
 
-        const xAxes: XAXisOption[] = [];
-        const yAxes: YAXisOption[] = [];
-        const grids: GridOption[] = [];
+        const xAxes: XAXisComponentOption[] = [];
+        const yAxes: YAXisComponentOption[] = [];
+        const grids: GridComponentOption[] = [];
         const series: LineSeriesOption[] = [];
         const legendData: string[] = [];
-        const titles: TitleOption[] = [];
+        const titles: TitleComponentOption[] = [];
 
         let xidx = 0;
         let yidx = 0;
@@ -422,12 +421,12 @@
             bottom: 0,
             show: true,
             containLabel: true
-          } as GridOption);
+          } as GridComponentOption);
 
           titles.push({
             text: cb,
             top: top
-          } as TitleOption);
+          } as TitleComponentOption);
         });
 
         const legendSelected = {};

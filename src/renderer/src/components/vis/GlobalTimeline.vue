@@ -1,7 +1,6 @@
 <script lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import {graphic} from "echarts";
-  import type {ECElementEvent} from "echarts";
   import type {
     BarSeriesOption,
     CustomSeriesOption,
@@ -11,8 +10,9 @@
     CustomSeriesRenderItemReturn,
     EChartsOption,
     LineSeriesOption,
-    MarkLineOption
-  } from "echarts/types/dist/shared";
+    ECElementEvent,
+    MarkLineComponentOption
+  } from "echarts";
   import {defineComponent} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
   import ScreenshotComponent from "./ScreenshotComponent.vue";
@@ -469,7 +469,7 @@
       updateMarker(): void {
         const vc = this.$refs.globalTimeline as typeof VChart;
         const series: BarSeriesOption[] = [];
-        const data: MarkLineOption["data"] = [];
+        const data: MarkLineComponentOption["data"] = [];
         data.push({
           xAxis: this.currentFrame,
           lineStyle: {
