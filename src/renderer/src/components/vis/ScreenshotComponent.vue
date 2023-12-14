@@ -53,7 +53,7 @@
       }
     },
     methods: {
-      empty(o: {}): boolean {
+      empty(o: object): boolean {
         return Object.keys(o).length === 0;
       },
       getRed(value: number) {

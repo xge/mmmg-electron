@@ -8,8 +8,7 @@ import type {
   ModuleGraph,
   ModuleGraphCall,
   Metric,
-  Track,
-  FrameRange
+  Track
 } from "@types";
 import PQueue from "p-queue";
 
