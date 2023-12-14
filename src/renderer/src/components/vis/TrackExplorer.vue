@@ -67,12 +67,17 @@
     },
     methods: {
       transformDataset() {
+        const ft = this.moduleGraphStore.globalData.frametime.map(f => f.total_time / 1000000);
+        const ftgl = this.moduleGraphStore.globalData.frametime_gl.map(f => f.total_time / 1000000);
+        console.assert(ft.length === ftgl.length);
+
         const dataset: (string | number)[][] = [];
         dataset.push(["label", "api", "frametime"]);
         this.track.ranges.forEach(r => {
-          const d = this.moduleGraphStore.getFramesByRange(r);
-          d.frametime.forEach(ft => dataset.push([r.label, "CPU", ft.total_time / 1000000]));
-          d.frametime_gl.forEach(ft => dataset.push([r.label, "GPU", ft.total_time / 1000000]));
+          for (let i = r.start; i <= r.end; i++) {
+            dataset.push([r.label, "CPU", ft[i]]);
+            dataset.push([r.label, "GPU", ftgl[i]]);
+          }
         });
         this.dataset = dataset;
       },

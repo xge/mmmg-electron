@@ -161,14 +161,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       }
     },
     setAnnotations(value: Annotations) {
-      console.log("Store: annotations dirty");
       this.annotations = value;
-    },
-    getFramesByRange(range: FrameRange): GlobalData {
-      return {
-        frametime: this.globalData.frametime.filter(ft => ft.frame >= range.start && ft.frame <= range.end),
-        frametime_gl: this.globalData.frametime_gl.filter(ft => ft.frame >= range.start && ft.frame <= range.end)
-      } as GlobalData;
     },
     getTracksByFrame(frame: number): Track[] {
       const result: Track[] = [];
