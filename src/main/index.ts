@@ -317,15 +317,15 @@ function findClosestBefore(needle: number, stack: number[]): number {
   return f;
 }
 
-async function getImg(_event: IpcMainInvokeEvent, frame: number, fullscreen = false): Promise<string> {
+async function getImg(_event: IpcMainInvokeEvent, frame: number, fullscreen = false): Promise<Image> {
   const ev = getScreenshotForFrame(frame);
   const img = screenshots.get(ev)!;
   if (fullscreen) {
     return pool_i.exec<typeof load>("load", [img.path, true]).then(img => {
-      return img.b64;
+      return img;
     });
   } else {
-    return img.b64;
+    return img;
   }
 }
 

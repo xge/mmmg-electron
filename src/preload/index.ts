@@ -1,6 +1,6 @@
 import {electronAPI} from "@electron-toolkit/preload";
 import {contextBridge, ipcRenderer} from "electron";
-import type {GlobalResult, GraphDiff, History, Metric, ModuleGraph, CheckResult, Annotations} from "@types";
+import type {GlobalResult, GraphDiff, History, Image, Metric, ModuleGraph, CheckResult, Annotations} from "@types";
 
 export interface API {
   openDataDir: () => Promise<string>;
@@ -9,7 +9,7 @@ export interface API {
   getGlobalData: () => Promise<GlobalResult>;
   getSsim: (first: number, second: number) => Promise<number>;
   loadFrameData: (frame: number, metric: Metric) => Promise<ModuleGraph>;
-  getImg: (frame: number, fullscreen?: boolean) => Promise<string>;
+  getImg: (frame: number, fullscreen?: boolean) => Promise<Image>;
   getHistory: (parent: string, frame: number) => Promise<History>;
   getDiff: (first: number, second: number, metric: Metric) => Promise<GraphDiff>;
   saveTransformerScript: (filename: string) => Promise<void>;

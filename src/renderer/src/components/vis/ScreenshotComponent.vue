@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type {Image} from "@types";
   import {defineComponent} from "vue";
   import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
@@ -16,8 +17,8 @@
       return {moduleGraphStore};
     },
     data: () => ({
-      first: "-1",
-      second: "-1"
+      first: {} as Image,
+      second: {} as Image
     }),
     computed: {
       currentFrame() {
@@ -38,20 +39,23 @@
     watch: {
       currentFrame() {
         if (this.currentFrame === -1) {
-          this.first = "-1";
+          this.first = {} as Image;
           return;
         }
         q.add(() => window.api.getImg(this.currentFrame), {priority: 1}).then(result => (this.first = result!));
       },
       secondFrame() {
         if (this.secondFrame === -1) {
-          this.second = "-1";
+          this.second = {} as Image;
           return;
         }
         q.add(() => window.api.getImg(this.secondFrame), {priority: 1}).then(result => (this.second = result!));
       }
     },
     methods: {
+      empty(o: {}): boolean {
+        return Object.keys(o).length === 0;
+      },
       getRed(value: number) {
         const c = scaleSequential(interpolateRdBu);
         return `background-color: ${c(value)}; color: black;`;
@@ -60,22 +64,32 @@
   });
 </script>
 <template>
-  <div v-if="second === '-1' && first === '-1'" class="placeholder mt-2">No screenshot selected.</div>
-  <img v-if="second === '-1' && first !== '-1'" :src="first" class="img-fluid" />
-  <div v-if="second !== '-1'" class="comp">
-    <ImgComparisonSlider hover="hover">
-      <img slot="first" :src="first" class="img-fluid" />
-      <img slot="second" :src="second" class="img-fluid" />
-    </ImgComparisonSlider>
-    <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
-      MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}
+  <div class="screenshot-panel">
+    <div v-if="empty(second) && empty(first)" class="placeholder mt-2">No screenshot selected.</div>
+    <img v-if="empty(second) && !empty(first)" :src="first.b64" class="img-fluid" />
+    <div v-if="!empty(second)">
+      <ImgComparisonSlider hover="hover">
+        <img slot="first" :src="first.b64" class="img-fluid" />
+        <img slot="second" :src="second.b64" class="img-fluid" />
+      </ImgComparisonSlider>
+      <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
+        MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}
+      </div>
     </div>
-    <div class="event first">Event {{ moduleGraphStore.currentEvent.frame }}</div>
-    <div class="event second">Event {{ moduleGraphStore.secondEvent.frame }}</div>
+    <button v-if="!empty(first)" class="btn btn-secondary btn-zoom-in" type="button" @click="fullscreen = true">
+      <i class="bi bi-zoom-in" />
+    </button>
+    <div class="event first" v-if="!empty(first)">
+      Screenshot for
+      <br />
+      Frame {{ first.frame }}
+    </div>
+    <div class="event second" v-if="!empty(second)">
+      Screenshot for
+      <br />
+      Frame {{ second.frame }}
+    </div>
   </div>
-  <button v-if="first !== '-1'" class="btn btn-secondary btn-zoom-in" type="button" @click="fullscreen = true">
-    <i class="bi bi-zoom-in" />
-  </button>
   <fullscreen-image v-if="fullscreen" :show="fullscreen" />
 </template>
 
@@ -91,7 +105,7 @@
     text-align: center;
   }
 
-  .comp {
+  .screenshot-panel {
     overflow: hidden;
     position: relative;
     z-index: 1;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type {Image} from "@types";
   import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
   import {defineComponent} from "vue";
@@ -13,8 +14,8 @@
       return {moduleGraphStore};
     },
     data: () => ({
-      first: "-1",
-      second: "-1",
+      first: {} as Image,
+      second: {} as Image,
       loading: true
     }),
     computed: {
@@ -34,9 +35,13 @@
       }
     },
     mounted() {
-      q.add(() => window.api.getImg(this.currentFrame, true), {priority: 1}).then(result => (this.first = result!));
+      q.add(() => window.api.getImg(this.currentFrame, true), {priority: 1}).then(
+        result => (this.first = result as Image)
+      );
       if (this.secondFrame > -1) {
-        q.add(() => window.api.getImg(this.secondFrame, true), {priority: 1}).then(result => (this.second = result!));
+        q.add(() => window.api.getImg(this.secondFrame, true), {priority: 1}).then(
+          result => (this.second = result as Image)
+        );
       }
       q.onIdle().then(() => (this.loading = false));
     }
@@ -54,14 +59,26 @@
       <button class="btn btn-secondary btn-zoom-out" type="button" @click="show = false">
         <i class="bi bi-zoom-out" />
       </button>
-      <img v-if="second === '-1'" :src="first" />
-      <div v-if="second !== '-1'" class="comp">
+      <img v-if="Object.keys(second).length === 0" :src="first.b64" />
+      <div v-if="Object.keys(second).length > 0" class="comp">
         <ImgComparisonSlider hover="hover">
-          <img slot="first" :src="first" />
-          <img slot="second" :src="second" />
+          <img slot="first" :src="first.b64" />
+          <img slot="second" :src="second.b64" />
         </ImgComparisonSlider>
-        <div class="event first">Event {{ moduleGraphStore.currentEvent.frame }}</div>
-        <div class="event second">Event {{ moduleGraphStore.secondEvent.frame }}</div>
+      </div>
+      <div class="event first" v-if="Object.keys(first).length > 0">
+        Event {{ moduleGraphStore.currentEvent.frame }}
+        <br />
+        Frame {{ first.frame }}
+        <br />
+        Path {{ first.path }}
+      </div>
+      <div class="event second" v-if="Object.keys(second).length > 0">
+        Event {{ moduleGraphStore.secondEvent.frame }}
+        <br />
+        Frame {{ second.frame }}
+        <br />
+        Path {{ second.path }}
       </div>
     </div>
   </div>
