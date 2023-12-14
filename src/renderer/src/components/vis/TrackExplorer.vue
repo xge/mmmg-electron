@@ -63,6 +63,9 @@
       },
       trackNames() {
         return this.tracks.map(t => t.name);
+      },
+      trackLabel() {
+        return this.moduleGraphStore.trackLabel;
       }
     },
     methods: {
@@ -81,7 +84,7 @@
         });
         this.dataset = dataset;
       },
-      setOption() {
+      async setOption() {
         const re = this.filterBy.length > 0 ? new RegExp(this.filterBy) : new RegExp(".*");
         const opt = {
           dataset: [
@@ -227,6 +230,21 @@
           ]
         } as EChartsOption;
         this.option = opt;
+
+        if (this.trackLabel.length > 0) {
+          await this.$nextTick();
+          this.zoomTo(this.trackLabel);
+        }
+      },
+      zoomTo(label: string): void {
+        const idx = this.track.ranges.map(r => r.label).indexOf(label);
+        const vc = this.$refs.vcTrackExplorer as typeof VChart;
+        vc.dispatchAction({
+          type: "dataZoom",
+          dataZoomIndex: 0,
+          startValue: idx,
+          endValue: idx
+        });
       }
     },
     watch: {
@@ -236,6 +254,9 @@
       trackName() {
         this.transformDataset();
         this.setOption();
+      },
+      trackLabel() {
+        this.zoomTo(this.trackLabel);
       }
     }
   });

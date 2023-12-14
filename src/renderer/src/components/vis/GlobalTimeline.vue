@@ -433,6 +433,7 @@
         } else if (params.componentType === "series" && params.componentSubType === "custom") {
           const start = params.data[params.dimensionNames!.indexOf("start")];
           const end = params.data[params.dimensionNames!.indexOf("end")];
+          const label = params.data[params.dimensionNames!.indexOf("label")];
           const vc = this.$refs.globalTimeline as typeof VChart;
           vc.dispatchAction({
             type: "dataZoom",
@@ -440,8 +441,9 @@
             startValue: start,
             endValue: end
           });
-          // TODO: load boxplots
+          // load boxplots
           this.moduleGraphStore.trackName = params.name;
+          this.moduleGraphStore.trackLabel = label;
         }
       },
       tooltipFormatter(params): string {

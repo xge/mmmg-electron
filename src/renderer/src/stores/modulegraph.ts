@@ -60,7 +60,8 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       selectedCalls: new Set<string>(),
       selectedParamDiffs: new Set<string>(),
       ssim: {} as {[key: number]: number},
-      trackName: "Default"
+      trackName: "Default",
+      trackLabel: ""
     };
   },
   actions: {
