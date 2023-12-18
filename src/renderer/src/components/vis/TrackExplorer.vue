@@ -85,7 +85,7 @@
         this.dataset = dataset;
       },
       async setOption() {
-        const re = this.filterBy.length > 0 ? new RegExp(this.filterBy) : new RegExp(".*");
+        const re = this.filterBy.length > 0 ? new RegExp(this.filterBy, "gi") : new RegExp(".*");
         const opt = {
           dataset: [
             {
@@ -231,7 +231,7 @@
         } as EChartsOption;
         this.option = opt;
 
-        if (this.trackLabel.length > 0) {
+        if (this.trackLabel.length > 0 && this.filterBy.length === 0) {
           await this.$nextTick();
           this.zoomTo(this.trackLabel);
         }
