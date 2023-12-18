@@ -67,16 +67,20 @@
         </ImgComparisonSlider>
       </div>
       <div class="event first" v-if="Object.keys(first).length > 0">
+        Frame {{ currentFrame }}
+        <br />
         Event {{ moduleGraphStore.currentEvent.frame }}
         <br />
-        Frame {{ first.frame }}
+        Frame ID {{ first.frame }}
         <br />
         Path {{ first.path }}
       </div>
       <div class="event second" v-if="Object.keys(second).length > 0">
+        Frame {{ secondFrame }}
+        <br />
         Event {{ moduleGraphStore.secondEvent.frame }}
         <br />
-        Frame {{ second.frame }}
+        Frame ID {{ second.frame }}
         <br />
         Path {{ second.path }}
       </div>

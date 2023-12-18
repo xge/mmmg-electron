@@ -98,14 +98,39 @@
       call() {
         return this.moduleGraphStore.moduleGraph.calls.filter(c => c.parent === this.parent)[0] as ModuleGraphCall;
       },
+      callbacks() {
+        return Array.from(new Set(this.currentFrames.map(f => f.name)));
+      },
       callOptions() {
         return {
           config: this.options,
-          headerTitle: this.call.parent
+          headerTitle: this.call.parent,
+          contentSize: {
+            width: "1280px",
+            height: "380px"
+          }
         };
       },
       currentFrame() {
         return this.moduleGraphStore.currentFrame;
+      },
+      currentFrames() {
+        return this.currentHistory.frames.filter(f => f.api === this.api);
+      },
+      dzStart() {
+        return Math.max(0, this.currentFrame - 30);
+      },
+      dzEnd() {
+        return Math.min(Math.max(...this.currentFrames.map(f => f.frame)), this.currentFrame + 30);
+      },
+      frameNumbersCurrent() {
+        return pad(this.currentFrame, 90);
+      },
+      global_cpu() {
+        return this.moduleGraphStore.globalData.frametime.filter(g => this.frameNumbersCurrent.includes(g.frame));
+      },
+      global_gpu() {
+        return this.moduleGraphStore.globalData.frametime_gl.filter(g => this.frameNumbersCurrent.includes(g.frame));
       },
       metric() {
         return this.moduleGraphStore.metric;
@@ -128,14 +153,15 @@
         this.updateChart();
       }
     },
-    async mounted() {
-      await this.loadData().then(data => {
+    mounted() {
+      this.loadData().then(data => {
         this.currentHistory = data[0]!;
         this.secondHistory = data[1]!;
+        this.vChartHeight = this.callbacks.length * 200;
+        const el = this.$refs.main as HTMLElement;
+        el.style.height = `${Math.max(500, this.currentHistory.callbacks.length * 250)}px`;
+        this.updateChart();
       });
-      const el = this.$refs.main as HTMLElement;
-      el.style.height = `${Math.max(336, this.currentHistory.callbacks.length * 180)}px`;
-      this.updateChart();
     },
     methods: {
       async loadData(): Promise<(void | History)[]> {
@@ -362,21 +388,6 @@
         };
       },
       updateChart() {
-        const currentFrames = this.currentHistory.frames.filter(f => f.api === this.api);
-
-        const dzStart = Math.max(0, this.currentFrame - 30);
-        const dzEnd = Math.min(Math.max(...currentFrames.map(f => f.frame)), this.currentFrame + 30);
-
-        const callbacks: string[] = Array.from(new Set(currentFrames.map(f => f.name)));
-
-        const frameNumbersCurrent: number[] = pad(this.currentFrame, 90);
-        const global_cpu = this.moduleGraphStore.globalData.frametime.filter(g =>
-          frameNumbersCurrent.includes(g.frame)
-        );
-        const global_gl = this.moduleGraphStore.globalData.frametime_gl.filter(g =>
-          frameNumbersCurrent.includes(g.frame)
-        );
-
         const xAxes: XAXisComponentOption[] = [];
         const yAxes: YAXisComponentOption[] = [];
         const grids: GridComponentOption[] = [];
@@ -387,17 +398,17 @@
         let xidx = 0;
         let yidx = 0;
 
-        callbacks.forEach((cb, idx) => {
+        this.callbacks.forEach((cb, idx) => {
           const ref_data =
-            this.api === "CPU" ? global_cpu.map(cpu => cpu.total_time) : global_gl.map(gl => gl.total_time);
+            this.api === "CPU" ? this.global_cpu.map(cpu => cpu.total_time) : this.global_gpu.map(gl => gl.total_time);
           const global_data = this.makeGlobalReference(cb, ref_data, xidx, yidx);
           series.push(global_data);
           legendData.push(global_data.name! as string);
 
-          xAxes.push(this.makeXAxisOption(frameNumbersCurrent, idx, "FIRST"));
+          xAxes.push(this.makeXAxisOption(this.frameNumbersCurrent, idx, "FIRST"));
           yAxes.push(this.makeYAxisOption(idx));
 
-          const s = this.makeSeries(frameNumbersCurrent, currentFrames, cb, xidx, yidx, "FIRST");
+          const s = this.makeSeries(this.frameNumbersCurrent, this.currentFrames, cb, xidx, yidx, "FIRST");
           series.push(...s.series);
 
           xidx += 1;
@@ -412,15 +423,15 @@
           }
           yidx += 1;
 
-          const top = 25 + idx * (336 / 2);
+          const top = 50 + idx * 200;
           grids.push({
             top: top,
             height: 150,
-            left: 150,
+            left: 250,
             right: 15,
             bottom: 0,
             show: true,
-            containLabel: true
+            containLabel: false
           } as GridComponentOption);
 
           titles.push({
@@ -447,17 +458,14 @@
               `${((value as number) / 1000000).toFixed(2)} ms`,
             axisPointer: {
               type: "cross"
-            },
-            position: (pt: [number, number]): (string | number)[] => {
-              return [pt[0] + 25, "25%"];
             }
           },
           dataZoom: [
             {
               type: "inside",
               rangeMode: ["value", "value"],
-              startValue: frameNumbersCurrent.indexOf(dzStart),
-              endValue: frameNumbersCurrent.indexOf(dzEnd),
+              startValue: this.frameNumbersCurrent.indexOf(this.dzStart),
+              endValue: this.frameNumbersCurrent.indexOf(this.dzEnd),
               xAxisIndex: xAxes.map((_value, index) => index)
             }
           ],
@@ -483,7 +491,9 @@
           },
           grid: grids
         } as EChartsOption;
-        console.debug(`CallPanel for ${this.parent} at f${this.currentFrame} is zoomed to [${dzStart},${dzEnd}].`);
+        console.debug(
+          `CallPanel for ${this.parent} at f${this.currentFrame} is zoomed to [${this.dzStart},${this.dzEnd}].`
+        );
       }
     }
   });
@@ -513,13 +523,13 @@
         </div>
       </header>
       <main ref="main">
-        <v-chart :option="option" autoresize class="chart" />
+        <v-chart :option="option" autoresize />
       </main>
     </div>
   </JsPanel>
 </template>
 
-<style lang="scss">
+<style lang="scss" scoped>
   .CallDetail {
     color: white;
   }
@@ -534,7 +544,7 @@
   }
 
   .CallDetail > main {
-    height: 336px;
+    min-height: 380px;
   }
 
   span.ref-marker {

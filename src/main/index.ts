@@ -214,8 +214,7 @@ async function loadData(_event: IpcMainInvokeEvent, directory: string): Promise<
   console.time("loadData");
   const directory_content = await fs.promises.readdir(directory);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const promises: any[] = [];
+  const promises: workerpool.Promise<void, typeof load>[] = [];
   directory_content
     .filter(file => file.endsWith(".png"))
     .forEach(filename => {
