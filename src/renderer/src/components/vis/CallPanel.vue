@@ -157,7 +157,6 @@
       this.loadData().then(data => {
         this.currentHistory = data[0]!;
         this.secondHistory = data[1]!;
-        this.vChartHeight = this.callbacks.length * 200;
         const el = this.$refs.main as HTMLElement;
         el.style.height = `${Math.max(500, this.currentHistory.callbacks.length * 250)}px`;
         this.updateChart();

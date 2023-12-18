@@ -3,7 +3,6 @@
   import {defineComponent} from "vue";
   import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
-  import {interpolateRdBu, scaleSequential} from "d3";
   import FullscreenImage from "./FullscreenImage.vue";
 
   export default defineComponent({
@@ -55,10 +54,6 @@
     methods: {
       empty(o: object): boolean {
         return Object.keys(o).length === 0;
-      },
-      getRed(value: number) {
-        const c = scaleSequential(interpolateRdBu);
-        return `background-color: ${c(value)}; color: black;`;
       }
     }
   });
@@ -72,9 +67,7 @@
         <img slot="first" :src="first.b64" class="img-fluid" />
         <img slot="second" :src="second.b64" class="img-fluid" />
       </ImgComparisonSlider>
-      <div class="comp-ssim" :style="getRed(moduleGraphStore.diff.ssim)">
-        MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}
-      </div>
+      <div class="comp-ssim">MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}</div>
     </div>
     <button v-if="!empty(first)" class="btn btn-secondary btn-zoom-in" type="button" @click="fullscreen = true">
       <i class="bi bi-zoom-in" />
@@ -116,6 +109,7 @@
   .comp-ssim {
     padding: 2px;
     color: var(--bs-white);
+    background-color: var(--bs-primary);
     position: absolute;
     left: 0;
     top: 0;
