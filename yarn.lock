@@ -1005,13 +1005,6 @@
   resolved "https://registry.yarnpkg.com/@types/web-bluetooth/-/web-bluetooth-0.0.14.tgz#94e175b53623384bff1f354cdb3197a8d63cdbe5"
   integrity sha512-5d2RhCard1nQUC3aHcq/gHzWYO6K0WJmAbjO7mQJgCQKtZpgXxv1rOM6O/dBDhDYYVutk1sciOgNSe+5YyfM8A==
 
-"@types/workerpool@^6.4.7":
-  version "6.4.7"
-  resolved "https://registry.yarnpkg.com/@types/workerpool/-/workerpool-6.4.7.tgz#f486a08d81fb785b3605da49f0552614c4866c23"
-  integrity sha512-DI2U4obcMzFViyNjLw0xXspim++qkAJ4BWRdYPVMMFtOpTvMr6PAk3UTZEoSqnZnvgUkJ3ck97Ybk+iIfuJHMg==
-  dependencies:
-    "@types/node" "*"
-
 "@types/yauzl@^2.9.1":
   version "2.10.0"
   resolved "https://registry.yarnpkg.com/@types/yauzl/-/yauzl-2.10.0.tgz#b3248295276cf8c6f153ebe6a9aba0c988cb2599"
@@ -4884,10 +4877,10 @@ which@^2.0.1:
   dependencies:
     isexe "^2.0.0"
 
-workerpool@^8.0.0:
-  version "8.0.0"
-  resolved "https://registry.yarnpkg.com/workerpool/-/workerpool-8.0.0.tgz#9b6d0c8c4045560537e34ccfabe918d8669e8a90"
-  integrity sha512-aoLtwqMXoYVA1JV+t8uCLo7sXkF4Q1Ijrn7954X2IVyysk2bv2Il7C9sVJH8xk9xJAL0FNgR+hPOhmvnMk/P5Q==
+workerpool@^9.0.0:
+  version "9.0.0"
+  resolved "https://registry.yarnpkg.com/workerpool/-/workerpool-9.0.0.tgz#3a7fd6c30c0622daee4cd5337a8ec9f3495105e8"
+  integrity sha512-n9HuWhkRjJ6HdtCryP7OBYZF0ZwVLUfFJ5KC9X6zxAszGFBZqOPNiBakAZxQQJE41cmvq1ZT0Uvkqqq/Lisv3Q==
 
 wrap-ansi@^7.0.0:
   version "7.0.0"
