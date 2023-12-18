@@ -2,7 +2,7 @@
   import {defineComponent} from "vue";
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import JsPanel from "./JsPanel.vue";
-  import {Module, ModuleParamDiff} from "@types";
+  import type {Module, ModuleParamDiff} from "@types";
 
   export default defineComponent({
     name: "ParamDiffPanel",

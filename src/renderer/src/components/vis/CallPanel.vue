@@ -482,7 +482,7 @@
             // orient: "vertical"
           },
           grid: grids
-        };
+        } as EChartsOption;
         console.debug(`CallPanel for ${this.parent} at f${this.currentFrame} is zoomed to [${dzStart},${dzEnd}].`);
       }
     }
@@ -513,7 +513,6 @@
         </div>
       </header>
       <main ref="main">
-        <!-- @vue-expect-error Problem with `option` in ECharts typing. -->
         <v-chart :option="option" autoresize class="chart" />
       </main>
     </div>

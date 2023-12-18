@@ -287,7 +287,6 @@
       </div>
       <div class="row chart">
         <div v-if="trackName.length > 0">
-          <!-- @vue-expect-error Problem with `option` in ECharts typing. -->
           <v-chart :option="option" autoresize ref="vcTrackExplorer" />
         </div>
       </div>

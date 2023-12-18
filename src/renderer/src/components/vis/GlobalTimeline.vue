@@ -619,7 +619,6 @@
           </div>
         </form>
       </div>
-      <!-- @vue-expect-error Problem with `option` in ECharts typing. -->
       <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="selectFrame" />
       <div class="ControlsContainer">
         <ScreenshotComponent />
