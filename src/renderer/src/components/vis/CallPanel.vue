@@ -513,6 +513,7 @@
         </div>
       </header>
       <main ref="main">
+        <!-- @vue-expect-error Problem with `option` in ECharts typing. -->
         <v-chart :option="option" autoresize class="chart" />
       </main>
     </div>
