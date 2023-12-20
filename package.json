@@ -23,7 +23,7 @@
     "email": "gitlab@xgerdax.de"
   },
   "devDependencies": {
-    "@electron-toolkit/eslint-config": "^1.0.1",
+    "@electron-toolkit/eslint-config": "^1.0.2",
     "@electron-toolkit/tsconfig": "^1.0.1",
     "@rushstack/eslint-patch": "^1.6.1",
     "@tsconfig/recommended": "^1.0.3",
@@ -50,8 +50,8 @@
     "vue-tsc": "^1.8.25"
   },
   "dependencies": {
-    "@electron-toolkit/preload": "^2.0.0",
-    "@electron-toolkit/utils": "^2.0.1",
+    "@electron-toolkit/preload": "^3.0.0",
+    "@electron-toolkit/utils": "^3.0.0",
     "@img-comparison-slider/vue": "^8.0.0",
     "@manufac/echarts-simple-transform": "^2.0.10",
     "@pintora/dagre": "^0.10.10",
@@ -69,11 +69,11 @@
     "jspanel4": "^4.16.1",
     "p-queue": "^8.0.1",
     "pinia": "^2.1.7",
-    "vue": "^3.3.12",
+    "vue": "^3.3.13",
     "vue-diff": "^1.2.4",
     "vue-echarts": "^6.6.5",
     "vue-json-pretty": "^2.3.0",
     "vue-router": "^4.2.5",
-    "workerpool": "^9.0.0"
+    "workerpool": "^9.0.3"
   }
 }
