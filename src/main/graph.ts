@@ -12,7 +12,6 @@ import {
 type AnnotateOpts = {
   perf_log: PerfLogRow[];
   frame: number;
-  history_size: number;
   metric: Metric;
 };
 
@@ -159,19 +158,14 @@ export default class Graph {
   }
 
   /**
-   * Mutates the graph to include performance data for frame `frame` ± `history_size`.
+   * Mutates the graph to include performance data for frame `frame`.
    * @param opts Config options.
    */
   private annotate(opts: AnnotateOpts): void {
     const perf_log = opts.perf_log;
     const frame = opts.frame;
-    const history_size = opts.history_size;
     const metric = opts.metric;
-
-    const start = Math.max(0, frame - history_size);
-    const end = frame; // Remember: this is not getHistory(). This is only getTemp()!
-
-    const performance_data = perf_log.filter(row => row.frame > start && row.frame <= end);
+    const performance_data = perf_log.filter(row => row.frame === opts.frame);
 
     // to prevent nans, coerce to 0.0 in case `performance_data` is empty
     const frame_data = performance_data.filter(r => r.frame === frame).map(r => r[metric]);

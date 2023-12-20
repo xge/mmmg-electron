@@ -145,9 +145,9 @@ export function parse(path: string): Promise<Result> {
         }
       })
       .on("end", () => {
-        console.timeEnd("parse-csv");
         const eventsResult = handleEvents(events);
         const globalResult = handleGlobals(global, eventsResult);
+        console.timeEnd("parse-csv");
         resolve({
           global_log: globalResult,
           events: eventsResult,

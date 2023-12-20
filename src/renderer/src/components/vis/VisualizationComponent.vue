@@ -49,7 +49,8 @@
         }
         this.moduleGraphStore.clearQueue();
         const currentFrame = this.moduleGraphStore.currentFrame;
-        const nextFrame = key === "left" ? currentFrame - 1 : currentFrame + 1;
+        const maxFrame = Math.max(...this.moduleGraphStore.globalData.frametime.map(ft => ft.frame));
+        const nextFrame = key === "left" ? Math.max(0, currentFrame - 1) : Math.min(maxFrame, currentFrame + 1);
         this.moduleGraphStore.loadFrame(nextFrame);
       }
     }

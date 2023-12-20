@@ -275,7 +275,7 @@ async function loadFrameData(_event: IpcMainInvokeEvent, frame: number, metric: 
   console.log(`Frame ${frame} is mapped to event ${ev} and contains screenshot ${ss}.`);
   const img = screenshots.get(ss)!;
   const g = new Graph(img.graph_definition);
-  const mg = g.asModuleGraph({frame: frame, history_size: 1, perf_log: parseResult.perf_log, metric: metric});
+  const mg = g.asModuleGraph({frame: frame, perf_log: parseResult.perf_log, metric: metric});
   const e = parseResult.events.find(event => event.frame === ev);
   mg.event = e;
 
@@ -294,26 +294,36 @@ function getScreenshotForFrame(frame: number): number {
 }
 
 function findClosestBefore(needle: number, stack: number[]): number {
-  let f = stack[0];
-  let last = f;
+  if (stack.includes(needle)) {
+    // Needle is in stack: no need to search
+    return needle;
+  } else if (stack.at(-1)! < needle) {
+    // Needle is bigger than last stack element: return last stack element
+    return stack.at(-1)!;
+  } else {
+    // Manually find closest element before Needle
+    let f = stack[0];
+    let last = f;
 
-  for (const e of stack) {
-    if (e === needle) {
-      f = e;
-      break;
+    for (const e of stack) {
+      if (e === needle) {
+        f = e;
+        break;
+      }
+
+      if (e > needle) {
+        f = last;
+        break;
+      }
+
+      if (e < needle) {
+        last = e;
+        continue;
+      }
     }
 
-    if (e > needle) {
-      f = last;
-      break;
-    }
-
-    if (e < needle) {
-      last = e;
-    }
+    return f;
   }
-
-  return f;
 }
 
 async function getImg(_event: IpcMainInvokeEvent, frame: number, fullscreen = false): Promise<Image> {
@@ -390,14 +400,12 @@ async function getDiff(event: IpcMainInvokeEvent, first: number, second: number,
   const first_g = new Graph(first_i.graph_definition);
   const first_mg = first_g.asModuleGraph({
     frame: first,
-    history_size: 1,
     perf_log: parseResult.perf_log,
     metric: metric
   });
   const second_g = new Graph(second_i.graph_definition);
   const second_mg = second_g.asModuleGraph({
     frame: second,
-    history_size: 1,
     perf_log: parseResult.perf_log,
     metric
   });
