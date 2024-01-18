@@ -28,14 +28,7 @@ const screenshots = new Map<number, Image>();
 const ssim_cache = new Map<string, number>();
 let parseResult = {} as Result;
 
-const pool_lp = workerpool.pool(path.resolve(__dirname, "./logparser.js"), {
-  maxWorkers: 1,
-  workerType: "process"
-});
-const pool_i = workerpool.pool(path.resolve(__dirname, "./image.js"), {
-  maxWorkers: os.availableParallelism(),
-  workerType: "process"
-});
+const pool = workerpool.pool(path.resolve(__dirname, "./worker.js"), {workerType: "process"});
 
 let mainWindow;
 function createWindow(): void {
@@ -213,26 +206,27 @@ async function loadData(_event: IpcMainInvokeEvent, directory: string): Promise<
 
   console.time("loadData");
   const directory_content = await fs.promises.readdir(directory);
+  const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
 
-  const promises: workerpool.Promise<void, typeof load>[] = [];
+  const promises: workerpool.Promise<void, typeof load | typeof parse>[] = [];
+
+  promises.push(
+    pool.exec<typeof parse>("parse", [path.join(directory, csv_file)]).then(async lines => {
+      parseResult = await lines;
+    })
+  );
+
   directory_content
     .filter(file => file.endsWith(".png"))
     .forEach(filename => {
-      const i = pool_i.exec<typeof load>("load", [path.join(directory, filename)]).then(img => {
+      const i = pool.exec<typeof load>("load", [path.join(directory, filename)]).then(img => {
         screenshots.set(img.frame, img);
         console.debug(`Image ${img.path} contains frame ${img.frame}.`);
       });
       promises.push(i);
     });
-  await Promise.allSettled(promises);
 
-  const csv_file = directory_content.filter(file => file.endsWith("_st.csv"))![0];
-  return pool_lp
-    .exec<typeof parse>("parse", [path.join(directory, csv_file)])
-    .then(async lines => {
-      parseResult = await lines;
-    })
-    .then(() => console.timeEnd("loadData"));
+  return Promise.allSettled(promises).then(() => console.timeEnd("loadData"));
 }
 
 async function getGlobalData(): Promise<GlobalResult> {
@@ -260,7 +254,7 @@ async function getSsim(event: IpcMainInvokeEvent, first: number, second: number)
   console.time(`ssim: ${cache_key}`);
   const first_p = screenshots.get(getScreenshotForFrame(first))!;
   const second_p = screenshots.get(getScreenshotForFrame(second))!;
-  return pool_i.exec<typeof ssim>("ssim", [first_p, second_p]).then(result => {
+  return pool.exec<typeof ssim>("ssim", [first_p, second_p]).then(result => {
     console.timeEnd(`ssim: ${cache_key}`);
     const ssim_val = result;
     ssim_cache.set(cache_key, ssim_val);
@@ -330,7 +324,7 @@ async function getImg(_event: IpcMainInvokeEvent, frame: number, fullscreen = fa
   const ev = getScreenshotForFrame(frame);
   const img = screenshots.get(ev)!;
   if (fullscreen) {
-    return pool_i.exec<typeof load>("load", [img.path, true]).then(img => {
+    return pool.exec<typeof load>("load", [img.path, true]).then(img => {
       return img;
     });
   } else {

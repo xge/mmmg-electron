@@ -1,4 +1,3 @@
-import workerpool from "workerpool";
 import * as fs from "node:fs";
 import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "@types";
 import csv from "csv-parser";
@@ -157,9 +156,3 @@ export function parse(path: string): Promise<Result> {
       .on("error", err => reject(err));
   });
 }
-
-const api: LogParser = {
-  parse: parse
-};
-
-workerpool.worker(api);

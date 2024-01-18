@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": ["src/main/env.d.ts", "src/types/*", "electron.vite.config.*", "src/main/**/*", "src/preload/*"],
   "compilerOptions": {

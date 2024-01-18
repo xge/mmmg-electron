@@ -3,7 +3,6 @@ import Metadata from "@vivaxy/png/lib/helpers/metadata";
 const ImageResizeLinear = require("image-resize-linear");
 const ImageMSSSIM = require("image-ms-ssim");
 import * as fs from "node:fs";
-import workerpool from "workerpool";
 import {Buffer} from "node:buffer";
 import type {Image} from "@types";
 
@@ -81,10 +80,3 @@ export function ssim(first_i: Image, second_i: Image): number {
   const difference = ImageMSSSIM.compare(iimg1, iimg2);
   return difference.msssim as number;
 }
-
-const api: ImageLoader = {
-  load: load,
-  ssim: ssim
-};
-
-workerpool.worker(api);

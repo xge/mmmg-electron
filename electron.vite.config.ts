@@ -16,7 +16,8 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, "src/main/index.ts"),
           image: resolve(__dirname, "src/main/workers/image.ts"),
-          logparser: resolve(__dirname, "src/main/workers/logparser.ts")
+          logparser: resolve(__dirname, "src/main/workers/logparser.ts"),
+          worker: resolve(__dirname, "src/main/workers/worker.ts")
         }
       }
     }
