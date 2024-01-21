@@ -1,4 +1,7 @@
-import {defineStore} from "pinia";
+/**
+ * Porting this to a "Setup Store" is not worth it. Too much work!
+ */
+import {defineStore, acceptHMRUpdate} from "pinia";
 import type {
   Annotations,
   EventRow,
@@ -189,3 +192,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     }
   }
 });
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useModuleGraphStore, import.meta.hot));
+}
