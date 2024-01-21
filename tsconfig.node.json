@@ -1,14 +1,13 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["src/main/env.d.ts", "src/types/*", "electron.vite.config.*", "src/main/**/*", "src/preload/*"],
+  "include": ["src/main/env.d.ts", "electron.vite.config.*", "src/main/**/*", "src/preload/*"],
   "compilerOptions": {
     "baseUrl": ".",
     "composite": true,
-    "types": ["electron-vite/node"],
+    "types": ["electron-vite/node", "./@types"],
     "paths": {
-      "@build/*": ["build/*"],
-      "@types": ["src/types/index"]
+      "@build/*": ["build/*"]
     }
   }
 }

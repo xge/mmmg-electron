@@ -78,10 +78,16 @@
   provide(THEME_KEY.toString(), "megamol");
 
   const moduleGraphStore = useModuleGraphStore();
-  const option = ref({} as EChartsOption);
-  const picking = ref("FIRST" as Slot);
-  const targetTime = ref("None");
-  const targetTimes = ref(["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]);
+  const option = ref<EChartsOption>();
+  const picking = ref<Slot>("FIRST");
+  const targetTime = ref<string>("None");
+  const targetTimes = ref<(string | number)[]>([
+    "None",
+    8.33 * 1000000,
+    16.67 * 1000000,
+    33.33 * 1000000,
+    100 * 1000000
+  ]);
   const showMinMax = ref(false);
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
   const datadir = computed(() => moduleGraphStore.datadir);

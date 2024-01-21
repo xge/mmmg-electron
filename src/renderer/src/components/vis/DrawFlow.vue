@@ -1,20 +1,20 @@
 <script setup lang="ts">
   import Legend from "./assets/Legend.js";
 
-  import DrawFlowModule from "./DrawFlowModule.vue";
   import * as dagre from "@pintora/dagre";
   import * as graphlib from "@pintora/graphlib";
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {GraphDiff, ModuleGraph, ModuleGraphCall} from "@types";
   import * as d3 from "d3";
   import type {ConnectionEvent, DrawflowExport} from "drawflow";
   import Drawflow from "drawflow";
-  import {computed, getCurrentInstance, h, onMounted, render, ref, markRaw, watch} from "vue";
-  import type {ModuleGraph, ModuleGraphCall, GraphDiff} from "@types";
-  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import {computed, getCurrentInstance, h, markRaw, onMounted, ref, render, watch} from "vue";
+  import DrawFlowModule from "./DrawFlowModule.vue";
 
   const drawflowEl = ref<HTMLDivElement>();
   const moduleGraphStore = useModuleGraphStore();
-  const editor = ref({} as Drawflow);
-  const nodeIds = ref({} as {[key: string]: number});
+  const editor = ref<Drawflow>();
+  const nodeIds = ref<{[key: string]: number}>();
   const customTick = ref(-1);
   const callIds = ref(
     [] as {
@@ -26,11 +26,11 @@
     }[]
   );
   const domain = ref([-1, 0, 1]);
-  const reference = ref("");
-  const references = ref([] as string[]);
+  const reference = ref<string>();
+  const references = ref<string[]>();
   const metricPinned = ref(false);
-  const mg = ref({} as ModuleGraph);
-  const mode = ref("SINGLE" as "SINGLE" | "DIFF");
+  const mg = ref<ModuleGraph>();
+  const mode = ref<"SINGLE" | "DIFF">("SINGLE");
   const diff = computed(() => moduleGraphStore.diff);
   const metric = computed({
     get() {
@@ -62,23 +62,23 @@
 
   function colorCalls(): void {
     /**
-     * differenct coloring for single and diff view
+     * different coloring for single and diff view
      *  - single view: one call as global reference
      *  - diff view: per-call diff is already included in data. domain is [min, 0.0, max]!
      */
 
     if (mode.value === "SINGLE") {
-      const domain_values = mg.value.calls
-        .filter(call => Object.keys(call.time).length > 0)
+      const domain_values = mg
+        .value!.calls.filter(call => Object.keys(call.time).length > 0)
         .map(call => call.time[moduleGraphStore.currentFrame][metric.value]);
-      const referenceValue = mg.value.calls.find(call => call.parent === reference.value)!;
+      const referenceValue = mg.value!.calls.find(call => call.parent === reference.value)!;
       domain.value = [
         Math.min(...domain_values),
         referenceValue.time[moduleGraphStore.currentFrame][metric.value],
         Math.max(...domain_values)
       ];
       const color = getCallScale();
-      mg.value.calls.forEach(c => {
+      mg.value!.calls.forEach(c => {
         const svg = getSvgForCall(c)!;
         if (Object.keys(c.time).includes(`${moduleGraphStore.currentFrame}`)) {
           const temp = c.time[moduleGraphStore.currentFrame][metric.value];
@@ -94,12 +94,12 @@
 
       updateColorLegend();
     } else if (mode.value === "DIFF") {
-      const domain_values = mg.value.calls
-        .filter(call => Object.keys(call).includes("diff"))
+      const domain_values = mg
+        .value!.calls.filter(call => Object.keys(call).includes("diff"))
         .map(call => call.diff![metric.value]);
       domain.value = [Math.min(...domain_values), 0.0, Math.max(...domain_values)];
       const color = getCallScale();
-      mg.value.calls.forEach(c => {
+      mg.value!.calls.forEach(c => {
         const svg = getSvgForCall(c)!;
         switch (c.isin!) {
           case "FIRST": {
@@ -131,17 +131,17 @@
     }
   }
   function drawGraph(): void {
-    editor.value.clear();
+    editor.value!.clear();
     moduleGraphStore.selectedCalls.clear();
     references.value = [];
     nodeIds.value = {};
 
-    for (const mod of mg.value.modules) {
+    for (const mod of mg.value!.modules) {
       const OUT = mod.slots.filter(s => s.type === "OUT");
       const IN = mod.slots.filter(s => s.type === "IN");
 
-      editor.value.registerNode(mod.name, markRaw(DrawFlowModule), {mod: mod}, {});
-      const n = editor.value.addNode(
+      editor.value!.registerNode(mod.name, markRaw(DrawFlowModule), {mod: mod}, {});
+      const n = editor.value!.addNode(
         mod.name,
         IN.length,
         OUT.length,
@@ -155,7 +155,7 @@
       nodeIds.value[mod.name] = n;
     }
 
-    for (const c of mg.value.calls) {
+    for (const c of mg.value!.calls) {
       const id_output = nodeIds.value[c.sourceModule];
       const output_slot_id = getSlotId(c.sourceModule, c.sourceSlot, "OUT");
 
@@ -163,7 +163,7 @@
       const input_slot_id = getSlotId(c.targetModule, c.targetSlot, "IN");
 
       // addConnection(id_output, id_input, output_class, input_class)
-      editor.value.addConnection(
+      editor.value!.addConnection(
         `${id_output}`,
         `${id_input}`,
         `output_${output_slot_id + 1}`,
@@ -178,9 +178,9 @@
       });
     }
 
-    const layout = layoutGraph(editor.value.export());
-    editor.value.clear();
-    editor.value.import(layout);
+    const layout = layoutGraph(editor.value!.export());
+    editor.value!.clear();
+    editor.value!.import(layout);
   }
   function getCallFromLink(l: ConnectionEvent): ModuleGraphCall {
     const c = callIds.value.find(
@@ -190,7 +190,7 @@
         x.outputName === l.output_class &&
         x.inputName === l.input_class
     );
-    return mg.value.calls.find(call => call.parent === c!.parent)!;
+    return mg.value!.calls.find(call => call.parent === c!.parent)!;
   }
   function getCallScale(): d3.ScaleLinear<string, string, never> | d3.ScaleDiverging<string> {
     if (domain.value[0] === domain.value[1]) {
@@ -215,19 +215,19 @@
     }
   }
   function getSlotId(source: string, slot: string, direction: "IN" | "OUT"): number {
-    const id = nodeIds.value[source];
-    const node = editor.value.getNodeFromId(id);
-    const module = mg.value.modules.filter(m => m.name === node.name)[0];
+    const id = nodeIds.value![source];
+    const node = editor.value!.getNodeFromId(id);
+    const module = mg.value!.modules.filter(m => m.name === node.name)[0];
     const module_slot = module.slots.filter(s => s.type === direction);
     return module_slot.map(s => s.name).indexOf(slot);
   }
   function getSvgForCall(c: ModuleGraphCall): SVGElement | null {
-    const id_output = nodeIds.value[c.sourceModule];
-    const node_output = editor.value.getNodeFromId(id_output);
+    const id_output = nodeIds.value![c.sourceModule];
+    const node_output = editor.value!.getNodeFromId(id_output);
     const output_slot_id = getSlotId(c.sourceModule, c.sourceSlot, "OUT");
 
-    const id_input = nodeIds.value[c.targetModule];
-    const node_input = editor.value.getNodeFromId(id_input);
+    const id_input = nodeIds.value![c.targetModule];
+    const node_input = editor.value!.getNodeFromId(id_input);
     const input_slot_id = getSlotId(c.targetModule, c.targetSlot, "IN");
 
     return document.querySelector<SVGElement>(
@@ -250,7 +250,7 @@
       g.setNode(node.name, {label: node.class, width: w, height: h});
     }
 
-    mg.value.calls.forEach(c =>
+    mg.value!.calls.forEach(c =>
       g.setEdge(
         c.sourceModule,
         c.targetModule,

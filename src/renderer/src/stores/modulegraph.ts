@@ -1,19 +1,20 @@
 /**
  * Porting this to a "Setup Store" is not worth it. Too much work!
  */
-import {defineStore, acceptHMRUpdate} from "pinia";
 import type {
   Annotations,
   EventRow,
   GlobalData,
   GraphDiff,
+  Metric,
   Module,
   ModuleGraph,
   ModuleGraphCall,
-  Metric,
   Track
 } from "@types";
+import type {IJSPanelOptions} from "jspanel4";
 import PQueue from "p-queue";
+import {acceptHMRUpdate, defineStore} from "pinia";
 
 export const q = new PQueue({concurrency: 8});
 
@@ -55,7 +56,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         },
         setStatus: "normalized",
         theme: "bootstrap-dark filleddark"
-      } as object,
+      } as IJSPanelOptions,
       showFullscreenImage: false,
       secondFrame: -1,
       secondEvent: {} as EventRow,

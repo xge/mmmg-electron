@@ -1,21 +1,16 @@
 <script setup lang="ts">
-  import {jsPanel} from "jspanel4/es6module/jspanel.js";
+  import type {IJSPanelInstance, IJSPanelOptions} from "jspanel4";
+  import {jsPanel} from "jspanel4/es6module/jspanel";
   import {computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch} from "vue";
 
   const slots = useSlots();
 
-  const props = defineProps({
-    visible: {
-      type: Boolean,
-      default: false
-    },
-    options: {
-      type: Object,
-      default: () => ({})
-    }
-  });
+  const props = defineProps<{
+    visible: boolean;
+    options: IJSPanelOptions;
+  }>();
 
-  let panel = ref({});
+  const panel = ref<IJSPanelInstance>();
   const el = ref<HTMLDivElement>();
   const panelOptions = computed(() => {
     return Object.assign({onclosed: close}, props.options);
@@ -39,8 +34,7 @@
   });
 
   onBeforeUnmount(() => {
-    /* @ts-ignore no types for JsPanel available */
-    panel?.close();
+    panel.value?.close();
   });
 
   async function createPanel(): Promise<void> {
@@ -51,7 +45,7 @@
     if (slots.headerToolbar) {
       options = Object.assign({headerToolbar: slots.headerToolbar()[0].el}, options);
     }
-    panel = jsPanel.create(options);
+    panel.value = jsPanel.create(options);
   }
 
   function close(): void {

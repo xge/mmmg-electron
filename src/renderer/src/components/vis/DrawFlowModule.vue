@@ -5,10 +5,10 @@
    * Yes, there is an official example, claiming that DrawFlow does, but it does not.
    * Just stick with Option API.
    */
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {Module, ModuleParamDiff} from "@types";
   import type {PropType} from "vue";
   import {defineComponent} from "vue";
-  import type {Module, ModuleParamDiff} from "@types";
-  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
 
   export default defineComponent({
     name: "DrawFlowModule",

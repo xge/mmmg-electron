@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  defineProps({
-    show: {required: true, type: Boolean}
-  });
+  defineProps<{
+    show: boolean;
+  }>();
 </script>
 
 <template>

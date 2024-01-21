@@ -49,24 +49,25 @@
 </script>
 
 <script setup lang="ts">
-  import {graphic} from "echarts/core";
+  import {q, useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {History, HistoryFrame, ModuleGraphCall} from "@types";
+  import * as d3 from "d3";
   import type {
     EChartsOption,
     GridComponentOption,
     LineSeriesOption,
     MarkLineComponentOption,
-    XAXisComponentOption,
-    YAXisComponentOption,
     TitleComponentOption,
-    TooltipComponentFormatterCallback
+    TooltipComponentFormatterCallback,
+    XAXisComponentOption,
+    YAXisComponentOption
   } from "echarts";
+  import {graphic} from "echarts/core";
   import type {CallbackDataParams, TopLevelFormatterParams} from "echarts/types/dist/shared";
-  import VChart, {THEME_KEY} from "vue-echarts";
-  import type {History, HistoryFrame, ModuleGraphCall} from "@types";
-  import {q, useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import JsPanel from "./JsPanel.vue";
-  import * as d3 from "d3";
+  import type {IJSPanelOptions} from "jspanel4";
   import {computed, onMounted, provide, ref, watch} from "vue";
+  import VChart, {THEME_KEY} from "vue-echarts";
+  import JsPanel from "./JsPanel.vue";
 
   type OptionDataValue = string | number | Date;
   type ChartType = "SINGLE" | "BAND";
@@ -75,20 +76,22 @@
   provide(THEME_KEY.toString(), "megamol");
 
   const moduleGraphStore = useModuleGraphStore();
-  const props = defineProps({parent: {type: String, required: true}});
+  const props = defineProps<{
+    parent: string;
+  }>();
   const api = ref("CPU");
   const apis = ref(["CPU", "OpenGL"]);
   const currentColor = ref("#28548c");
-  const currentHistory = ref({} as History);
+  const currentHistory = ref<History>({} as History);
   const secondColor = ref("#6c757d");
-  const secondHistory = ref({} as History);
-  const option = ref({} as EChartsOption);
+  const secondHistory = ref<History>();
+  const option = ref<EChartsOption>();
   const visible = ref(true);
   const call = computed(
     () => moduleGraphStore.moduleGraph.calls.filter(c => c.parent === props.parent)[0] as ModuleGraphCall
   );
-  const callbacks = computed(() => Array.from(new Set(currentFrames.value.map(f => f.name))));
-  const callOptions = computed(() => ({
+  const callbacks = computed<string[]>(() => Array.from(new Set(currentFrames.value.map(f => f.name))));
+  const callOptions = computed<IJSPanelOptions>(() => ({
     config: options.value,
     headerTitle: call.value.parent,
     contentSize: {
@@ -97,7 +100,7 @@
     }
   }));
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
-  const currentFrames = computed(() => currentHistory.value.frames.filter(f => f.api === api.value));
+  const currentFrames = computed(() => currentHistory.value!.frames.filter(f => f.api === api.value));
   const dzStart = computed(() => Math.max(0, currentFrame.value - 30));
   const dzEnd = computed(() => Math.min(Math.max(...currentFrames.value.map(f => f.frame)), currentFrame.value + 30));
   const el = ref<HTMLElement>();
@@ -380,10 +383,10 @@
 
       xidx += 1;
 
-      if (Object.keys(secondHistory.value).includes("frames")) {
+      if (Object.keys(secondHistory.value!).includes("frames")) {
         const frameNumbersSecond = pad(secondFrame.value, 90);
         xAxes.push(makeXAxisOption(frameNumbersSecond, idx, "SECOND"));
-        const secondFrames = secondHistory.value.frames.filter(f => f.api === api.value);
+        const secondFrames = secondHistory.value!.frames.filter(f => f.api === api.value);
         const s2 = makeSeries(frameNumbersSecond, secondFrames, cb, xidx, yidx, "SECOND");
         series.push(...s2.series);
         xidx += 1;

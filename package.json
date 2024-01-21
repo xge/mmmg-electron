@@ -4,7 +4,7 @@
   "description": "Standalone MMMG Impl",
   "main": "./out/main/index.js",
   "scripts": {
-    "format": "prettier --write ./src/**/* ./build/*.js",
+    "format": "prettier --write ./src/**/* ./build/*.js ./@types/**/*",
     "lint": "eslint ./src --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts,.vue --fix",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "vue-tsc --noEmit -p tsconfig.web.json --composite false",

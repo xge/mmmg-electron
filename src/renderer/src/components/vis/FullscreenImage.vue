@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import type {Image} from "@types";
-  import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
+  import {q, useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {Image} from "@types";
   import {computed, onMounted, ref} from "vue";
 
   const moduleGraphStore = useModuleGraphStore();

@@ -1,17 +1,17 @@
 <script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import {provide, watch, ref, computed, nextTick, defineModel} from "vue";
-  import JsPanel from "./JsPanel.vue";
-
   import type {EChartsOption} from "echarts";
+  import type {IJSPanelOptions} from "jspanel4";
+  import {computed, defineModel, nextTick, provide, ref, watch} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
+  import JsPanel from "./JsPanel.vue";
 
   provide(THEME_KEY.toString(), "megamol");
 
   const moduleGraphStore = useModuleGraphStore();
-  const dataset = ref([] as (string | number)[][]);
+  const dataset = ref<(string | number)[][]>();
   const filterBy = defineModel<string>();
-  const option = ref({} as EChartsOption);
+  const option = ref<EChartsOption>();
   const vc = ref<typeof VChart>();
   const annotations = computed({
     get() {
@@ -21,9 +21,8 @@
       moduleGraphStore.setAnnotations(value);
     }
   });
-  const panelDefaultOptions = computed(() => moduleGraphStore.panelDefaultOptions);
-  const panelOptions = computed(() => ({
-    config: panelDefaultOptions.value,
+  const panelOptions = computed<IJSPanelOptions>(() => ({
+    config: moduleGraphStore.panelDefaultOptions,
     contentSize: "1400 600",
     headerTitle: "Track Explorer",
     setStatus: "minimized",

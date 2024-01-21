@@ -1,5 +1,6 @@
 <script lang="ts">
-  import {max, min, median, mean} from "d3";
+  import {max, mean, median, min} from "d3";
+  import type {IJSPanelOptions} from "jspanel4";
   type AGG_FUNCS = {
     [key: string]: (event: number, range: GlobalResultRow[]) => number;
   };
@@ -28,10 +29,10 @@
 </script>
 
 <script setup lang="ts">
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {EventRow, GlobalResultRow} from "@types";
   import {Tooltip} from "bootstrap";
   import {computed, onMounted, ref, watch} from "vue";
-  import type {EventRow, GlobalResultRow} from "@types";
-  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import DivergentBar from "./DivergentBar.vue";
   import JsPanel from "./JsPanel.vue";
 
@@ -46,12 +47,12 @@
   };
 
   const moduleGraphStore = useModuleGraphStore();
-  const aggregation = ref("None" as AGG_FUNC);
-  const aggregations = ref(["None", "min", "median", "avg", "max"] as AGG_FUNC[]);
-  const api = ref("CPU" as API);
-  const apis = ref(["CPU", "GPU"] as API[]);
-  const filter = ref();
-  const filterInput = ref();
+  const aggregation = ref<AGG_FUNC>("None");
+  const aggregations = ref<AGG_FUNC[]>(["None", "min", "median", "avg", "max"]);
+  const api = ref<API>("CPU");
+  const apis = ref<API[]>(["CPU", "GPU"]);
+  const filter = ref<string>();
+  const filterInput = ref<string>();
   const targetTime = ref(33.33 * 1000000);
   const targetTimes = ref([8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]);
   const defaultTimes = ref([8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]);
@@ -60,7 +61,7 @@
   const secondEvent = computed(() => moduleGraphStore.secondEvent);
   const globalData = computed(() => moduleGraphStore.globalData);
   const options = computed(() => moduleGraphStore.panelDefaultOptions);
-  const panelOptions = computed(() => ({
+  const panelOptions = computed<IJSPanelOptions>(() => ({
     config: options.value,
     headerTitle: "Event Log",
     contentSize: "1400 600",

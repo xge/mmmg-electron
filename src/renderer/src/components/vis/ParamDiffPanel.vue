@@ -1,22 +1,26 @@
 <script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import type {Module, ModuleParamDiff} from "@types";
+  import type {IJSPanelOptions} from "jspanel4";
   import {computed, onMounted, ref} from "vue";
   import JsPanel from "./JsPanel.vue";
 
-  const props = defineProps({moduleName: {type: String, required: true}});
+  const props = defineProps<{
+    moduleName: string;
+  }>();
 
   const moduleGraphStore = useModuleGraphStore();
 
   const mod = ref<Module>({} as Module);
   const parameters = ref<ModuleParamDiff[]>([] as ModuleParamDiff[]);
-  const panelOptions = computed(() => {
+  const panelOptions = computed<IJSPanelOptions>(() => {
     return {
       config: moduleGraphStore.panelDefaultOptions,
       headerTitle: `Parameter Diff for Module ${props.moduleName}`,
       headerControls: {
         maximize: "remove",
-        close: {size: "sm"}
+        close: "show",
+        size: "sm"
       }
     };
   });

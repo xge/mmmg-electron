@@ -12,18 +12,9 @@
 
   const moduleGraphStore = useModuleGraphStore();
   moduleGraphStore.getGlobalData();
-
-  const calls = computed(() => {
-    return moduleGraphStore.selectedCalls;
-  });
-
-  const loading = computed(() => {
-    return moduleGraphStore.loading;
-  });
-
-  const paramDiffs = computed(() => {
-    return moduleGraphStore.selectedParamDiffs;
-  });
+  const calls = computed(() => moduleGraphStore.selectedCalls);
+  const loading = computed(() => moduleGraphStore.loading);
+  const paramDiffs = computed(() => moduleGraphStore.selectedParamDiffs);
 
   function handleKey(key: string): void {
     if (loading.value) {

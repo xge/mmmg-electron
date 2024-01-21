@@ -1,8 +1,8 @@
 <script setup lang="ts">
+  import {ImgComparisonSlider} from "@img-comparison-slider/vue";
+  import {q, useModuleGraphStore} from "@renderer/stores/modulegraph";
   import type {Image} from "@types";
   import {computed, ref, watch} from "vue";
-  import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
-  import {ImgComparisonSlider} from "@img-comparison-slider/vue";
   import FullscreenImage from "./FullscreenImage.vue";
 
   const moduleGraphStore = useModuleGraphStore();

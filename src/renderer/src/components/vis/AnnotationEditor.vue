@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {IJSPanelOptions} from "jspanel4";
   import {computed} from "vue";
   import JsPanel from "./JsPanel.vue";
 
@@ -18,7 +19,7 @@
     return Array.from(new Set(moduleGraphStore.globalData.frametime.map(f => f.frame)));
   });
 
-  const panelOptions = computed(() => {
+  const panelOptions = computed<IJSPanelOptions>(() => {
     return {
       config: moduleGraphStore.panelDefaultOptions,
       headerTitle: "Annotation Editor",

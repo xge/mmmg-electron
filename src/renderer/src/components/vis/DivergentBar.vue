@@ -1,26 +1,14 @@
 <script setup lang="ts">
-  import {computed, onMounted, ref, watch} from "vue";
-  import * as d3 from "d3";
   import {Tooltip} from "bootstrap";
+  import * as d3 from "d3";
+  import {computed, onMounted, ref, watch} from "vue";
 
-  const props = defineProps({
-    start: {
-      type: Number,
-      required: true
-    },
-    end: {
-      type: Number,
-      required: true
-    },
-    value: {
-      type: Number,
-      required: true
-    },
-    target: {
-      type: Number,
-      required: true
-    }
-  });
+  const props = defineProps<{
+    start: number;
+    end: number;
+    value: number;
+    target: number;
+  }>();
 
   const width = ref(100);
   const container = ref<HTMLDivElement>();

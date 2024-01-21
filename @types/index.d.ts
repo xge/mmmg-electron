@@ -1,3 +1,5 @@
+declare module "./assets/Legend.js";
+
 export type Metric = "self_time" | "total_time";
 
 export type CheckResult = {
