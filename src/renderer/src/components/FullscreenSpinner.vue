@@ -1,9 +1,6 @@
-<script lang="ts">
-  import {defineComponent} from "vue";
-
-  export default defineComponent({
-    name: "FullscreenSpinner",
-    props: {show: {required: true, type: Boolean}}
+<script setup lang="ts">
+  defineProps({
+    show: {required: true, type: Boolean}
   });
 </script>
 

@@ -1,68 +1,56 @@
-<script lang="ts">
+<script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import {defineComponent} from "vue";
+  import {computed} from "vue";
   import JsPanel from "./JsPanel.vue";
 
-  export default defineComponent({
-    components: {JsPanel},
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
+  const moduleGraphStore = useModuleGraphStore();
+
+  const annotations = computed({
+    get() {
+      return moduleGraphStore.annotations;
     },
-    data: () => ({}),
-    computed: {
-      annotations: {
-        get() {
-          return this.moduleGraphStore.annotations;
-        },
-        set(value) {
-          this.moduleGraphStore.setAnnotations(value);
-        }
-      },
-      frames() {
-        return Array.from(new Set(this.globalData.frametime.map(f => f.frame)));
-      },
-      globalData() {
-        return this.moduleGraphStore.globalData;
-      },
-      options() {
-        return this.moduleGraphStore.panelDefaultOptions;
-      },
-      panelOptions() {
-        return {
-          config: this.options,
-          headerTitle: "Annotation Editor",
-          setStatus: "minimized",
-          headerControls: {
-            smallify: "remove",
-            maximize: "remove",
-            close: "remove"
-          }
-        };
-      }
-    },
-    methods: {
-      addRange(track: string) {
-        const t = this.annotations.tracks.find(t => t.name === track)!;
-        const r = t.ranges.at(-1);
-        if (r) {
-          const start = r.end + 1;
-          const nextEvent = this.moduleGraphStore.findNextEventForFrame(r.end + 1);
-          const end = nextEvent ? nextEvent : start + 1;
-          t.ranges.push({start: start, end: end, label: r.label});
-        } else {
-          t.ranges.push({start: 1000, end: 2000, label: "New Frame Range"});
-        }
-      },
-      addTrack() {
-        this.annotations.tracks.push({
-          name: "New Annotation Track",
-          color: "#28548c",
-          ranges: []
-        });
-      }
+    set(value) {
+      moduleGraphStore.setAnnotations(value);
     }
   });
+
+  const frames = computed(() => {
+    return Array.from(new Set(moduleGraphStore.globalData.frametime.map(f => f.frame)));
+  });
+
+  const panelOptions = computed(() => {
+    return {
+      config: moduleGraphStore.panelDefaultOptions,
+      headerTitle: "Annotation Editor",
+      setStatus: "minimized",
+      headerControls: {
+        smallify: "remove",
+        maximize: "remove",
+        close: "remove"
+      }
+    };
+  });
+
+  function addRange(track: string): void {
+    const t = annotations.value.tracks.find(t => t.name === track)!;
+    const r = t.ranges.at(-1);
+    if (r) {
+      const start = r.end + 1;
+      const nextEvent = moduleGraphStore.findNextEventForFrame(r.end + 1);
+      const end = nextEvent ? nextEvent : start + 1;
+      t.ranges.push({start: start, end: end, label: r.label});
+    } else {
+      t.ranges.push({start: 1000, end: 2000, label: "New Frame Range"});
+    }
+  }
+
+  function addTrack(): void {
+    annotations.value.tracks.push({
+      name: "New Annotation Track",
+      color: "#28548c",
+      ranges: []
+    });
+  }
 </script>
 
 <template>

@@ -1,24 +1,4 @@
 <script lang="ts">
-  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import {graphic} from "echarts";
-  import type {
-    BarSeriesOption,
-    CustomSeriesOption,
-    CustomSeriesRenderItem,
-    CustomSeriesRenderItemAPI,
-    CustomSeriesRenderItemParams,
-    CustomSeriesRenderItemReturn,
-    EChartsOption,
-    LineSeriesOption,
-    ECElementEvent,
-    MarkLineComponentOption
-  } from "echarts";
-  import {defineComponent} from "vue";
-  import VChart, {THEME_KEY} from "vue-echarts";
-  import ScreenshotComponent from "./ScreenshotComponent.vue";
-
-  type Slot = "FIRST" | "SECOND";
-
   function renderTrackItem(
     params: CustomSeriesRenderItemParams,
     api: CustomSeriesRenderItemAPI
@@ -72,476 +52,459 @@
       } as CustomSeriesRenderItemReturn)
     );
   }
+</script>
 
-  export default defineComponent({
-    name: "GlobalTimeline",
-    components: {
-      ScreenshotComponent,
-      VChart
-    },
-    provide: {
-      [THEME_KEY.toString()]: "megamol"
-    },
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
-    data: () => ({
-      option: {} as EChartsOption,
-      picking: "FIRST" as Slot,
-      targetTime: "None",
-      targetTimes: ["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000],
-      showMinMax: false
-    }),
-    computed: {
-      currentEvent() {
-        return this.moduleGraphStore.currentEvent;
-      },
-      currentFrame() {
-        return this.moduleGraphStore.currentFrame;
-      },
-      datadir() {
-        return this.moduleGraphStore.datadir;
-      },
-      secondFrame() {
-        return this.moduleGraphStore.secondFrame;
-      },
-      frames() {
-        return Array.from(new Set(this.globalData.frametime.map(f => f.frame)));
-      },
-      globalData() {
-        return this.moduleGraphStore.globalData;
-      },
-      globalMaxVal() {
-        return this.moduleGraphStore.globalMaxVal;
-      },
-      events() {
-        return this.moduleGraphStore.events;
-      },
-      eventsDataset() {
-        const dataset = [] as (string | number)[][];
-        dataset.push(["frame", "value"]);
-        this.moduleGraphStore.events.forEach(e => dataset.push([e.frame, this.globalMaxVal]));
-        return dataset;
-      },
-      frametimesDataset() {
-        const dataset = [] as (string | number)[][];
-        dataset.push(["frame", "frametime", "frametimegl"]);
-        this.moduleGraphStore.globalData.frametime.forEach(ft => dataset.push([ft.frame, ft.total_time]));
-        this.moduleGraphStore.globalData.frametime_gl.forEach((ft, idx) => {
-          const i = idx + 1; // to account for manually added header
-          if (dataset[i][0] === ft.frame) {
-            dataset[i][2] = ft.total_time;
-          }
-        });
-        return dataset;
-      },
-      tracks() {
-        return this.moduleGraphStore.tracks;
-      },
-      trackNames(): string[] {
-        return this.moduleGraphStore.trackNames;
-      },
-      trackData(): (string | number)[][] {
-        const trackData: (string | number)[][] = [];
-        trackData.push(["track", "start", "end", "duration", "label", "color"]);
-        this.tracks.forEach((track, idx) => {
-          track.ranges.forEach(r => {
-            trackData.push([idx, r.start, r.end, r.end - r.start, r.label, track.color]);
-          });
-        });
-        return trackData;
+<script setup lang="ts">
+  import {useModuleGraphStore} from "@renderer/stores/modulegraph";
+  import type {
+    BarSeriesOption,
+    CustomSeriesOption,
+    CustomSeriesRenderItem,
+    CustomSeriesRenderItemAPI,
+    CustomSeriesRenderItemParams,
+    CustomSeriesRenderItemReturn,
+    ECElementEvent,
+    EChartsOption,
+    LineSeriesOption,
+    MarkLineComponentOption
+  } from "echarts";
+  import {graphic} from "echarts";
+  import {computed, provide, ref, watch} from "vue";
+  import VChart, {THEME_KEY} from "vue-echarts";
+  import ScreenshotComponent from "./ScreenshotComponent.vue";
+
+  type Slot = "FIRST" | "SECOND";
+
+  provide(THEME_KEY.toString(), "megamol");
+
+  const moduleGraphStore = useModuleGraphStore();
+  const option = ref({} as EChartsOption);
+  const picking = ref("FIRST" as Slot);
+  const targetTime = ref("None");
+  const targetTimes = ref(["None", 8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]);
+  const showMinMax = ref(false);
+  const currentFrame = computed(() => moduleGraphStore.currentFrame);
+  const datadir = computed(() => moduleGraphStore.datadir);
+  const secondFrame = computed(() => moduleGraphStore.secondFrame);
+  const frames = computed(() => Array.from(new Set(globalData.value.frametime.map(f => f.frame))));
+  const globalData = computed(() => moduleGraphStore.globalData);
+  const globalMaxVal = computed(() => moduleGraphStore.globalMaxVal);
+  const events = computed(() => moduleGraphStore.events);
+  const tracks = computed(() => moduleGraphStore.tracks);
+  const trackNames = computed(() => moduleGraphStore.trackNames);
+  const globalTimeline = ref<typeof VChart>();
+
+  const eventsDataset = computed(() => {
+    const dataset = [] as (string | number)[][];
+    dataset.push(["frame", "value"]);
+    moduleGraphStore.events.forEach(e => dataset.push([e.frame, globalMaxVal.value]));
+    return dataset;
+  });
+
+  const frametimesDataset = computed(() => {
+    const dataset = [] as (string | number)[][];
+    dataset.push(["frame", "frametime", "frametimegl"]);
+    moduleGraphStore.globalData.frametime.forEach(ft => dataset.push([ft.frame, ft.total_time]));
+    moduleGraphStore.globalData.frametime_gl.forEach((ft, idx) => {
+      const i = idx + 1; // to account for manually added header
+      if (dataset[i][0] === ft.frame) {
+        dataset[i][2] = ft.total_time;
       }
+    });
+    return dataset;
+  });
+
+  const trackData = computed(() => {
+    const tD: (string | number)[][] = [];
+    tD.push(["track", "start", "end", "duration", "label", "color"]);
+    tracks.value.forEach((track, idx) => {
+      track.ranges.forEach(r => {
+        tD.push([idx, r.start, r.end, r.end - r.start, r.label, track.color]);
+      });
+    });
+    return tD;
+  });
+
+  watch(showMinMax, updateMarker);
+  watch(currentFrame, updateMarker);
+  watch(secondFrame, updateMarker);
+  watch(targetTime, updateMarker);
+  watch(globalData, initChart);
+  watch(
+    tracks,
+    () => {
+      const vc = globalTimeline.value!;
+      const option = vc.getOption();
+      const yAxis = option.yAxis;
+      yAxis[1].data = trackNames.value;
+      vc.setOption({
+        yAxis: yAxis,
+        dataset: [
+          {
+            id: "tracks",
+            source: trackData.value
+          }
+        ]
+      });
     },
-    watch: {
-      async showMinMax() {
-        this.updateMarker();
+    {deep: true}
+  );
+
+  function initChart(): void {
+    const markLines = events.value.map(ev => ({
+      xAxis: ev.frame,
+      name: ev.label
+    }));
+
+    option.value = {
+      legend: {
+        data: [
+          {
+            name: "CPU"
+          },
+          {
+            name: "GPU"
+          }
+        ]
       },
-      currentFrame() {
-        this.updateMarker();
+      textStyle: {
+        fontFamily: "system-ui",
+        fontSize: 10
       },
-      secondFrame() {
-        this.updateMarker();
-      },
-      globalData() {
-        this.initChart();
-      },
-      targetTime() {
-        this.updateMarker();
-      },
-      tracks: {
-        handler() {
-          const vc = this.$refs.globalTimeline as typeof VChart;
-          const option = vc.getOption();
-          const yAxis = option.yAxis;
-          yAxis[1].data = this.trackNames;
-          vc.setOption({
-            yAxis: yAxis,
-            dataset: [
-              {
-                id: "tracks",
-                source: this.trackData
-              }
-            ]
-          });
+      tooltip: {
+        trigger: "axis",
+        formatter: tooltipFormatter,
+        // @ts-expect-error I don't care!
+        valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
+        position: (pt: [number, number]): (string | number)[] => {
+          return [pt[0] + 25, "25%"];
         },
-        deep: true
-      }
-    },
-    methods: {
-      initChart(): void {
-        const markLines = this.events.map(ev => ({
-          xAxis: ev.frame,
-          name: ev.label
-        }));
-
-        this.option = {
-          legend: {
-            data: [
-              {
-                name: "CPU"
-              },
-              {
-                name: "GPU"
-              }
-            ]
-          },
-          textStyle: {
-            fontFamily: "system-ui",
-            fontSize: 10
-          },
-          tooltip: {
-            trigger: "axis",
-            formatter: this.tooltipFormatter,
-            // @ts-expect-error I don't care!
-            valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
-            position: (pt: [number, number]): (string | number)[] => {
-              return [pt[0] + 25, "25%"];
-            },
-            axisPointer: {
-              type: "cross"
-            }
-          },
-          toolbox: {
-            feature: {
-              saveAsImage: {},
-              magicType: {
-                type: ["line", "bar"]
-              }
-            }
-          },
-          axisPointer: {
-            link: [
-              {
-                xAxisIndex: "all"
-              }
-            ]
-          },
-          grid: [
-            {top: "7%", height: "50%", right: "10%"},
-            {top: "70%", height: "25%"}
-          ],
-          xAxis: [
-            {
-              gridIndex: 0,
-              min: 0,
-              max: this.frames.at(-1),
-              type: "value",
-              alignTicks: true,
-              axisLine: {onZero: true},
-              position: "top"
-            },
-            {
-              gridIndex: 1,
-              min: 0,
-              max: this.frames.at(-1),
-              type: "value",
-              alignTicks: true,
-              axisLine: {onZero: true}
-            }
-          ],
-          yAxis: [
-            {
-              gridIndex: 0,
-              type: "value",
-              splitNumber: 3,
-              axisLabel: {
-                formatter: (value: number): string => `${(value / 1000000).toFixed(2)} ms`
-              },
-              axisPointer: {
-                label: {
-                  formatter: params => `${((params.value as number) / 1000000).toFixed(2)} ms`
-                }
-              }
-            },
-            {
-              gridIndex: 1,
-              data: this.trackNames,
-              type: "category"
-            }
-          ],
-          dataZoom: [
-            {
-              type: "inside",
-              filterMode: "weakFilter",
-              xAxisIndex: 0
-            },
-            {
-              type: "slider",
-              filterMode: "weakFilter",
-              top: "60%",
-              xAxisIndex: [0, 1]
-            },
-            {
-              type: "slider",
-              filterMode: "none",
-              right: "7%",
-              top: "7%",
-              yAxisIndex: [0],
-              orient: "vertical",
-              dataBackground: {
-                lineStyle: {
-                  opacity: 0.0
-                },
-                areaStyle: {
-                  opacity: 0.0
-                }
-              },
-              selectedDataBackground: {
-                lineStyle: {
-                  opacity: 0.0
-                },
-                areaStyle: {
-                  opacity: 0.0
-                }
-              }
-            }
-          ],
-          dataset: [
-            {
-              id: "frametimes",
-              dimensions: ["frame", "frametime", "frametimegl"],
-              source: this.frametimesDataset
-            },
-            {
-              id: "events",
-              dimensions: ["frame", "event"],
-              source: this.eventsDataset
-            },
-            {
-              id: "tracks",
-              source: this.trackData
-            }
-          ],
-          series: [
-            {
-              name: "CPU",
-              connectNulls: true,
-              xAxisIndex: 0,
-              yAxisIndex: 0,
-              type: "line",
-              sampling: "max",
-              symbol: "circle",
-              datasetId: "frametimes",
-              encode: {
-                x: "frame",
-                y: "frametime"
-              }
-            } as LineSeriesOption,
-            {
-              name: "GPU",
-              connectNulls: true,
-              xAxisIndex: 0,
-              yAxisIndex: 0,
-              type: "line",
-              sampling: "max",
-              symbol: "circle",
-              datasetId: "frametimes",
-              encode: {
-                x: "frame",
-                y: "frametimegl"
-              },
-              markLine: {
-                symbol: "diamond",
-                data: markLines,
-                animation: false,
-                label: {
-                  show: true,
-                  formatter: "Event at Frame {c}",
-                  position: "middle"
-                },
-                lineStyle: {
-                  color: "#aaa"
-                }
-              }
-            } as LineSeriesOption,
-            {
-              name: "Annotation",
-              type: "custom",
-              renderItem: renderTrackItem as CustomSeriesRenderItem,
-              xAxisIndex: 1,
-              yAxisIndex: 1,
-              encode: {
-                x: [1, 2],
-                y: 0,
-                // itemName: 4,
-                tooltip: 4
-                // seriesName: 0,
-                // itemId: 4,
-                // itemGroupId: 0
-              },
-              datasetId: "tracks",
-              tooltip: {
-                show: false
-              }
-            } as CustomSeriesOption
-          ]
-        };
-      },
-      loadSession() {
-        this.moduleGraphStore.loadSession();
-      },
-      saveSession() {
-        this.moduleGraphStore.saveSession();
-      },
-      scrollTo(frame: number) {
-        const vc = this.$refs.globalTimeline as typeof VChart;
-        vc.dispatchAction({
-          type: "dataZoom",
-          dataZoomIndex: 0,
-          startValue: frame - 90,
-          endValue: frame + 90
-        });
-      },
-      selectFrame(params: ECElementEvent): void {
-        if (params.componentType === "series" && params.componentSubType === "line") {
-          // load frame
-          const frame = params.dataIndex;
-          if (this.picking === "FIRST") {
-            this.moduleGraphStore.loadFrame(frame);
-          } else {
-            this.moduleGraphStore.loadDiff(this.currentFrame, frame);
-          }
-        } else if (params.componentType === "markLine") {
-          // load event
-          const frame = params.value as number;
-          if (this.picking === "FIRST") {
-            this.moduleGraphStore.loadFrame(frame);
-          } else {
-            this.moduleGraphStore.loadDiff(this.currentFrame, frame);
-          }
-        } else if (params.componentType === "series" && params.componentSubType === "custom") {
-          const start = params.data[params.dimensionNames!.indexOf("start")];
-          const end = params.data[params.dimensionNames!.indexOf("end")];
-          const label = params.data[params.dimensionNames!.indexOf("label")];
-          const vc = this.$refs.globalTimeline as typeof VChart;
-          vc.dispatchAction({
-            type: "dataZoom",
-            dataZoomIndex: 0,
-            startValue: start,
-            endValue: end
-          });
-          // load boxplots
-          this.moduleGraphStore.trackName = params.name;
-          this.moduleGraphStore.trackLabel = label;
+        axisPointer: {
+          type: "cross"
         }
       },
-      tooltipFormatter(params): string {
-        const frame = params[0].axisValue;
-        const tracks = this.moduleGraphStore.getTracksByFrame(frame);
-        let message = "";
-        message += `<div class="mb-1">`;
-        message += `<strong>Frame ${frame}</strong>`;
-        message += `</div>`;
-        params.forEach(param => {
-          message += `<div class="mb-1">`;
-          message += `${param.marker}${param.seriesName}: `;
-          message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
-          message += "</div>";
-        });
-
-        // trick to reverse without mutating: create new array!
-        [...tracks].reverse().forEach(track => {
-          message += `<div class="mb-1">`;
-          message += `<span style="color:white;padding-left:5px;padding-right:5px;border-radius:5px;background-color:${track.color}">${track.ranges[0].label}</span>`;
-          message += `</div>`;
-        });
-        return message;
+      toolbox: {
+        feature: {
+          saveAsImage: {},
+          magicType: {
+            type: ["line", "bar"]
+          }
+        }
       },
-      updateMarker(): void {
-        const vc = this.$refs.globalTimeline as typeof VChart;
-        const series: BarSeriesOption[] = [];
-        const data: MarkLineComponentOption["data"] = [];
-        data.push({
-          xAxis: this.currentFrame,
+      axisPointer: {
+        link: [
+          {
+            xAxisIndex: "all"
+          }
+        ]
+      },
+      grid: [
+        {top: "7%", height: "50%", right: "10%"},
+        {top: "70%", height: "25%"}
+      ],
+      xAxis: [
+        {
+          gridIndex: 0,
+          min: 0,
+          max: frames.value.at(-1),
+          type: "value",
+          alignTicks: true,
+          axisLine: {onZero: true},
+          position: "top"
+        },
+        {
+          gridIndex: 1,
+          min: 0,
+          max: frames.value.at(-1),
+          type: "value",
+          alignTicks: true,
+          axisLine: {onZero: true}
+        }
+      ],
+      yAxis: [
+        {
+          gridIndex: 0,
+          type: "value",
+          splitNumber: 3,
+          axisLabel: {
+            formatter: (value: number): string => `${(value / 1000000).toFixed(2)} ms`
+          },
+          axisPointer: {
+            label: {
+              formatter: params => `${((params.value as number) / 1000000).toFixed(2)} ms`
+            }
+          }
+        },
+        {
+          gridIndex: 1,
+          data: trackNames.value,
+          type: "category"
+        }
+      ],
+      dataZoom: [
+        {
+          type: "inside",
+          filterMode: "weakFilter",
+          xAxisIndex: 0
+        },
+        {
+          type: "slider",
+          filterMode: "weakFilter",
+          top: "60%",
+          xAxisIndex: [0, 1]
+        },
+        {
+          type: "slider",
+          filterMode: "none",
+          right: "7%",
+          top: "7%",
+          yAxisIndex: [0],
+          orient: "vertical",
+          dataBackground: {
+            lineStyle: {
+              opacity: 0.0
+            },
+            areaStyle: {
+              opacity: 0.0
+            }
+          },
+          selectedDataBackground: {
+            lineStyle: {
+              opacity: 0.0
+            },
+            areaStyle: {
+              opacity: 0.0
+            }
+          }
+        }
+      ],
+      dataset: [
+        {
+          id: "frametimes",
+          dimensions: ["frame", "frametime", "frametimegl"],
+          source: frametimesDataset.value
+        },
+        {
+          id: "events",
+          dimensions: ["frame", "event"],
+          source: eventsDataset.value
+        },
+        {
+          id: "tracks",
+          source: trackData.value
+        }
+      ],
+      series: [
+        {
+          name: "CPU",
+          connectNulls: true,
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          type: "line",
+          sampling: "max",
+          symbol: "circle",
+          datasetId: "frametimes",
+          encode: {
+            x: "frame",
+            y: "frametime"
+          }
+        } as LineSeriesOption,
+        {
+          name: "GPU",
+          connectNulls: true,
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          type: "line",
+          sampling: "max",
+          symbol: "circle",
+          datasetId: "frametimes",
+          encode: {
+            x: "frame",
+            y: "frametimegl"
+          },
+          markLine: {
+            symbol: "diamond",
+            data: markLines,
+            animation: false,
+            label: {
+              show: true,
+              formatter: "Event at Frame {c}",
+              position: "middle"
+            },
+            lineStyle: {
+              color: "#aaa"
+            }
+          }
+        } as LineSeriesOption,
+        {
+          name: "Annotation",
+          type: "custom",
+          renderItem: renderTrackItem as CustomSeriesRenderItem,
+          xAxisIndex: 1,
+          yAxisIndex: 1,
+          encode: {
+            x: [1, 2],
+            y: 0,
+            // itemName: 4,
+            tooltip: 4
+            // seriesName: 0,
+            // itemId: 4,
+            // itemGroupId: 0
+          },
+          datasetId: "tracks",
+          tooltip: {
+            show: false
+          }
+        } as CustomSeriesOption
+      ]
+    };
+  }
+
+  function loadSession(): void {
+    moduleGraphStore.loadSession();
+  }
+
+  function saveSession(): void {
+    moduleGraphStore.saveSession();
+  }
+
+  function scrollTo(frame: number): void {
+    globalTimeline.value!.dispatchAction({
+      type: "dataZoom",
+      dataZoomIndex: 0,
+      startValue: frame - 90,
+      endValue: frame + 90
+    });
+  }
+
+  function selectFrame(params: ECElementEvent): void {
+    if (params.componentType === "series" && params.componentSubType === "line") {
+      // load frame
+      const frame = params.dataIndex;
+      if (picking.value === "FIRST") {
+        moduleGraphStore.loadFrame(frame);
+      } else {
+        moduleGraphStore.loadDiff(currentFrame.value, frame);
+      }
+    } else if (params.componentType === "markLine") {
+      // load event
+      const frame = params.value as number;
+      if (picking.value === "FIRST") {
+        moduleGraphStore.loadFrame(frame);
+      } else {
+        moduleGraphStore.loadDiff(currentFrame.value, frame);
+      }
+    } else if (params.componentType === "series" && params.componentSubType === "custom") {
+      const start = params.data[params.dimensionNames!.indexOf("start")];
+      const end = params.data[params.dimensionNames!.indexOf("end")];
+      const label = params.data[params.dimensionNames!.indexOf("label")];
+      globalTimeline.value!.dispatchAction({
+        type: "dataZoom",
+        dataZoomIndex: 0,
+        startValue: start,
+        endValue: end
+      });
+      // load boxplots
+      moduleGraphStore.trackName = params.name;
+      moduleGraphStore.trackLabel = label;
+    }
+  }
+
+  function tooltipFormatter(params): string {
+    const frame = params[0].axisValue;
+    const tracks = moduleGraphStore.getTracksByFrame(frame);
+    let message = "";
+    message += `<div class="mb-1">`;
+    message += `<strong>Frame ${frame}</strong>`;
+    message += `</div>`;
+    params.forEach(param => {
+      message += `<div class="mb-1">`;
+      message += `${param.marker}${param.seriesName}: `;
+      message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
+      message += "</div>";
+    });
+
+    // trick to reverse without mutating: create new array!
+    [...tracks].reverse().forEach(track => {
+      message += `<div class="mb-1">`;
+      message += `<span style="color:white;padding-left:5px;padding-right:5px;border-radius:5px;background-color:${track.color}">${track.ranges[0].label}</span>`;
+      message += `</div>`;
+    });
+    return message;
+  }
+
+  function updateMarker(): void {
+    const vc = globalTimeline.value!;
+    const series: BarSeriesOption[] = [];
+    const data: MarkLineComponentOption["data"] = [];
+    data.push({
+      xAxis: currentFrame.value,
+      lineStyle: {
+        color: "white",
+        type: "solid",
+        width: 2
+      }
+    });
+
+    if (showMinMax.value) {
+      data.push([
+        {
+          // Use the same name with starting and ending point
+          name: "Minimum to Maximum",
+          label: {},
+          type: "max",
+          symbol: "arrow",
           lineStyle: {
-            color: "white",
+            color: "#84122a",
             type: "solid",
             width: 2
           }
-        });
-
-        if (this.showMinMax) {
-          data.push([
-            {
-              // Use the same name with starting and ending point
-              name: "Minimum to Maximum",
-              label: {},
-              type: "max",
-              symbol: "arrow",
-              lineStyle: {
-                color: "#84122a",
-                type: "solid",
-                width: 2
-              }
-            },
-            {
-              type: "min",
-              label: {},
-              symbol: "none"
-            }
-          ]);
+        },
+        {
+          type: "min",
+          label: {},
+          symbol: "none"
         }
-
-        if (this.targetTime !== "None") {
-          data.push({
-            name: "Frame Budget",
-            yAxis: this.targetTime,
-            lineStyle: {
-              color: "#84122a",
-              type: "dotted",
-              width: 2
-            },
-            label: {
-              formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
-            }
-          });
-        }
-
-        series.push({
-          markLine: {
-            symbol: "none",
-            animation: false,
-            data: data,
-            silent: true,
-            label: {
-              show: true
-            }
-          }
-        });
-        if (this.secondFrame > -1) {
-          series[0].markLine!.data!.push({
-            xAxis: this.secondFrame
-          });
-        }
-
-        vc.setOption({
-          series: series,
-          dataZoom: vc.getOption().dataZoom
-        });
-      }
+      ]);
     }
-  });
+
+    if (targetTime.value !== "None") {
+      data.push({
+        name: "Frame Budget",
+        yAxis: targetTime.value,
+        lineStyle: {
+          color: "#84122a",
+          type: "dotted",
+          width: 2
+        },
+        label: {
+          formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
+        }
+      });
+    }
+
+    series.push({
+      markLine: {
+        symbol: "none",
+        animation: false,
+        data: data,
+        silent: true,
+        label: {
+          show: true
+        }
+      }
+    });
+    if (secondFrame.value > -1) {
+      series[0].markLine!.data!.push({
+        xAxis: secondFrame.value
+      });
+    }
+
+    vc.setOption({
+      series: series,
+      dataZoom: vc.getOption().dataZoom
+    });
+  }
 </script>
 
 <template>

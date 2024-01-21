@@ -1,74 +1,71 @@
+<script setup lang="ts">
+  import {jsPanel} from "jspanel4/es6module/jspanel.js";
+  import {computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch} from "vue";
+
+  const slots = useSlots();
+
+  const props = defineProps({
+    visible: {
+      type: Boolean,
+      default: false
+    },
+    options: {
+      type: Object,
+      default: () => ({})
+    }
+  });
+
+  let panel = ref({});
+  const el = ref<HTMLDivElement>();
+  const panelOptions = computed(() => {
+    return Object.assign({onclosed: close}, props.options);
+  });
+
+  const emit = defineEmits(["close", "update:visible"]);
+
+  watch(
+    () => props.visible,
+    (isVisible: boolean) => {
+      if (isVisible) {
+        createPanel();
+      }
+    }
+  );
+
+  onMounted(() => {
+    if (props.visible) {
+      createPanel();
+    }
+  });
+
+  onBeforeUnmount(() => {
+    /* @ts-ignore no types for JsPanel available */
+    panel?.close();
+  });
+
+  async function createPanel(): Promise<void> {
+    await nextTick();
+
+    let options = Object.assign({content: el.value}, panelOptions.value);
+
+    if (slots.headerToolbar) {
+      options = Object.assign({headerToolbar: slots.headerToolbar()[0].el}, options);
+    }
+    panel = jsPanel.create(options);
+  }
+
+  function close(): void {
+    emit("close");
+    emit("update:visible", false);
+  }
+</script>
+
 <template>
-  <div v-if="visible" ref="default">
-    <slot name="default" />
+  <div v-if="visible" ref="el">
+    <slot />
     <slot name="headerToolbar" />
   </div>
 </template>
-<script lang="ts">
-  import {jsPanel} from "jspanel4/es6module/jspanel.js";
-  import {defineComponent} from "vue";
-
-  export default defineComponent({
-    name: "JsPanel",
-    props: {
-      visible: {
-        type: Boolean,
-        default: false
-      },
-
-      options: {
-        type: Object,
-        default: () => ({})
-      }
-    },
-    emits: ["close", "update:visible"],
-    data: () => ({
-      panel: {} as object
-    }),
-    computed: {
-      panelOptions() {
-        return Object.assign({onclosed: this.close}, this.options);
-      }
-    },
-
-    watch: {
-      visible(isVisible) {
-        if (isVisible) {
-          this.createPanel();
-        }
-      }
-    },
-
-    mounted() {
-      if (this.visible) {
-        this.createPanel();
-      }
-    },
-
-    beforeUnmount() {
-      /* @ts-ignore no types for JsPanel available */
-      this.panel?.close();
-    },
-
-    methods: {
-      async createPanel() {
-        await this.$nextTick();
-
-        let options = Object.assign({content: this.$refs.default}, this.panelOptions);
-
-        if (this.$slots.headerToolbar) {
-          options = Object.assign({headerToolbar: this.$slots.headerToolbar()[0].el}, options);
-        }
-        this.panel = jsPanel.create(options);
-      },
-
-      close() {
-        this.$emit("close");
-        this.$emit("update:visible", false);
-      }
-    }
-  });
-</script>
 
 <style lang="scss">
   @import "jspanel4/es6module/jspanel.css";

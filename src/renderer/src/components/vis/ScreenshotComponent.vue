@@ -1,62 +1,44 @@
-<script lang="ts">
+<script setup lang="ts">
   import type {Image} from "@types";
-  import {defineComponent} from "vue";
+  import {computed, ref, watch} from "vue";
   import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
   import FullscreenImage from "./FullscreenImage.vue";
 
-  export default defineComponent({
-    name: "ScreenshotPanel",
-    components: {
-      FullscreenImage,
-      ImgComparisonSlider
+  const moduleGraphStore = useModuleGraphStore();
+
+  const first = ref<Image>({} as Image);
+  const second = ref<Image>({} as Image);
+  const currentFrame = computed(() => moduleGraphStore.currentFrame);
+  const secondFrame = computed(() => moduleGraphStore.secondFrame);
+  const fullscreen = computed({
+    get() {
+      return moduleGraphStore.showFullscreenImage;
     },
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
-    data: () => ({
-      first: {} as Image,
-      second: {} as Image
-    }),
-    computed: {
-      currentFrame() {
-        return this.moduleGraphStore.currentFrame;
-      },
-      secondFrame() {
-        return this.moduleGraphStore.secondFrame;
-      },
-      fullscreen: {
-        get() {
-          return this.moduleGraphStore.showFullscreenImage;
-        },
-        set(value) {
-          this.moduleGraphStore.showFullscreenImage = value;
-        }
-      }
-    },
-    watch: {
-      currentFrame() {
-        if (this.currentFrame === -1) {
-          this.first = {} as Image;
-          return;
-        }
-        q.add(() => window.api.getImg(this.currentFrame), {priority: 1}).then(result => (this.first = result!));
-      },
-      secondFrame() {
-        if (this.secondFrame === -1) {
-          this.second = {} as Image;
-          return;
-        }
-        q.add(() => window.api.getImg(this.secondFrame), {priority: 1}).then(result => (this.second = result!));
-      }
-    },
-    methods: {
-      empty(o: object): boolean {
-        return Object.keys(o).length === 0;
-      }
+    set(value) {
+      moduleGraphStore.showFullscreenImage = value;
     }
   });
+
+  watch(currentFrame, () => {
+    if (currentFrame.value === -1) {
+      first.value = {} as Image;
+      return;
+    }
+    q.add(() => window.api.getImg(currentFrame.value), {priority: 1}).then(result => (first.value = result!));
+  });
+
+  watch(secondFrame, () => {
+    if (secondFrame.value === -1) {
+      second.value = {} as Image;
+      return;
+    }
+    q.add(() => window.api.getImg(secondFrame.value), {priority: 1}).then(result => (second.value = result!));
+  });
+
+  function empty(o: object): boolean {
+    return Object.keys(o).length === 0;
+  }
 </script>
 <template>
   <div class="screenshot-panel">

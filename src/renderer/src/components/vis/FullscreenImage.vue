@@ -1,50 +1,32 @@
-<script lang="ts">
+<script setup lang="ts">
   import type {Image} from "@types";
   import {useModuleGraphStore, q} from "@renderer/stores/modulegraph";
   import {ImgComparisonSlider} from "@img-comparison-slider/vue";
-  import {defineComponent} from "vue";
+  import {computed, onMounted, ref} from "vue";
 
-  export default defineComponent({
-    name: "FullscreenImage",
-    components: {
-      ImgComparisonSlider
+  const moduleGraphStore = useModuleGraphStore();
+  const first = ref<Image>({} as Image);
+  const second = ref<Image>({} as Image);
+  const loading = ref(true);
+  const show = computed({
+    get() {
+      return moduleGraphStore.showFullscreenImage;
     },
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
-    data: () => ({
-      first: {} as Image,
-      second: {} as Image,
-      loading: true
-    }),
-    computed: {
-      show: {
-        get() {
-          return this.moduleGraphStore.showFullscreenImage;
-        },
-        set(value) {
-          this.moduleGraphStore.showFullscreenImage = value;
-        }
-      },
-      currentFrame() {
-        return this.moduleGraphStore.currentFrame;
-      },
-      secondFrame() {
-        return this.moduleGraphStore.secondFrame;
-      }
-    },
-    mounted() {
-      q.add(() => window.api.getImg(this.currentFrame, true), {priority: 1}).then(
-        result => (this.first = result as Image)
-      );
-      if (this.secondFrame > -1) {
-        q.add(() => window.api.getImg(this.secondFrame, true), {priority: 1}).then(
-          result => (this.second = result as Image)
-        );
-      }
-      q.onIdle().then(() => (this.loading = false));
+    set(value) {
+      moduleGraphStore.showFullscreenImage = value;
     }
+  });
+
+  onMounted(() => {
+    q.add(() => window.api.getImg(moduleGraphStore.currentFrame, true), {priority: 1}).then(
+      result => (first.value = result as Image)
+    );
+    if (moduleGraphStore.secondFrame > -1) {
+      q.add(() => window.api.getImg(moduleGraphStore.secondFrame, true), {priority: 1}).then(
+        result => (second.value = result as Image)
+      );
+    }
+    q.onIdle().then(() => (loading.value = false));
   });
 </script>
 
@@ -67,7 +49,7 @@
         </ImgComparisonSlider>
       </div>
       <div class="event first" v-if="Object.keys(first).length > 0">
-        Frame {{ currentFrame }}
+        Frame {{ moduleGraphStore.currentFrame }}
         <br />
         Event {{ moduleGraphStore.currentEvent.frame }}
         <br />
@@ -76,7 +58,7 @@
         Path {{ first.path }}
       </div>
       <div class="event second" v-if="Object.keys(second).length > 0">
-        Frame {{ secondFrame }}
+        Frame {{ moduleGraphStore.secondFrame }}
         <br />
         Event {{ moduleGraphStore.secondEvent.frame }}
         <br />

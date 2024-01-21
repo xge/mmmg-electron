@@ -1,74 +1,68 @@
-<script lang="ts">
-  import {defineComponent} from "vue";
+<script setup lang="ts">
+  import {computed, onMounted, ref, watch} from "vue";
   import * as d3 from "d3";
   import {Tooltip} from "bootstrap";
 
-  export default defineComponent({
-    props: {
-      start: {
-        type: Number,
-        required: true
-      },
-      end: {
-        type: Number,
-        required: true
-      },
-      value: {
-        type: Number,
-        required: true
-      },
-      target: {
-        type: Number,
-        required: true
-      }
+  const props = defineProps({
+    start: {
+      type: Number,
+      required: true
     },
-    data: () => ({
-      width: 100
-    }),
-    computed: {
-      barStyle() {
-        if (this.value > this.target) {
-          const widthTotal = Math.min((this.value / this.max) * 100, 100);
-          const left = 50;
-          const color = this.getBlue(widthTotal);
-          return `left: ${left}%; width: ${widthTotal - 50}%; background-color: ${color}`;
-        } else {
-          const widthTotal = (this.value / this.max) * 100;
-          const left = (this.value / this.max) * 100;
-          const color = this.getBlue(widthTotal);
-          return `left: ${left}%; width: ${50 - widthTotal}%; background-color: ${color}`;
-        }
-      },
-      markerStyle() {
-        const left = Math.floor(this.width / 2);
-        return `left: ${left}px`;
-      },
-      max(): number {
-        return this.target * 2;
-      }
+    end: {
+      type: Number,
+      required: true
     },
-    mounted() {
-      const container = this.$refs.container as HTMLDivElement;
-      this.width = container.offsetWidth;
-      const el = container.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
-      new Tooltip(el);
+    value: {
+      type: Number,
+      required: true
     },
-    methods: {
-      getBlue(value: number): string {
-        const s = d3.scaleDiverging(d3.interpolateRdBu).domain([100, 50, 0]);
-        return s(value);
-      }
-    },
-    watch: {
-      value() {
-        const container = this.$refs.container as HTMLDivElement;
-        const el = container.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
-        Tooltip.getInstance(el)!.setContent({
-          ".tooltip-inner": `[${this.start}, ${this.end}]: ${(this.value / 1000000).toFixed(2)} ms`
-        });
-      }
+    target: {
+      type: Number,
+      required: true
     }
   });
+
+  const width = ref(100);
+  const container = ref<HTMLDivElement>();
+  const barStyle = computed(() => {
+    if (props.value > props.target) {
+      const widthTotal = Math.min((props.value / max.value) * 100, 100);
+      const left = 50;
+      const color = getBlue(widthTotal);
+      return `left: ${left}%; width: ${widthTotal - 50}%; background-color: ${color}`;
+    } else {
+      const widthTotal = (props.value / max.value) * 100;
+      const left = (props.value / max.value) * 100;
+      const color = getBlue(widthTotal);
+      return `left: ${left}%; width: ${50 - widthTotal}%; background-color: ${color}`;
+    }
+  });
+  const markerStyle = computed(() => {
+    const left = Math.floor(width.value / 2);
+    return `left: ${left}px`;
+  });
+  const max = computed(() => props.target * 2);
+
+  onMounted(() => {
+    width.value = container.value!.offsetWidth;
+    const el = container.value!.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
+    new Tooltip(el);
+  });
+
+  function getBlue(value: number): string {
+    const s = d3.scaleDiverging(d3.interpolateRdBu).domain([100, 50, 0]);
+    return s(value);
+  }
+
+  watch(
+    () => props.value,
+    () => {
+      const el = container.value!.querySelector<HTMLDivElement>('div.bar[data-bs-toggle="tooltip"]')!;
+      Tooltip.getInstance(el)!.setContent({
+        ".tooltip-inner": `[${props.start}, ${props.end}]: ${(props.value / 1000000).toFixed(2)} ms`
+      });
+    }
+  );
 </script>
 
 <template>

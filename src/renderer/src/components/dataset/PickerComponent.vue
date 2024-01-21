@@ -1,79 +1,72 @@
-<script lang="ts">
+<script setup lang="ts">
   import {Collapse, Modal, Tooltip} from "bootstrap";
-  import {defineComponent} from "vue";
+  import {computed, onMounted, ref} from "vue";
+  import {useRouter} from "vue-router";
   import {useModuleGraphStore} from "../../stores/modulegraph";
   import FullscreenSpinner from "../FullscreenSpinner.vue";
 
-  export default defineComponent({
-    name: "PickerComponent",
-    components: {FullscreenSpinner},
-    setup() {
-      const moduleGraphStore = useModuleGraphStore();
-      return {moduleGraphStore};
-    },
-    data: () => ({
-      dataLoaded: false,
-      error: "",
-      perf_log_headers: false,
-      perf_log_st_check: false,
-      sane: false,
-      screenshots_check: false
-    }),
-    computed: {
-      datadir: {
-        get() {
-          return this.moduleGraphStore.datadir;
-        },
-        set(value: string) {
-          this.moduleGraphStore.datadir = value;
-        }
-      },
-      loading: {
-        get() {
-          return this.moduleGraphStore.loading;
-        },
-        set(value: boolean) {
-          this.moduleGraphStore.loading = value;
-        }
-      }
-    },
-    mounted() {
-      this.moduleGraphStore.$reset();
-      document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
-      document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
-    },
+  const moduleGraphStore = useModuleGraphStore();
+  const router = useRouter();
 
-    methods: {
-      chooseDataDir(event: Event) {
-        event.preventDefault();
-        window.api.openDataDir().then(async path => {
-          this.datadir = path;
-          console.log(path);
-          const result = await window.api.checkDir(path);
-          this.perf_log_st_check = result.perf_log_st_check;
-          this.perf_log_headers = result.perf_log_headers;
-          this.screenshots_check = result.screenshots_check;
-          this.sane = this.perf_log_st_check && this.perf_log_headers && this.screenshots_check;
-        });
-      },
-      loadData() {
-        this.loading = true;
-        window.api
-          .loadData(this.datadir)
-          .then(() => {
-            this.loading = false;
-            this.$router.push("/vis");
-          })
-          .catch(reason => {
-            this.loading = false;
-            this.error = reason;
-            new Modal(".modal", {backdrop: "static"}).show();
-          });
-      },
-      save() {
-        window.api.saveTransformerScript("add_selftime.py");
-      }
+  const error = ref("");
+  const perf_log_headers = ref(false);
+  const perf_log_st_check = ref(false);
+  const sane = ref(false);
+  const screenshots_check = ref(false);
+  const datadir = computed({
+    get() {
+      return moduleGraphStore.datadir;
+    },
+    set(value: string) {
+      moduleGraphStore.datadir = value;
     }
+  });
+
+  const loading = computed({
+    get() {
+      return moduleGraphStore.loading;
+    },
+    set(value: boolean) {
+      moduleGraphStore.loading = value;
+    }
+  });
+
+  function chooseDataDir(event: Event): void {
+    event.preventDefault();
+    window.api.openDataDir().then(async path => {
+      datadir.value = path;
+      console.log(path);
+      const result = await window.api.checkDir(path);
+      perf_log_st_check.value = result.perf_log_st_check;
+      perf_log_headers.value = result.perf_log_headers;
+      screenshots_check.value = result.screenshots_check;
+      sane.value = result.perf_log_st_check && result.perf_log_headers && result.screenshots_check;
+    });
+  }
+
+  function save(): void {
+    window.api.saveTransformerScript("add_selftime.py");
+  }
+
+  function loadData(): void {
+    loading.value = true;
+    window.api
+      .loadData(datadir.value)
+      .then(() => {
+        loading.value = false;
+        router.push("/vis");
+      })
+      .catch(reason => {
+        loading.value = false;
+        error.value = reason;
+        new Modal(".modal", {backdrop: "static"}).show();
+      });
+  }
+
+  onMounted(() => {
+    moduleGraphStore.$reset();
+    document.querySelectorAll(".collapse").forEach(el => new Collapse(el));
+    document.querySelectorAll(".tt").forEach(el => new Tooltip(el));
   });
 </script>
 

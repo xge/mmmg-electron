@@ -1,4 +1,10 @@
 <script lang="ts">
+  /**
+   * THIS MODULE MUST BE IN OPTION API
+   * DrawFlow does not support Composition API SFCs.
+   * Yes, there is an official example, claiming that DrawFlow does, but it does not.
+   * Just stick with Option API.
+   */
   import type {PropType} from "vue";
   import {defineComponent} from "vue";
   import type {Module, ModuleParamDiff} from "@types";
