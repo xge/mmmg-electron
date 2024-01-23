@@ -56,7 +56,12 @@
   function transformDataset(): void {
     const ft = moduleGraphStore.globalData.frametime.map(f => f.total_time / 1000000);
     const ftgl = moduleGraphStore.globalData.frametime_gl.map(f => f.total_time / 1000000);
-    console.assert(ft.length === ftgl.length);
+    if (ft.length != ftgl.length) {
+      const A = moduleGraphStore.globalData.frametime.map(f => f.frame);
+      const B = moduleGraphStore.globalData.frametime_gl.map(f => f.frame);
+      const diff = A.filter(x => !B.includes(x));
+      console.debug("The following frames are not included in the GPU measurements:", diff);
+    }
 
     const ds: (string | number)[][] = [];
     ds.push(["label", "api", "frametime"]);
@@ -215,7 +220,7 @@
     } as EChartsOption;
     option.value = opt;
 
-    if (trackLabel.value.length > 0 && filterBy && filterBy.value!.length === 0) {
+    if (trackLabel.value.length > 0 && (filterBy.value === undefined || filterBy.value === "")) {
       await nextTick();
       zoomTo(trackLabel.value);
     }
