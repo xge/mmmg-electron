@@ -94,27 +94,20 @@
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
   const frames = computed(() => Array.from(new Set(globalData.value.frametime.map(f => f.frame))));
   const globalData = computed(() => moduleGraphStore.globalData);
-  const globalMaxVal = computed(() => moduleGraphStore.globalMaxVal);
   const events = computed(() => moduleGraphStore.events);
   const tracks = computed(() => moduleGraphStore.tracks);
   const trackNames = computed(() => moduleGraphStore.trackNames);
   const globalTimeline = ref<typeof VChart>();
 
-  const eventsDataset = computed(() => {
-    const dataset = [] as (string | number)[][];
-    dataset.push(["frame", "value"]);
-    moduleGraphStore.events.forEach(e => dataset.push([e.frame, globalMaxVal.value]));
-    return dataset;
-  });
-
   const frametimesDataset = computed(() => {
     const dataset = [] as (string | number)[][];
-    dataset.push(["frame", "frametime", "frametimegl"]);
+    dataset.push(["frame", "frametime", "frametimegl", "events"]);
     moduleGraphStore.globalData.frametime.forEach(ft => dataset.push([ft.frame, ft.total_time]));
     moduleGraphStore.globalData.frametime_gl.forEach((ft, idx) => {
       const i = idx + 1; // to account for manually added header
       if (dataset[i][0] === ft.frame) {
         dataset[i][2] = ft.total_time;
+        dataset[i][3] = 0;
       }
     });
     return dataset;
@@ -170,6 +163,9 @@
           },
           {
             name: "GPU"
+          },
+          {
+            name: "Events"
           }
         ]
       },
@@ -179,9 +175,9 @@
       },
       tooltip: {
         trigger: "axis",
+        triggerOn: "mousemove",
         formatter: tooltipFormatter,
-        // @ts-expect-error I don't care!
-        valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
+        valueFormatter: v => `${(parseFloat(v as string) / 1000000).toFixed(2)} ms`,
         position: (pt: [number, number]): (string | number)[] => {
           return [pt[0] + 25, "25%"];
         },
@@ -287,13 +283,8 @@
       dataset: [
         {
           id: "frametimes",
-          dimensions: ["frame", "frametime", "frametimegl"],
+          dimensions: frametimesDataset.value[0] as string[],
           source: frametimesDataset.value
-        },
-        {
-          id: "events",
-          dimensions: ["frame", "event"],
-          source: eventsDataset.value
         },
         {
           id: "tracks",
@@ -327,6 +318,19 @@
           encode: {
             x: "frame",
             y: "frametimegl"
+          }
+        } as LineSeriesOption,
+        {
+          name: "Events",
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          type: "line",
+          sampling: "lttb",
+          symbolSize: 0,
+          datasetId: "frametimes",
+          encode: {
+            x: "frame",
+            y: "events"
           },
           markLine: {
             symbol: "diamond",
@@ -423,12 +427,14 @@
     message += `<div class="mb-1">`;
     message += `<strong>Frame ${frame}</strong>`;
     message += `</div>`;
-    params.forEach(param => {
-      message += `<div class="mb-1">`;
-      message += `${param.marker}${param.seriesName}: `;
-      message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
-      message += "</div>";
-    });
+    params
+      .filter(p => p.seriesName !== "Events")
+      .forEach(param => {
+        message += `<div class="mb-1">`;
+        message += `${param.marker}${param.seriesName}: `;
+        message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
+        message += "</div>";
+      });
 
     // trick to reverse without mutating: create new array!
     [...tracks].reverse().forEach(track => {
