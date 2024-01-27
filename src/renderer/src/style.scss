@@ -62,7 +62,8 @@ $table-bg-scale: -30%;
     font-weight: bold;
     font-size: $font-size-base;
   }
-  .jsPanel-content {
-    font-size: $font-size-base;
-  }
+}
+.jsPanel-content {
+  font-size: $font-size-base;
+  background-color: #212529 !important;
 }

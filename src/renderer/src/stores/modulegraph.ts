@@ -55,7 +55,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
           maximize: "remove"
         },
         setStatus: "normalized",
-        theme: "bootstrap-dark filleddark"
+        theme: "bootstrap-primary filleddark"
       } as IJSPanelOptions,
       picking: "FIRST" as "FIRST" | "SECOND",
       showFullscreenImage: false,

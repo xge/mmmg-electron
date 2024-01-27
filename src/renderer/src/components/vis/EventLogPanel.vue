@@ -324,6 +324,7 @@
 
   th {
     vertical-align: top;
+    background-color: rgb(45, 94, 159);
   }
 
   th.col-frame {

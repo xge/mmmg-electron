@@ -273,6 +273,10 @@
     height: 43px;
   }
 
+  .row.header {
+    background-color: rgb(45, 94, 159);
+  }
+
   .chart {
     // width: 100%;
     height: calc(600px - 2 * 43px);
