@@ -162,10 +162,11 @@
       tooltip: {
         trigger: "axis",
         triggerOn: "mousemove",
+        transitionDuration: 0,
         formatter: tooltipFormatter,
         valueFormatter: v => `${(parseFloat(v as string) / 1000000).toFixed(2)} ms`,
         position: (pt: [number, number]): (string | number)[] => {
-          return [pt[0] + 25, "25%"];
+          return [pt[0] + 25, "10%"];
         },
         axisPointer: {
           type: "cross"
