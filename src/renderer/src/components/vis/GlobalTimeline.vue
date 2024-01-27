@@ -65,8 +65,7 @@
     CustomSeriesRenderItemReturn,
     ECElementEvent,
     EChartsOption,
-    LineSeriesOption,
-    MarkLineComponentOption
+    LineSeriesOption
   } from "echarts";
   import {graphic} from "echarts";
   import {computed, provide, ref, watch} from "vue";
@@ -88,7 +87,6 @@
     33.33 * 1000000,
     100 * 1000000
   ]);
-  const showMinMax = ref(false);
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
   const datadir = computed(() => moduleGraphStore.datadir);
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
@@ -124,10 +122,9 @@
     return tD;
   });
 
-  watch(showMinMax, updateMarker);
   watch(currentFrame, updateReferenceMarker);
   watch(secondFrame, updateVariantMarker);
-  watch(targetTime, updateMarker);
+  watch(targetTime, updateFrameBudgetMarker);
   watch(globalData, initChart);
   watch(
     tracks,
@@ -570,59 +567,34 @@
     return message;
   }
 
-  function updateMarker(): void {
+  function updateFrameBudgetMarker(): void {
     const vc = globalTimeline.value!;
-    const series: BarSeriesOption[] = [];
-    const data: MarkLineComponentOption["data"] = [];
-
-    if (showMinMax.value) {
-      data.push([
-        {
-          // Use the same name with starting and ending point
-          name: "Minimum to Maximum",
-          label: {},
-          type: "max",
-          symbol: "arrow",
-          lineStyle: {
-            color: "#84122a",
-            type: "solid",
-            width: 2
+    const series: BarSeriesOption[] = [
+      {
+        markLine: {
+          symbol: "none",
+          animation: false,
+          data: [
+            {
+              name: "Frame Budget",
+              yAxis: targetTime.value,
+              lineStyle: {
+                color: "#84122a",
+                type: "dotted",
+                width: 2
+              },
+              label: {
+                formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
+              }
+            }
+          ],
+          silent: true,
+          label: {
+            show: true
           }
-        },
-        {
-          type: "min",
-          label: {},
-          symbol: "none"
-        }
-      ]);
-    }
-
-    if (targetTime.value !== "None") {
-      data.push({
-        name: "Frame Budget",
-        yAxis: targetTime.value,
-        lineStyle: {
-          color: "#84122a",
-          type: "dotted",
-          width: 2
-        },
-        label: {
-          formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
-        }
-      });
-    }
-
-    series.push({
-      markLine: {
-        symbol: "none",
-        animation: false,
-        data: data,
-        silent: true,
-        label: {
-          show: true
         }
       }
-    });
+    ];
 
     vc.setOption({
       series: series,
@@ -722,10 +694,6 @@
               </option>
             </select>
             <label for="targetTimeSelectGlobal" class="mr-3">Frame budget:</label>
-          </div>
-          <div class="form-check mb-4">
-            <input class="form-check-input" type="checkbox" id="cbShowMinMax" v-model="showMinMax" />
-            <label class="form-check-label" for="cbShowMinMax">Highlight Min/Max?</label>
           </div>
         </form>
       </div>
