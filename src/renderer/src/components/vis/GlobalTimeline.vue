@@ -68,7 +68,7 @@
     LineSeriesOption
   } from "echarts";
   import {graphic} from "echarts";
-  import {computed, provide, ref, watch, defineProps} from "vue";
+  import {computed, provide, ref, watch} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
 
   provide(THEME_KEY.toString(), "megamol");
