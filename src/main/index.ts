@@ -1,4 +1,4 @@
-import * as d3 from "d3";
+import * as d3 from "d3-array";
 import {BrowserWindow, IpcMainInvokeEvent, app, shell, dialog, ipcMain} from "electron";
 import {electronApp, optimizer, is} from "@electron-toolkit/utils";
 import * as fs from "node:fs";

@@ -11,7 +11,7 @@
       return moduleGraphStore.annotations;
     },
     set(value) {
-      moduleGraphStore.setAnnotations(value);
+      moduleGraphStore.annotations = value;
     }
   });
 
