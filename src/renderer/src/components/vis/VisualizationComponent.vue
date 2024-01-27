@@ -13,6 +13,7 @@
   import Session from "./chooser/Session.vue";
   import Frame from "./picker/Frame.vue";
   import FrameBudget from "./picker/FrameBudget.vue";
+  import ScreenshotComponent from "./ScreenshotComponent.vue";
 
   const moduleGraphStore = useModuleGraphStore();
   moduleGraphStore.getGlobalData();
