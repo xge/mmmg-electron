@@ -57,12 +57,14 @@ export const useModuleGraphStore = defineStore("modulegraph", {
         setStatus: "normalized",
         theme: "bootstrap-dark filleddark"
       } as IJSPanelOptions,
+      picking: "FIRST" as "FIRST" | "SECOND",
       showFullscreenImage: false,
       secondFrame: -1,
       secondEvent: {} as EventRow,
       selectedCalls: new Set<string>(),
       selectedParamDiffs: new Set<string>(),
       ssim: {} as {[key: number]: number},
+      targetTime: "None",
       trackName: "Default",
       trackLabel: ""
     };
@@ -163,9 +165,6 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       } else {
         this.selectedParamDiffs.add(module.name);
       }
-    },
-    setAnnotations(value: Annotations) {
-      this.annotations = value;
     },
     getTracksByFrame(frame: number): Track[] {
       const result: Track[] = [];

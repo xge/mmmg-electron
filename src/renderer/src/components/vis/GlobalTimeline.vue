@@ -65,56 +65,40 @@
     CustomSeriesRenderItemReturn,
     ECElementEvent,
     EChartsOption,
-    LineSeriesOption,
-    MarkLineComponentOption
+    LineSeriesOption
   } from "echarts";
   import {graphic} from "echarts";
-  import {computed, provide, ref, watch} from "vue";
+  import {computed, provide, ref, watch, defineProps} from "vue";
   import VChart, {THEME_KEY} from "vue-echarts";
-  import ScreenshotComponent from "./ScreenshotComponent.vue";
-
-  type Slot = "FIRST" | "SECOND";
 
   provide(THEME_KEY.toString(), "megamol");
 
+  const props = defineProps<{
+    scrollTo: number | undefined;
+  }>();
+
   const moduleGraphStore = useModuleGraphStore();
   const option = ref<EChartsOption>();
-  const picking = ref<Slot>("FIRST");
-  const targetTime = ref<string>("None");
-  const targetTimes = ref<(string | number)[]>([
-    "None",
-    8.33 * 1000000,
-    16.67 * 1000000,
-    33.33 * 1000000,
-    100 * 1000000
-  ]);
-  const showMinMax = ref(false);
+  const picking = computed(() => moduleGraphStore.picking);
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
-  const datadir = computed(() => moduleGraphStore.datadir);
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
   const frames = computed(() => Array.from(new Set(globalData.value.frametime.map(f => f.frame))));
   const globalData = computed(() => moduleGraphStore.globalData);
-  const globalMaxVal = computed(() => moduleGraphStore.globalMaxVal);
   const events = computed(() => moduleGraphStore.events);
+  const targetTime = computed(() => moduleGraphStore.targetTime);
   const tracks = computed(() => moduleGraphStore.tracks);
   const trackNames = computed(() => moduleGraphStore.trackNames);
   const globalTimeline = ref<typeof VChart>();
 
-  const eventsDataset = computed(() => {
-    const dataset = [] as (string | number)[][];
-    dataset.push(["frame", "value"]);
-    moduleGraphStore.events.forEach(e => dataset.push([e.frame, globalMaxVal.value]));
-    return dataset;
-  });
-
   const frametimesDataset = computed(() => {
     const dataset = [] as (string | number)[][];
-    dataset.push(["frame", "frametime", "frametimegl"]);
+    dataset.push(["frame", "frametime", "frametimegl", "markers"]);
     moduleGraphStore.globalData.frametime.forEach(ft => dataset.push([ft.frame, ft.total_time]));
     moduleGraphStore.globalData.frametime_gl.forEach((ft, idx) => {
       const i = idx + 1; // to account for manually added header
       if (dataset[i][0] === ft.frame) {
         dataset[i][2] = ft.total_time;
+        dataset[i][3] = 0;
       }
     });
     return dataset;
@@ -131,11 +115,11 @@
     return tD;
   });
 
-  watch(showMinMax, updateMarker);
-  watch(currentFrame, updateMarker);
-  watch(secondFrame, updateMarker);
-  watch(targetTime, updateMarker);
+  watch(currentFrame, () => updateFrameMarker("Reference", currentFrame.value));
+  watch(secondFrame, () => updateFrameMarker("Variant", secondFrame.value));
+  watch(targetTime, updateFrameBudgetMarker);
   watch(globalData, initChart);
+  watch(() => props.scrollTo, handleScrollTo);
   watch(
     tracks,
     () => {
@@ -157,11 +141,6 @@
   );
 
   function initChart(): void {
-    const markLines = events.value.map(ev => ({
-      xAxis: ev.frame,
-      name: ev.label
-    }));
-
     option.value = {
       legend: {
         data: [
@@ -170,6 +149,9 @@
           },
           {
             name: "GPU"
+          },
+          {
+            name: "Events"
           }
         ]
       },
@@ -179,11 +161,12 @@
       },
       tooltip: {
         trigger: "axis",
+        triggerOn: "mousemove",
+        transitionDuration: 0,
         formatter: tooltipFormatter,
-        // @ts-expect-error I don't care!
-        valueFormatter: v => `${(parseFloat(v) / 1000000).toFixed(2)} ms`,
+        valueFormatter: v => `${(parseFloat(v as string) / 1000000).toFixed(2)} ms`,
         position: (pt: [number, number]): (string | number)[] => {
-          return [pt[0] + 25, "25%"];
+          return [pt[0] + 25, "10%"];
         },
         axisPointer: {
           type: "cross"
@@ -287,13 +270,8 @@
       dataset: [
         {
           id: "frametimes",
-          dimensions: ["frame", "frametime", "frametimegl"],
+          dimensions: frametimesDataset.value[0] as string[],
           source: frametimesDataset.value
-        },
-        {
-          id: "events",
-          dimensions: ["frame", "event"],
-          source: eventsDataset.value
         },
         {
           id: "tracks",
@@ -308,6 +286,7 @@
           yAxisIndex: 0,
           type: "line",
           sampling: "max",
+          selectedMode: "multiple",
           symbol: "circle",
           datasetId: "frametimes",
           encode: {
@@ -322,15 +301,36 @@
           yAxisIndex: 0,
           type: "line",
           sampling: "max",
+          selectedMode: "multiple",
           symbol: "circle",
           datasetId: "frametimes",
           encode: {
             x: "frame",
             y: "frametimegl"
+          }
+        } as LineSeriesOption,
+        {
+          name: "Events",
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          type: "line",
+          sampling: "lttb",
+          selectedMode: false,
+          symbolSize: 0,
+          lineStyle: {
+            width: 0
+          },
+          datasetId: "frametimes",
+          encode: {
+            x: "frame",
+            y: "markers"
           },
           markLine: {
             symbol: "diamond",
-            data: markLines,
+            data: events.value.map(ev => ({
+              xAxis: ev.frame,
+              name: ev.label
+            })),
             animation: false,
             label: {
               show: true,
@@ -339,6 +339,66 @@
             },
             lineStyle: {
               color: "#aaa"
+            }
+          }
+        } as LineSeriesOption,
+        {
+          name: "Reference",
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          type: "line",
+          sampling: "lttb",
+          selectedMode: false,
+          silent: true,
+          symbolSize: 0,
+          lineStyle: {
+            width: 0
+          },
+          datasetId: "frametimes",
+          encode: {
+            x: "frame",
+            y: "markers"
+          },
+          markLine: {
+            symbol: "none",
+            animation: false,
+            lineStyle: {
+              color: "#28548c",
+              type: "solid",
+              width: 4
+            },
+            label: {
+              formatter: () => "Reference"
+            }
+          }
+        } as LineSeriesOption,
+        {
+          name: "Variant",
+          xAxisIndex: 0,
+          yAxisIndex: 0,
+          type: "line",
+          sampling: "lttb",
+          selectedMode: false,
+          silent: true,
+          symbolSize: 0,
+          lineStyle: {
+            width: 0
+          },
+          datasetId: "frametimes",
+          encode: {
+            x: "frame",
+            y: "markers"
+          },
+          markLine: {
+            symbol: "none",
+            animation: false,
+            lineStyle: {
+              color: "#6c757d",
+              type: "solid",
+              width: 4
+            },
+            label: {
+              formatter: () => "Variant"
             }
           }
         } as LineSeriesOption,
@@ -366,53 +426,108 @@
     };
   }
 
-  function loadSession(): void {
-    moduleGraphStore.loadSession();
-  }
-
-  function saveSession(): void {
-    moduleGraphStore.saveSession();
-  }
-
-  function scrollTo(frame: number): void {
-    globalTimeline.value!.dispatchAction({
-      type: "dataZoom",
-      dataZoomIndex: 0,
-      startValue: frame - 90,
-      endValue: frame + 90
-    });
-  }
-
-  function selectFrame(params: ECElementEvent): void {
-    if (params.componentType === "series" && params.componentSubType === "line") {
-      // load frame
-      const frame = params.dataIndex;
-      if (picking.value === "FIRST") {
-        moduleGraphStore.loadFrame(frame);
-      } else {
-        moduleGraphStore.loadDiff(currentFrame.value, frame);
-      }
-    } else if (params.componentType === "markLine") {
-      // load event
-      const frame = params.value as number;
-      if (picking.value === "FIRST") {
-        moduleGraphStore.loadFrame(frame);
-      } else {
-        moduleGraphStore.loadDiff(currentFrame.value, frame);
-      }
-    } else if (params.componentType === "series" && params.componentSubType === "custom") {
-      const start = params.data[params.dimensionNames!.indexOf("start")];
-      const end = params.data[params.dimensionNames!.indexOf("end")];
-      const label = params.data[params.dimensionNames!.indexOf("label")];
+  function handleScrollTo(frame: number | undefined): void {
+    if (frame !== undefined) {
       globalTimeline.value!.dispatchAction({
         type: "dataZoom",
         dataZoomIndex: 0,
-        startValue: start,
-        endValue: end
+        startValue: frame - 90,
+        endValue: frame + 90
       });
-      // load boxplots
-      moduleGraphStore.trackName = params.name;
-      moduleGraphStore.trackLabel = label;
+    }
+  }
+
+  function selectDataIndex(first: number, second?: number): void {
+    // Deselect old selection
+    globalTimeline.value!.dispatchAction({
+      type: "unselect",
+      batch: [
+        {
+          seriesName: ["CPU", "GPU"],
+          dataIndex: currentFrame.value
+        },
+        {
+          seriesName: ["CPU", "GPU"],
+          dataIndex: secondFrame.value
+        }
+      ]
+    });
+    console.debug("Unselect: ", [currentFrame.value, secondFrame.value]);
+
+    // Update selection
+    if (second === undefined) {
+      globalTimeline.value!.dispatchAction({
+        type: "select",
+        seriesName: ["CPU", "GPU"],
+        dataIndex: first
+      });
+      console.debug("Select: ", first);
+    } else {
+      globalTimeline.value!.dispatchAction({
+        type: "select",
+        seriesName: ["CPU", "GPU"],
+        batch: [
+          {
+            seriesName: ["CPU", "GPU"],
+            dataIndex: first
+          },
+          {
+            seriesName: ["CPU", "GPU"],
+            dataIndex: second
+          }
+        ]
+      });
+      console.debug("Select: ", [first, second]);
+    }
+  }
+
+  function selectFrame(frame: number): void {
+    if (picking.value === "FIRST") {
+      moduleGraphStore.loadFrame(frame);
+      if (secondFrame.value === -1) {
+        selectDataIndex(frame);
+      } else {
+        moduleGraphStore.loadDiff(frame, secondFrame.value);
+        selectDataIndex(frame, secondFrame.value);
+      }
+    } else {
+      moduleGraphStore.loadDiff(currentFrame.value, frame);
+      selectDataIndex(currentFrame.value, frame);
+    }
+  }
+
+  function handleFrameClick(params: ECElementEvent): void {
+    const frame = params.dataIndex;
+    selectFrame(frame);
+  }
+
+  function handleEventClick(params: ECElementEvent): void {
+    const frame = params.value as number;
+    selectFrame(frame);
+  }
+
+  function handleAnnotationClick(params: ECElementEvent): void {
+    const start = params.data[params.dimensionNames!.indexOf("start")];
+    const end = params.data[params.dimensionNames!.indexOf("end")];
+    const label = params.data[params.dimensionNames!.indexOf("label")];
+    globalTimeline.value!.dispatchAction({
+      type: "dataZoom",
+      dataZoomIndex: 0,
+      startValue: start,
+      endValue: end
+    });
+    // load boxplots
+    moduleGraphStore.trackName = params.name;
+    moduleGraphStore.trackLabel = label;
+  }
+
+  function handleClick(params: ECElementEvent): void {
+    if (params.componentType === "series" && params.componentSubType === "line") {
+      handleFrameClick(params);
+    } else if (params.componentType === "markLine") {
+      handleEventClick(params);
+    } else if (params.componentType === "series" && params.componentSubType === "custom") {
+      handleAnnotationClick(params);
     }
   }
 
@@ -423,12 +538,14 @@
     message += `<div class="mb-1">`;
     message += `<strong>Frame ${frame}</strong>`;
     message += `</div>`;
-    params.forEach(param => {
-      message += `<div class="mb-1">`;
-      message += `${param.marker}${param.seriesName}: `;
-      message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
-      message += "</div>";
-    });
+    params
+      .filter(p => !["Events", "Reference", "Variant"].includes(p.seriesName))
+      .forEach(param => {
+        message += `<div class="mb-1">`;
+        message += `${param.marker}${param.seriesName}: `;
+        message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
+        message += "</div>";
+      });
 
     // trick to reverse without mutating: create new array!
     [...tracks].reverse().forEach(track => {
@@ -439,209 +556,63 @@
     return message;
   }
 
-  function updateMarker(): void {
+  function updateFrameBudgetMarker(): void {
     const vc = globalTimeline.value!;
-    const series: BarSeriesOption[] = [];
-    const data: MarkLineComponentOption["data"] = [];
-    data.push({
-      xAxis: currentFrame.value,
-      lineStyle: {
-        color: "white",
-        type: "solid",
-        width: 2
-      }
-    });
-
-    if (showMinMax.value) {
-      data.push([
-        {
-          // Use the same name with starting and ending point
-          name: "Minimum to Maximum",
-          label: {},
-          type: "max",
-          symbol: "arrow",
-          lineStyle: {
-            color: "#84122a",
-            type: "solid",
-            width: 2
+    const series: BarSeriesOption[] = [
+      {
+        markLine: {
+          symbol: "none",
+          animation: false,
+          data: [
+            {
+              name: "Frame Budget",
+              yAxis: targetTime.value,
+              lineStyle: {
+                color: "#84122a",
+                type: "dotted",
+                width: 2
+              },
+              label: {
+                formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
+              }
+            }
+          ],
+          silent: true,
+          label: {
+            show: true
           }
-        },
-        {
-          type: "min",
-          label: {},
-          symbol: "none"
-        }
-      ]);
-    }
-
-    if (targetTime.value !== "None") {
-      data.push({
-        name: "Frame Budget",
-        yAxis: targetTime.value,
-        lineStyle: {
-          color: "#84122a",
-          type: "dotted",
-          width: 2
-        },
-        label: {
-          formatter: params => `${params.name}: ${(params.value as number) / 1000000} ms`
-        }
-      });
-    }
-
-    series.push({
-      markLine: {
-        symbol: "none",
-        animation: false,
-        data: data,
-        silent: true,
-        label: {
-          show: true
         }
       }
-    });
-    if (secondFrame.value > -1) {
-      series[0].markLine!.data!.push({
-        xAxis: secondFrame.value
-      });
-    }
+    ];
 
     vc.setOption({
       series: series,
       dataZoom: vc.getOption().dataZoom
     });
   }
+
+  function updateFrameMarker(name: string, frame: number): void {
+    const vc = globalTimeline.value!;
+    const option = {
+      series: {
+        name: name,
+        markLine: {
+          data: [{xAxis: frame}]
+        }
+      },
+      dataZoom: vc.getOption().dataZoom
+    };
+    vc.setOption(option);
+    selectDataIndex(currentFrame.value, secondFrame.value);
+  }
 </script>
 
 <template>
-  <div id="GlobalTimeline">
-    <div class="d-flex flex-row gap-1 h-100">
-      <div class="p-3">
-        <p class="ControlHeader">Data Directory</p>
-        <div class="input-group mb-4">
-          <input id="datadir" v-model="datadir" class="form-control" name="datadir" type="text" disabled />
-          <button
-            class="btn btn-outline-secondary"
-            type="button"
-            data-bs-toggle="modal"
-            data-bs-target="#staticBackdrop"
-          >
-            <i class="bi bi-folder-fill" />
-          </button>
-        </div>
-
-        <p class="ControlHeader">Session</p>
-        <div class="input-group mb-4">
-          <button class="btn btn-secondary" type="button" @click="loadSession()">
-            <i class="bi bi-folder2-open" />
-            Load
-          </button>
-          <button class="btn btn-secondary ms-2" type="button" @click="saveSession()">
-            <i class="bi bi-floppy" />
-            Save
-          </button>
-        </div>
-
-        <p class="ControlHeader">Global Timeline</p>
-        <div class="btn-group mb-2">
-          <button class="btn btn-primary" type="button">Frame {{ currentFrame }}</button>
-          <button class="btn btn-primary" type="button" @click="scrollTo(currentFrame)">
-            <i class="bi bi-search" />
-          </button>
-          <button
-            class="btn btn-primary"
-            type="button"
-            :class="{active: picking === 'FIRST'}"
-            @click="picking = 'FIRST'"
-          >
-            <i class="bi bi-bullseye" />
-          </button>
-          <button :disabled="secondFrame === -1" class="btn btn-secondary" type="button">
-            Frame {{ secondFrame }}
-          </button>
-          <button :disabled="secondFrame === -1" class="btn btn-secondary" type="button" @click="scrollTo(secondFrame)">
-            <i class="bi bi-search" />
-          </button>
-          <button
-            :disabled="currentFrame === -1"
-            class="btn btn-secondary"
-            type="button"
-            :class="{active: picking === 'SECOND'}"
-            @click="picking = 'SECOND'"
-          >
-            <i class="bi bi-bullseye" />
-          </button>
-        </div>
-        <form>
-          <div class="form-floating mb-2">
-            <select id="targetTimeSelectGlobal" v-model="targetTime" class="form-select">
-              <option value="None">None</option>
-              <option v-for="t in targetTimes.slice(1)" :key="t" :value="t">
-                {{ ((t as number) / 1000000).toFixed(2) }} ms
-              </option>
-            </select>
-            <label for="targetTimeSelectGlobal" class="mr-3">Frame budget:</label>
-          </div>
-          <div class="form-check mb-4">
-            <input class="form-check-input" type="checkbox" id="cbShowMinMax" v-model="showMinMax" />
-            <label class="form-check-label" for="cbShowMinMax">Highlight Min/Max?</label>
-          </div>
-        </form>
-      </div>
-      <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="selectFrame" />
-      <div class="ControlsContainer">
-        <ScreenshotComponent />
-      </div>
-    </div>
-  </div>
-  <div id="staticBackdrop" class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h1 id="staticBackdropLabel" class="modal-title fs-5">Leave {{ datadir }}?</h1>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" />
-        </div>
-        <div class="modal-body">
-          Changing the data directory clears your current session.
-          <br />
-          Are you sure?
-        </div>
-        <div class="modal-footer">
-          <router-link v-slot="{navigate}" to="/" custom>
-            <button type="button" class="btn btn-success" role="link" data-bs-dismiss="modal" @click="navigate">
-              Yes
-            </button>
-          </router-link>
-          <button type="button" class="btn btn-danger" data-bs-dismiss="modal">No</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="handleClick" />
 </template>
 
 <style lang="scss" scoped>
-  #GlobalTimeline {
-    height: 450px;
-    flex: 0 0 450px;
-    width: 100%;
-    border-bottom: 2px solid var(--bs-secondary);
-    background-color: var(--bs-dark);
-  }
-
   .chart {
     flex: 1 0;
-  }
-
-  .ControlsContainer {
-    flex: 0 0 640px;
-    color: white;
-    background-color: #000020;
-    border-left: 2px solid var(--bs-secondary);
-    overflow: hidden;
-  }
-
-  .ControlHeader {
-    font-variant: small-caps;
-    margin-bottom: 0.5rem;
   }
 </style>

@@ -1,5 +1,5 @@
 {
-  "color": ["#28548c", "#1b9e77", "#6c757d", "#d95f02", "#756fb3", "#e7298b", "#66a61e", "#e6aa02", "#a6761d"],
+  "color": ["#e6aa02", "#756fb3", "#aaaaaa", "#6c757d", "#d95f02", "#e7298b", "#66a61e", "#a6761d"],
   "backgroundColor": "#212529",
   "textStyle": {},
   "title": {
@@ -101,7 +101,7 @@
     "symbolSize": 4,
     "symbol": "circle",
     "smooth": false,
-    "color": ["#28548c", "#1b9e77", "#6c757d", "#d95f02", "#756fb3", "#e7298b", "#66a61e", "#e6aa02", "#a6761d"],
+    "color": ["#e6aa02", "#756fb3", "#aaaaaa", "#6c757d", "#d95f02", "#e7298b", "#66a61e", "#a6761d"],
     "label": {
       "color": "#eeeeee"
     }
@@ -329,7 +329,7 @@
     }
   },
   "visualMap": {
-    "color": ["#28548c", "#6c757d"]
+    "color": ["#e6aa02", "#756fb3"]
   },
   "dataZoom": {
     "backgroundColor": "rgba(47,69,84,0)",

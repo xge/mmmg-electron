@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import {computed} from "vue";
+  import {computed, ref} from "vue";
   import FullscreenSpinner from "../FullscreenSpinner.vue";
   import AnnotationEditor from "./AnnotationEditor.vue";
   import CallPanel from "./CallPanel.vue";
@@ -9,12 +9,17 @@
   import GlobalTimeline from "./GlobalTimeline.vue";
   import ParamDiffPanel from "./ParamDiffPanel.vue";
   import TrackExplorer from "./TrackExplorer.vue";
+  import DataDirectory from "./chooser/DataDirectory.vue";
+  import Session from "./chooser/Session.vue";
+  import Frame from "./picker/Frame.vue";
+  import FrameBudget from "./picker/FrameBudget.vue";
 
   const moduleGraphStore = useModuleGraphStore();
   moduleGraphStore.getGlobalData();
   const calls = computed(() => moduleGraphStore.selectedCalls);
   const loading = computed(() => moduleGraphStore.loading);
   const paramDiffs = computed(() => moduleGraphStore.selectedParamDiffs);
+  const scrollTo = ref<number>();
 
   function handleKey(key: string): void {
     if (loading.value) {
@@ -26,12 +31,34 @@
     const nextFrame = key === "left" ? Math.max(0, currentFrame - 1) : Math.min(maxFrame, currentFrame + 1);
     moduleGraphStore.loadFrame(nextFrame);
   }
+
+  function handleScrollTo(frame: number): void {
+    scrollTo.value = frame;
+  }
 </script>
 
 <template>
   <fullscreen-spinner :show="loading" />
   <div id="app-container" @keyup.left="handleKey('left')" @keyup.right="handleKey('right')">
-    <global-timeline />
+    <div id="GlobalTimeline">
+      <div class="d-flex flex-row gap-1 h-100">
+        <div class="p-3">
+          <p class="ControlHeader">Data Directory</p>
+          <DataDirectory />
+
+          <p class="ControlHeader">Session</p>
+          <Session />
+
+          <p class="ControlHeader">Global Timeline</p>
+          <Frame @scroll-to="handleScrollTo($event)" />
+          <FrameBudget />
+        </div>
+        <GlobalTimeline :scroll-to="scrollTo" />
+        <div class="ControlsContainer">
+          <ScreenshotComponent />
+        </div>
+      </div>
+    </div>
     <draw-flow />
   </div>
   <event-log-panel />
@@ -41,11 +68,31 @@
   <ParamDiffPanel v-for="paramDiff in paramDiffs" :key="paramDiff" :module-name="paramDiff" />
 </template>
 
-<style>
+<style scoped>
   #app-container {
     display: flex;
     flex-direction: column;
     height: 100vh;
     width: 100vw;
+  }
+  #GlobalTimeline {
+    height: 450px;
+    flex: 0 0 450px;
+    width: 100%;
+    border-bottom: 2px solid var(--bs-secondary);
+    background-color: var(--bs-dark);
+  }
+
+  .ControlsContainer {
+    flex: 0 0 640px;
+    color: white;
+    background-color: #000020;
+    border-left: 2px solid var(--bs-secondary);
+    overflow: hidden;
+  }
+
+  .ControlHeader {
+    font-variant: small-caps;
+    margin-bottom: 0.5rem;
   }
 </style>
