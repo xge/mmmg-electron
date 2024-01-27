@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import {computed, defineEmits} from "vue";
+  import {computed} from "vue";
 
   defineEmits<{
     (e: "scrollTo", frame: number): void;

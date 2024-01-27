@@ -11,6 +11,8 @@
   import {computed, getCurrentInstance, h, markRaw, onMounted, ref, render, watch} from "vue";
   import DrawFlowModule from "./DrawFlowModule.vue";
 
+  const currentFrame = computed(() => moduleGraphStore.currentFrame);
+  const secondFrame = computed(() => moduleGraphStore.secondFrame);
   const drawflowEl = ref<HTMLDivElement>();
   const moduleGraphStore = useModuleGraphStore();
   const editor = ref<Drawflow>();
@@ -407,6 +409,19 @@
       Color Legend
       <div class="colorLegend" />
     </div>
+    <div id="frameViewer">
+      <h3 v-if="currentFrame > -1 && secondFrame === -1">
+        Graph at
+        <span class="label first">Frame {{ currentFrame }}</span>
+      </h3>
+      <h3 v-if="currentFrame > -1 && secondFrame > -1">
+        Diff of
+        <span class="label first">Frame {{ currentFrame }}</span>
+        (Reference) x
+        <span class="label second">Frame {{ secondFrame }}</span>
+        (Variant)
+      </h3>
+    </div>
     <div ref="drawflowEl" id="drawflow" />
   </div>
 </template>
@@ -424,6 +439,24 @@
     top: 1em;
     left: 1em;
     z-index: 2;
+  }
+
+  #frameViewer {
+    position: absolute;
+    top: 1em;
+    right: 1em;
+    z-index: 2;
+    .label {
+      color: white;
+      padding: 0.1em 1em;
+      text-align: right;
+      &.first {
+        background-color: var(--bs-primary);
+      }
+      &.second {
+        background-color: var(--bs-secondary);
+      }
+    }
   }
 
   #drawflow {
