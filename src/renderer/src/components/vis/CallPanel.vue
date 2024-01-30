@@ -47,12 +47,15 @@
   const apis = ref<CallApiType[]>(["CPU", "OpenGL"]);
   const currentHistory = ref<History>({} as History);
   const secondHistory = ref<History>({} as History);
-  const currentFrame = computed(() => moduleGraphStore.currentFrame);
-  const currentFrames = computed(() => currentHistory.value.frames?.filter(f => f.api === api.value));
+
   const callbacks = computed<string[]>(() => Array.from(new Set(currentFrames.value?.map(f => f.name))));
   const call = computed(
     () => moduleGraphStore.moduleGraph.calls.filter(c => c.parent === props.parent)[0] as ModuleGraphCall
   );
+
+  const currentFrame = computed(() => moduleGraphStore.currentFrame);
+  const currentFrames = computed(() => currentHistory.value.frames?.filter(f => f.api === api.value));
+  watch(currentFrame, loadDataAndUpdateChart);
 
   const metric = computed(() => moduleGraphStore.metric);
   watch(metric, updateChart);
@@ -61,20 +64,22 @@
 
   const options = computed(() => moduleGraphStore.panelDefaultOptions);
 
-  onMounted(() => {
-    loadData().then(data => {
-      currentHistory.value = data[0]!;
-      secondHistory.value = data[1]!;
-      el.value!.style.height = `${Math.max(500, currentHistory.value.callbacks.length * 250)}px`;
-      updateChart();
-    });
-  });
+  onMounted(loadDataAndUpdateChart);
 
   async function loadData(): Promise<(void | History)[]> {
     return Promise.all([
       q.add(() => window.api.getHistory(props.parent, currentFrame.value), {priority: 1}),
       q.add(() => window.api.getHistory(props.parent, secondFrame.value), {priority: 1})
     ]);
+  }
+
+  function loadDataAndUpdateChart(): void {
+    loadData().then(data => {
+      currentHistory.value = data[0]!;
+      secondHistory.value = data[1]!;
+      el.value!.style.height = `${Math.max(500, currentHistory.value.callbacks.length * 250)}px`;
+      updateChart();
+    });
   }
 
   function updateChart(): void {
