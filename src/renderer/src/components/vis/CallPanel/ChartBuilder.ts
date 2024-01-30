@@ -175,6 +175,29 @@ export default class ChartBuilder {
       }
     });
 
+    const gradients = {
+      FIRST: new graphic.LinearGradient(0, 0, 0, 1, [
+        {
+          offset: 0,
+          color: "rgba(40, 84, 140, 0.3)"
+        },
+        {
+          offset: 1,
+          color: "rgba(242, 239, 238, 0.1)"
+        }
+      ]),
+      SECOND: new graphic.LinearGradient(0, 0, 0, 1, [
+        {
+          offset: 0,
+          color: "rgba(108, 117, 125, 0.3)"
+        },
+        {
+          offset: 1,
+          color: "rgba(242, 239, 238, 0.1)"
+        }
+      ])
+    };
+
     result.push({
       name: `${name},MAX`,
       type: "line",
@@ -190,16 +213,7 @@ export default class ChartBuilder {
         width: 0
       },
       areaStyle: {
-        color: new graphic.LinearGradient(0, 0, 0, 1, [
-          {
-            offset: 0,
-            color: "rgba(103, 0, 31, 0.3)"
-          },
-          {
-            offset: 1,
-            color: "rgba(242, 239, 238, 0.3)"
-          }
-        ])
+        color: gradients[slot]
       }
     });
     result.push({
