@@ -32,7 +32,7 @@
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
   import type {EventRow, GlobalResultRow} from "@types";
   import {Tooltip} from "bootstrap";
-  import {computed, onMounted, ref, watch} from "vue";
+  import {computed, onMounted, ref, watch, nextTick} from "vue";
   import DivergentBar from "./DivergentBar.vue";
   import JsPanel from "./JsPanel.vue";
 
@@ -138,9 +138,15 @@
 
   watch(aggregation, updateTimes);
   watch(api, updateTimes);
-  watch(currentEvent, () => {
+  watch(currentEvent, async () => {
     moduleGraphStore.loadSsim();
     updateTimes();
+    await nextTick();
+    scrollTo("first");
+  });
+  watch(secondEvent, async () => {
+    await nextTick();
+    scrollTo("second");
   });
 </script>
 
