@@ -75,11 +75,10 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       q.clear();
     },
     deselectSecond() {
-      this.loadFrame(this.currentFrame, "FIRST").then(() => {
-        this.secondFrame = -1;
-        this.secondEvent = {} as EventRow;
-        this.diff = {} as GraphDiff;
-      });
+      this.secondFrame = -1;
+      this.secondEvent = {} as EventRow;
+      this.diff = {} as GraphDiff;
+      this.loadFrame(this.currentFrame, "FIRST");
     },
     async getGlobalData() {
       this.loading = true;
@@ -91,8 +90,9 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       });
     },
     async loadDiff(first: number, second: number) {
+      // Second frame has to be loaded first and with higher prio because of NLD rendering in `DrawFlow.vue`
+      q.add(() => this.loadFrame(second, "SECOND"), {priority: 2});
       q.add(() => window.api.getDiff(first, second, this.metric), {priority: 1}).then(graphDiff => {
-        this.loadFrame(second, "SECOND");
         this.diff = graphDiff!;
         this.ssim[second] = graphDiff!.ssim;
       });

@@ -58,6 +58,7 @@
   const defaultTimes = ref([8.33 * 1000000, 16.67 * 1000000, 33.33 * 1000000, 100 * 1000000]);
   const currentEvent = computed(() => moduleGraphStore.currentEvent);
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
+  const secondFrame = computed(() => moduleGraphStore.secondFrame);
   const secondEvent = computed(() => moduleGraphStore.secondEvent);
   const globalData = computed(() => moduleGraphStore.globalData);
   const options = computed(() => moduleGraphStore.panelDefaultOptions);
@@ -125,6 +126,13 @@
     if (perfData.value[currentEvent.value.frame] !== undefined) {
       targetTimes.value.push(perfData.value[currentEvent.value.frame]!.value);
       targetTime.value = perfData.value[currentEvent.value.frame]!.value;
+    }
+  }
+
+  function handleClickFirstSlot(frame): void {
+    moduleGraphStore.loadFrame(frame);
+    if (secondFrame.value > -1) {
+      moduleGraphStore.loadDiff(frame, secondFrame.value);
     }
   }
 
@@ -294,7 +302,7 @@
               />
             </td>
             <td>
-              <button type="button" class="btn btn-primary btn-sm" @click="moduleGraphStore.loadFrame(event.frame)">
+              <button type="button" class="btn btn-primary btn-sm" @click="handleClickFirstSlot(event.frame)">
                 Load
               </button>
             </td>

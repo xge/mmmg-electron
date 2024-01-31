@@ -4,49 +4,122 @@
   import * as dagre from "@pintora/dagre";
   import * as graphlib from "@pintora/graphlib";
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import type {GraphDiff, ModuleGraph, ModuleGraphCall} from "@types";
+  import type {ModuleGraph, ModuleGraphCall} from "@types";
   import * as d3 from "d3";
   import type {ConnectionEvent, DrawflowExport} from "drawflow";
   import Drawflow from "drawflow";
   import {computed, getCurrentInstance, h, markRaw, onMounted, ref, render, watch} from "vue";
   import DrawFlowModule from "./DrawFlowModule.vue";
 
+  const moduleGraphStore = useModuleGraphStore();
+
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
   const drawflowEl = ref<HTMLDivElement>();
-  const moduleGraphStore = useModuleGraphStore();
   const editor = ref<Drawflow>();
   const nodeIds = ref<{[key: string]: number}>();
-  const customTick = ref(-1);
-  const callIds = ref(
-    [] as {
+  const callIds = ref<
+    {
       parent: string;
       outputNodeId: string;
       inputNodeId: string;
       outputName: string;
       inputName: string;
     }[]
-  );
+  >([]);
   const domain = ref([-1, 0, 1]);
-  const reference = ref<string>();
-  const references = ref<string[]>();
-  const metricPinned = ref(false);
+
   const mg = ref<ModuleGraph>();
   const mode = ref<"SINGLE" | "DIFF">("SINGLE");
-  const diff = computed(() => moduleGraphStore.diff);
+  const metrics = computed(() => moduleGraphStore.metrics);
+
+  const reference = ref<string>();
+  const references = ref<string[]>();
+  const referencePinned = ref(false);
+
+  const customTick = ref(-1);
+  watch(customTick, updateColorLegend);
+
+  function findMostExpensiveCall(): string {
+    return mg
+      .value!.calls.filter(call => Object.keys(call.time).includes(`${moduleGraphStore.currentFrame}`))
+      .sort(
+        (a, b) =>
+          b.time[moduleGraphStore.currentFrame][metric.value] - a.time[moduleGraphStore.currentFrame][metric.value]
+      )[0].parent;
+  }
+
   const metric = computed({
     get() {
       return moduleGraphStore.metric;
     },
     set(value) {
       moduleGraphStore.metric = value;
-      if (mode.value === "SINGLE") {
-        moduleGraphStore.loadFrame(moduleGraphStore.currentFrame);
-      }
     }
   });
-  const metrics = computed(() => moduleGraphStore.metrics);
+  watch(metric, () => decideWhatToDo("METRIC"));
+
+  const diff = computed(() => moduleGraphStore.diff);
+  watch(diff, () => decideWhatToDo("DIFF"), {deep: true});
+
   const moduleGraph = computed(() => moduleGraphStore.moduleGraph);
+  watch(moduleGraph, () => decideWhatToDo("SINGLE"), {deep: true});
+
+  function decideWhatToDo(whatChanged: "SINGLE" | "DIFF" | "REF" | "METRIC"): void {
+    switch (whatChanged) {
+      case "SINGLE": {
+        // yep this can be a diff nonetheless
+        // if triggered when there is a second frame already selected but the first one was changed...
+        if (secondFrame.value > -1) {
+          decideWhatToDo("DIFF");
+          break;
+        }
+        mode.value = "SINGLE";
+        mg.value = moduleGraph.value;
+
+        const references_value = mg.value.calls
+          .filter(call => Object.keys(call.time).includes(`${moduleGraphStore.currentFrame}`))
+          .map(call => call.parent);
+        references.value = references_value;
+
+        // set reference to mexp if not pinned
+        // set reference to mexp if old reference was like "Frame xxx" (= coming from a diff view)
+        if (referencePinned.value === false || reference.value?.startsWith("Frame")) {
+          reference.value = findMostExpensiveCall();
+        }
+
+        referencePinned.value = false;
+
+        drawGraph();
+        colorCalls();
+        break;
+      }
+      case "DIFF":
+        if (secondFrame.value === -1) {
+          // Diff was re-initialized and set to {}.
+          break;
+        }
+        mode.value = "DIFF";
+        mg.value = diff.value.supergraph;
+        references.value = [`Frame: ${moduleGraphStore.currentFrame}`];
+        reference.value = references.value[0];
+        referencePinned.value = true;
+        drawGraph();
+        colorCalls();
+        break;
+      case "REF":
+        colorCalls();
+        break;
+      case "METRIC":
+        referencePinned.value = true;
+        if (mode.value === "SINGLE") {
+          moduleGraphStore.loadFrame(currentFrame.value);
+        } else {
+          moduleGraphStore.loadDiff(currentFrame.value, secondFrame.value);
+        }
+        break;
+    }
+  }
 
   onMounted(() => {
     const vueWrapper = {version: 3, h, render};
@@ -54,7 +127,6 @@
     internalInstance.appContext.app._context.config.globalProperties.$df = editor.value;
 
     editor.value = new Drawflow(drawflowEl.value!, vueWrapper, internalInstance.appContext.app._context);
-
     editor.value.start();
     // editor.value.editor_mode = "view";
     editor.value.reroute = true;
@@ -63,6 +135,9 @@
   });
 
   function colorCalls(): void {
+    console.debug(
+      `Coloring calls for F${currentFrame.value} ${metric.value}. Reference is set to: ${reference.value}.`
+    );
     /**
      * different coloring for single and diff view
      *  - single view: one call as global reference
@@ -73,7 +148,12 @@
       const domain_values = mg
         .value!.calls.filter(call => Object.keys(call.time).length > 0)
         .map(call => call.time[moduleGraphStore.currentFrame][metric.value]);
+
       const referenceValue = mg.value!.calls.find(call => call.parent === reference.value)!;
+      if (referenceValue === undefined) {
+        reference.value = findMostExpensiveCall();
+      }
+
       domain.value = [
         Math.min(...domain_values),
         referenceValue.time[moduleGraphStore.currentFrame][metric.value],
@@ -93,8 +173,6 @@
           svg.querySelector("path")!.style.strokeDasharray = "24";
         }
       });
-
-      updateColorLegend();
     } else if (mode.value === "DIFF") {
       const domain_values = mg
         .value!.calls.filter(call => Object.keys(call).includes("diff"))
@@ -129,13 +207,16 @@
           }
         }
       });
-      updateColorLegend();
     }
+
+    // Don't forget to update the legend as well!
+    updateColorLegend();
   }
   function drawGraph(): void {
+    console.debug(`Drawing the graph in ${mode.value} mode.`);
     editor.value!.clear();
-    moduleGraphStore.selectedCalls.clear();
-    references.value = [];
+    // moduleGraphStore.selectedCalls.clear(); // FIXME
+    // references.value = [];
     nodeIds.value = {};
 
     for (const mod of mg.value!.modules) {
@@ -275,14 +356,14 @@
 
     return exported;
   }
-  function pinMetric(): void {
-    metricPinned.value = !metricPinned.value;
+  function pinReference(): void {
+    referencePinned.value = !referencePinned.value;
   }
   function selectCall(drawflowLink: ConnectionEvent): void {
     const c: ModuleGraphCall = getCallFromLink(drawflowLink);
     if (Object.keys(c.time).length > 0) {
       moduleGraphStore.toggleCall(c);
-      if (!metricPinned.value) {
+      if (!referencePinned.value) {
         reference.value = c.parent;
         colorCalls();
       }
@@ -335,41 +416,6 @@
     });
     document.querySelector<HTMLDivElement>("div.colorLegend")!.replaceChildren(l);
   }
-
-  watch(customTick, updateColorLegend);
-  watch(diff, (newVal: GraphDiff) => {
-    // Prevent re-drawing on de-selection of second event
-    if (Object.keys(newVal).length === 0) {
-      return;
-    }
-    mode.value = "DIFF";
-    mg.value = diff.value.supergraph;
-    drawGraph();
-    references.value = [`Frame: ${moduleGraphStore.currentFrame}`];
-    reference.value = references.value[0];
-    metricPinned.value = true;
-    colorCalls();
-  });
-  watch(metric, colorCalls);
-  watch(moduleGraph, () => {
-    mode.value = "SINGLE";
-    mg.value = moduleGraph.value;
-    drawGraph();
-    references.value = mg.value.calls
-      .filter(call => Object.keys(call.time).includes(`${moduleGraphStore.currentFrame}`))
-      .map(call => call.parent);
-
-    if (!metricPinned.value) {
-      reference.value = mg.value.calls
-        .filter(call => Object.keys(call.time).includes(`${moduleGraphStore.currentFrame}`))
-        .sort(
-          (a, b) =>
-            b.time[moduleGraphStore.currentFrame][metric.value] - a.time[moduleGraphStore.currentFrame][metric.value]
-        )[0].parent;
-      colorCalls();
-    }
-  });
-  watch(reference, colorCalls);
 </script>
 
 <template>
@@ -379,7 +425,13 @@
         <div class="row mb-2">
           <div class="col-11">
             <div class="form-floating">
-              <select id="referenceSelect" v-model="reference" class="form-select" :disabled="metricPinned">
+              <select
+                id="referenceSelect"
+                v-model="reference"
+                class="form-select"
+                :disabled="referencePinned"
+                @change="decideWhatToDo('REF')"
+              >
                 <option v-for="r in references" :key="r" :value="r">
                   {{ r }}
                 </option>
@@ -388,8 +440,8 @@
             </div>
           </div>
           <div class="col-1">
-            <button type="button" class="btn btn-secondary" :disabled="mode === 'DIFF'" @click="pinMetric()">
-              <i :class="{'bi bi-pin-angle': !metricPinned, 'bi bi-pin-fill': metricPinned}" />
+            <button type="button" class="btn btn-secondary" :disabled="mode === 'DIFF'" @click="pinReference()">
+              <i :class="{'bi bi-pin-angle': !referencePinned, 'bi bi-pin-fill': referencePinned}" />
             </button>
           </div>
         </div>
