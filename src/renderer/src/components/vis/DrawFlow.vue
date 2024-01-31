@@ -165,6 +165,14 @@
         if (Object.keys(c.time).includes(`${moduleGraphStore.currentFrame}`)) {
           const temp = c.time[moduleGraphStore.currentFrame][metric.value];
           svg.querySelector("path")!.style.stroke = color(temp);
+
+          // Mark reference call by triple its stroke width
+          if (reference.value === c.parent) {
+            svg.querySelector("path")!.style.strokeWidth = "15px";
+          } else {
+            svg.querySelector("path")!.style.strokeWidth = "5px";
+          }
+
           const p = svg.firstChild! as SVGPathElement;
           p.addEventListener("mouseenter", () => (customTick.value = temp));
           p.addEventListener("mouseleave", () => (customTick.value = -1));
@@ -423,7 +431,7 @@
     <div id="drawflowLegend">
       <form>
         <div class="row mb-2">
-          <div class="col-11">
+          <div class="col">
             <div class="form-floating">
               <select
                 id="referenceSelect"
@@ -439,7 +447,7 @@
               <label for="referenceSelect">Reference</label>
             </div>
           </div>
-          <div class="col-1">
+          <div class="col-auto">
             <button type="button" class="btn btn-secondary" :disabled="mode === 'DIFF'" @click="pinReference()">
               <i :class="{'bi bi-pin-angle': !referencePinned, 'bi bi-pin-fill': referencePinned}" />
             </button>
@@ -458,8 +466,38 @@
           </div>
         </div>
       </form>
-      Color Legend
-      <div class="colorLegend" />
+      <div class="row">
+        <div class="col">Color Legend</div>
+      </div>
+      <div class="row" v-if="mode === 'SINGLE'">
+        <div class="col">
+          <span class="badge rd">Red</span>
+          call is more expensive than Reference.
+        </div>
+      </div>
+      <div class="row" v-if="mode === 'SINGLE'">
+        <div class="col">
+          <span class="badge bu">Blue</span>
+          call is cheaper than Reference.
+        </div>
+      </div>
+      <div class="row" v-if="mode === 'DIFF'">
+        <div class="col">
+          <span class="badge rd">Red</span>
+          call is more expensive in Reference ({{ reference }}).
+        </div>
+      </div>
+      <div class="row" v-if="mode === 'DIFF'">
+        <div class="col">
+          <span class="badge bu">Blue</span>
+          call is more expensive in Variant (Frame: {{ secondFrame }}).
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <div class="colorLegend" />
+        </div>
+      </div>
     </div>
     <div id="frameViewer">
       <h3 v-if="currentFrame > -1 && secondFrame === -1">
@@ -541,6 +579,15 @@
         border: 2px solid #535353;
       }
     }
+  }
+
+  span.rd {
+    background-color: #ac202f;
+    color: white;
+  }
+  span.bu {
+    background-color: #053061;
+    color: white;
   }
 
   .drawflow_content_node {
