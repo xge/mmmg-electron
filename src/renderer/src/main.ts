@@ -1,6 +1,6 @@
 import {createPinia} from "pinia";
 import {createApp} from "vue";
-import {createRouter, createMemoryHistory} from "vue-router";
+import {createRouter, createMemoryHistory, createWebHashHistory} from "vue-router";
 
 import MEGAMOL_THEME from "@renderer/MegaMol.echarts.json";
 import {registerTheme, registerTransform, use} from "echarts/core";
@@ -31,9 +31,8 @@ const routes = [
   {path: "/", component: Picker},
   {path: "/vis", component: Visualization}
 ];
-
 const router = createRouter({
-  history: createMemoryHistory(),
+  history: process.env.NODE_ENV === "development" ? createWebHashHistory() : createMemoryHistory(),
   routes: routes
 });
 

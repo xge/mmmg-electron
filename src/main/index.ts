@@ -401,7 +401,7 @@ async function getDiff(event: IpcMainInvokeEvent, first: number, second: number,
   const second_mg = second_g.asModuleGraph({
     frame: second,
     perf_log: parseResult.perf_log,
-    metric
+    metric: metric
   });
   const supergraph = Graph.diff(first, first_mg, second, second_mg, parseResult.perf_log);
   return {

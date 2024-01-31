@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {useModuleGraphStore} from "@renderer/stores/modulegraph";
-  import {computed, ref} from "vue";
+  import {computed, ref, onMounted} from "vue";
   import FullscreenSpinner from "../FullscreenSpinner.vue";
   import AnnotationEditor from "./AnnotationEditor.vue";
   import CallPanel from "./CallPanel.vue";
@@ -16,7 +16,7 @@
   import ScreenshotComponent from "./ScreenshotComponent.vue";
 
   const moduleGraphStore = useModuleGraphStore();
-  moduleGraphStore.getGlobalData();
+
   const calls = computed(() => moduleGraphStore.selectedCalls);
   const loading = computed(() => moduleGraphStore.loading);
   const paramDiffs = computed(() => moduleGraphStore.selectedParamDiffs);
@@ -36,6 +36,11 @@
   function handleScrollTo(frame: number): void {
     scrollTo.value = frame;
   }
+
+  onMounted(() => {
+    moduleGraphStore.getGlobalData();
+    moduleGraphStore.loadFrame(1);
+  });
 </script>
 
 <template>

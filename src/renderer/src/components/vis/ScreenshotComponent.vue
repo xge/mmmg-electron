@@ -11,6 +11,7 @@
   const second = ref<Image>({} as Image);
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
+  const ssimValue = computed(() => moduleGraphStore.diff.ssim.toFixed(3));
   const fullscreen = computed({
     get() {
       return moduleGraphStore.showFullscreenImage;
@@ -49,7 +50,7 @@
         <img slot="first" :src="first.b64" class="img-fluid" />
         <img slot="second" :src="second.b64" class="img-fluid" />
       </ImgComparisonSlider>
-      <div class="comp-ssim">MS-SSIM: {{ moduleGraphStore.diff.ssim.toFixed(3) }}</div>
+      <div class="comp-ssim">MS-SSIM: {{ ssimValue }}</div>
     </div>
     <button v-if="!empty(first)" class="btn btn-secondary btn-zoom-in" type="button" @click="fullscreen = true">
       <i class="bi bi-zoom-in" />

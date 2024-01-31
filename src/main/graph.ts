@@ -110,11 +110,18 @@ export default class Graph {
     supergraph.calls.forEach(call => (call.isin = "FIRST"));
 
     second_g.calls.forEach((call: ModuleGraphCall) => {
-      const oldValue = supergraph.calls.filter(c => c.parent === call.parent);
-      if (oldValue.length === 1) {
-        oldValue[0].isin = "BOTH";
-        if (Object.keys(oldValue[0].time).includes(`${first}`) && Object.keys(call.time).includes(`${second}`)) {
-          const reference = oldValue[0];
+      // Find all calls from first graph that have the same parent as `call`.
+      const references = supergraph.calls.filter(c => c.parent === call.parent);
+
+      // If call exists in both graphs
+      if (references.length === 1) {
+        const reference = references[0];
+
+        // In case there is no performance data just mark it as existing in both and leave diff undefined.
+        if (Object.keys(reference.time).length === 0) {
+          reference.isin = "BOTH";
+        } else {
+          // find the matching callback
           const variant = perf_log.find(
             plr =>
               plr.api === reference.time[first].api &&
@@ -122,12 +129,21 @@ export default class Graph {
               plr.parent === reference.parent &&
               plr.name === reference.time[first].name
           );
-          oldValue[0].diff = {
-            total_time: reference.time[first].total_time - variant!.total_time,
-            self_time: reference.time[first].self_time - variant!.self_time
-          };
+
+          // and subtract times if found
+          if (
+            variant !== undefined &&
+            Object.keys(reference.time).includes(`${first}`) &&
+            Object.keys(call.time).includes(`${second}`)
+          ) {
+            reference.isin = "BOTH";
+            reference.diff = {
+              total_time: reference.time[first].total_time - variant.total_time,
+              self_time: reference.time[first].self_time - variant.self_time
+            };
+          }
         }
-      } else if (oldValue.length === 0) {
+      } else if (references.length === 0) {
         call.isin = "SECOND";
         supergraph.calls.push(call);
       }
