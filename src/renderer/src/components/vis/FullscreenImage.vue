@@ -48,7 +48,7 @@
           <img slot="second" :src="second.b64" />
         </ImgComparisonSlider>
       </div>
-      <div class="event first" v-if="Object.keys(first).length > 0">
+      <div v-if="Object.keys(first).length > 0" class="event first">
         Frame {{ moduleGraphStore.currentFrame }}
         <br />
         Event {{ moduleGraphStore.currentEvent.frame }}
@@ -57,7 +57,7 @@
         <br />
         Path {{ first.path }}
       </div>
-      <div class="event second" v-if="Object.keys(second).length > 0">
+      <div v-if="Object.keys(second).length > 0" class="event second">
         Frame {{ moduleGraphStore.secondFrame }}
         <br />
         Event {{ moduleGraphStore.secondEvent.frame }}

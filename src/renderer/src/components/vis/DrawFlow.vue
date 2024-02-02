@@ -469,25 +469,25 @@
       <div class="row">
         <div class="col">Color Legend</div>
       </div>
-      <div class="row" v-if="mode === 'SINGLE'">
+      <div v-if="mode === 'SINGLE'" class="row">
         <div class="col">
           <span class="badge rd">Red</span>
           call is more expensive than Reference.
         </div>
       </div>
-      <div class="row" v-if="mode === 'SINGLE'">
+      <div v-if="mode === 'SINGLE'" class="row">
         <div class="col">
           <span class="badge bu">Blue</span>
           call is cheaper than Reference.
         </div>
       </div>
-      <div class="row" v-if="mode === 'DIFF'">
+      <div v-if="mode === 'DIFF'" class="row">
         <div class="col">
           <span class="badge rd">Red</span>
           call is more expensive in Reference ({{ reference }}).
         </div>
       </div>
-      <div class="row" v-if="mode === 'DIFF'">
+      <div v-if="mode === 'DIFF'" class="row">
         <div class="col">
           <span class="badge bu">Blue</span>
           call is more expensive in Variant (Frame: {{ secondFrame }}).
@@ -512,7 +512,7 @@
         (Variant)
       </h3>
     </div>
-    <div ref="drawflowEl" id="drawflow" />
+    <div id="drawflow" ref="drawflowEl" />
   </div>
 </template>
 

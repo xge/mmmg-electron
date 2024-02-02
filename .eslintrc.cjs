@@ -9,7 +9,12 @@ module.exports = {
     es6: true,
     node: true
   },
-  extends: ["@vue/eslint-config-typescript/recommended", "@vue/eslint-config-prettier/skip-formatting"],
+  extends: [
+    "plugin:vue/vue3-recommended",
+    "@vue/eslint-config-typescript/recommended",
+    "@vue/eslint-config-prettier/skip-formatting",
+    "prettier"
+  ],
   rules: {
     "@typescript-eslint/ban-ts-comment": ["error", {"ts-ignore": "allow-with-description"}],
     "@typescript-eslint/explicit-function-return-type": "error",

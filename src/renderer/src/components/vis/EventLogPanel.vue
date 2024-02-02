@@ -204,18 +204,18 @@
                   <div class="dropdown-menu">
                     <form>
                       <h6 class="dropdown-header">API</h6>
-                      <div class="form-check ms-1" v-for="a in apis" :key="a">
-                        <input class="form-check-input" type="radio" v-model="api" :value="a" :id="`check-${a}`" />
+                      <div v-for="a in apis" :key="a" class="form-check ms-1">
+                        <input :id="`check-${a}`" v-model="api" class="form-check-input" type="radio" :value="a" />
                         <label class="form-check-label" :for="`check-${a}`">{{ a }}</label>
                       </div>
                       <h6 class="dropdown-header">Frame Aggregation</h6>
-                      <div class="form-check ms-1" v-for="agg in aggregations" :key="agg">
+                      <div v-for="agg in aggregations" :key="agg" class="form-check ms-1">
                         <input
+                          :id="`check-${agg}`"
+                          v-model="aggregation"
                           class="form-check-input"
                           type="radio"
-                          v-model="aggregation"
                           :value="agg"
-                          :id="`check-${agg}`"
                         />
                         <label class="form-check-label" :for="`check-${agg}`">{{ agg }}</label>
                       </div>

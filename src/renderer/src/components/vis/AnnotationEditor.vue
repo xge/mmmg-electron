@@ -57,7 +57,7 @@
 <template>
   <JsPanel :visible="true" :options="panelOptions">
     <div id="annot-accordion" class="accordion accordion-flush mb-3">
-      <div class="accordion-item" v-for="(track, idx) in annotations.tracks" :key="idx">
+      <div v-for="(track, idx) in annotations.tracks" :key="idx" class="accordion-item">
         <h2 class="accordion-header">
           <button class="accordion-button" type="button" data-bs-toggle="collapse" :data-bs-target="`#collapse-${idx}`">
             {{ track.name }}
@@ -69,7 +69,7 @@
               <div class="row mb-3">
                 <label :for="`name-${idx}`" class="col-sm-2 col-form-label">Name</label>
                 <div class="col-sm-10">
-                  <input :id="`name-${idx}`" type="text" class="form-control" v-model.lazy="track.name" />
+                  <input :id="`name-${idx}`" v-model.lazy="track.name" type="text" class="form-control" />
                 </div>
               </div>
               <div class="row mb-3">
@@ -77,9 +77,9 @@
                 <div class="col-sm-10">
                   <input
                     :id="`color-${idx}`"
+                    v-model.lazy="track.color"
                     class="form-control form-control-color"
                     type="color"
-                    v-model.lazy="track.color"
                   />
                 </div>
               </div>
@@ -87,7 +87,7 @@
                 <div class="col-sm-2">Delete?</div>
                 <div class="col-sm-10">
                   <button class="btn btn-danger" type="button" @click="annotations.tracks.splice(idx, 1)">
-                    <b class="bi bi-trash"></b>
+                    <b class="bi bi-trash" />
                     Delete
                   </button>
                 </div>
@@ -105,23 +105,23 @@
               <tbody>
                 <tr v-for="(range, i) in track.ranges" :key="`${range.start}-${range.end}`">
                   <td>
-                    <input type="text" class="form-control" v-model.lazy="range.label" />
+                    <input v-model.lazy="range.label" type="text" class="form-control" />
                   </td>
                   <td>
-                    <input type="number" class="form-control" v-model.lazy="range.start" min="1" :max="range.end - 1" />
+                    <input v-model.lazy="range.start" type="number" class="form-control" min="1" :max="range.end - 1" />
                   </td>
                   <td>
                     <input
+                      v-model.lazy="range.end"
                       type="number"
                       class="form-control"
-                      v-model.lazy="range.end"
                       :min="range.start + 1"
                       :max="frames.at(-1)"
                     />
                   </td>
                   <td>
                     <button class="btn btn-danger" type="button" @click="track.ranges.splice(i, 1)">
-                      <b class="bi bi-trash"></b>
+                      <b class="bi bi-trash" />
                     </button>
                   </td>
                 </tr>

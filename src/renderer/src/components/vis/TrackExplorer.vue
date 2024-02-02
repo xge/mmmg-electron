@@ -242,8 +242,10 @@
       <div class="row header">
         <label for="trackNameSelect" class="col-sm-2 col-form-label">Choose Track</label>
         <div class="col-sm-10 p-1">
-          <select name="trackNameSelect" id="trackNameSelect" v-model="trackName" class="form-select">
-            <option :value="t" v-for="t in trackNames" :key="t">{{ t }}</option>
+          <select id="trackNameSelect" v-model="trackName" name="trackNameSelect" class="form-select">
+            <option v-for="t in trackNames" :key="t" :value="t">
+              {{ t }}
+            </option>
           </select>
         </div>
       </div>
@@ -251,17 +253,17 @@
         <label for="trackFilterInput" class="col-sm-2 col-form-label">Filter</label>
         <div class="col-sm-10 p-1">
           <input
+            id="trackFilterInput"
+            v-model.lazy="filterBy"
             type="text"
             name="trackFilterInput"
-            id="trackFilterInput"
             class="form-control"
-            v-model.lazy="filterBy"
           />
         </div>
       </div>
       <div class="row chart">
         <div v-if="trackName.length > 0">
-          <v-chart :option="option" autoresize ref="vc" />
+          <v-chart ref="vc" :option="option" autoresize />
         </div>
       </div>
     </div>

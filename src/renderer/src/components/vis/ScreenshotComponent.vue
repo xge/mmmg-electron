@@ -55,12 +55,12 @@
     <button v-if="!empty(first)" class="btn btn-secondary btn-zoom-in" type="button" @click="fullscreen = true">
       <i class="bi bi-zoom-in" />
     </button>
-    <div class="event first" v-if="!empty(first)">
+    <div v-if="!empty(first)" class="event first">
       Screenshot for
       <br />
       Frame {{ first.frame }}
     </div>
-    <div class="event second" v-if="!empty(second)">
+    <div v-if="!empty(second)" class="event second">
       Screenshot for
       <br />
       Frame {{ second.frame }}
