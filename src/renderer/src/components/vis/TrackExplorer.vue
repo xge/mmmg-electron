@@ -88,6 +88,14 @@
             {
               type: "filter",
               config: {
+                dimension: "frametime",
+                ">": 0,
+                parser: "number"
+              }
+            },
+            {
+              type: "filter",
+              config: {
                 and: [
                   {dimension: "api", "=": "CPU"},
                   {dimension: "label", reg: re}
@@ -114,6 +122,14 @@
           id: "GPU-boxplot",
           fromDatasetId: "dataset",
           transform: [
+            {
+              type: "filter",
+              config: {
+                dimension: "frametime",
+                ">": 0,
+                parser: "number"
+              }
+            },
             {
               type: "filter",
               config: {
