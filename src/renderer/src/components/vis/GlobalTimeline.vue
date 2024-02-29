@@ -507,9 +507,9 @@
   }
 
   function handleAnnotationClick(params: ECElementEvent): void {
-    const start = params.data[params.dimensionNames!.indexOf("start")];
-    const end = params.data[params.dimensionNames!.indexOf("end")];
-    const label = params.data[params.dimensionNames!.indexOf("label")];
+    const start = params.data![params.dimensionNames!.indexOf("start")];
+    const end = params.data![params.dimensionNames!.indexOf("end")];
+    const label = params.data![params.dimensionNames!.indexOf("label")];
     globalTimeline.value!.dispatchAction({
       type: "dataZoom",
       dataZoomIndex: 0,
