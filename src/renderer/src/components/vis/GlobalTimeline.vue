@@ -93,8 +93,8 @@
   const frametimesDataset = computed(() => {
     const dataset = [] as (string | number)[][];
     dataset.push(["frame", "frametime", "frametimegl", "markers"]);
-    moduleGraphStore.globalData.frametime.forEach(ft => dataset.push([ft.frame, ft.total_time]));
-    moduleGraphStore.globalData.frametime_gl.forEach((ft, idx) => {
+    globalData.value.frametime.forEach(ft => dataset.push([ft.frame, ft.total_time]));
+    globalData.value.frametime_gl.forEach((ft, idx) => {
       const i = idx + 1; // to account for manually added header
       if (dataset[i][0] === ft.frame) {
         dataset[i][2] = ft.total_time;
@@ -145,13 +145,20 @@
       legend: {
         data: [
           {
-            name: "CPU"
+            name: "CPU",
+            inactiveColor: "#333"
           },
           {
-            name: "GPU"
+            name: "GPU",
+            inactiveColor: "#333"
           },
           {
-            name: "Events"
+            name: "Events",
+            icon: "diamond",
+            itemStyle: {
+              color: "#aaa"
+            },
+            inactiveColor: "#333"
           }
         ]
       },
@@ -317,6 +324,9 @@
           sampling: "lttb",
           selectedMode: false,
           symbolSize: 0,
+          itemStyle: {
+            color: "#aaa"
+          },
           lineStyle: {
             width: 0
           },
@@ -351,6 +361,9 @@
           selectedMode: false,
           silent: true,
           symbolSize: 0,
+          itemStyle: {
+            color: "#aaa"
+          },
           lineStyle: {
             width: 0
           },
@@ -381,6 +394,9 @@
           selectedMode: false,
           silent: true,
           symbolSize: 0,
+          itemStyle: {
+            color: "#aaa"
+          },
           lineStyle: {
             width: 0
           },
