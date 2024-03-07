@@ -228,8 +228,8 @@
               Reference
               <br />
               <div v-if="currentEvent.frame" class="btn-group btn-group-sm">
-                <button class="btn btn-primary btn-sm">Event {{ currentEvent.frame }}</button>
-                <button class="btn btn-primary btn-sm" @click="scrollTo('first')">
+                <button class="btn btn-primary btn-sm" type="button">Event {{ currentEvent.frame }}</button>
+                <button class="btn btn-primary btn-sm" type="button" @click="scrollTo('first')">
                   <i class="bi bi-search" />
                 </button>
               </div>
@@ -238,12 +238,12 @@
               Compare to
               <br />
               <div v-if="secondEvent.frame" class="btn-group btn-group-sm">
-                <button class="btn btn-secondary btn-sm">Event {{ secondEvent.frame }}</button>
-                <button class="btn btn-secondary btn-sm" @click="scrollTo('second')">
+                <button class="btn btn-secondary btn-sm" type="button">Event {{ secondEvent.frame }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" @click="scrollTo('second')">
                   <i class="bi bi-search" />
                 </button>
-                <button class="btn btn-secondary btn-sm" @click="moduleGraphStore.deselectSecond()">
-                  <i class="bi bi-x-circle" />
+                <button class="btn btn-secondary btn-sm" type="button" @click="moduleGraphStore.deselectSecond()">
+                  <i class="bi bi-trash" />
                 </button>
               </div>
             </th>
@@ -332,13 +332,15 @@
 </template>
 
 <style lang="scss" scoped>
+  @use "sass:color";
+
   #eventlog {
     font-size: 0.8rem;
   }
 
   th {
     vertical-align: top;
-    background-color: rgb(45, 94, 159);
+    background-color: color.scale(rgb(45, 94, 159), $lightness: -66%);
   }
 
   th.col-frame {

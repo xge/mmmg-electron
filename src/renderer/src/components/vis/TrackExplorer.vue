@@ -287,12 +287,13 @@
 </template>
 
 <style lang="scss" scoped>
+  @use "sass:color";
+
   .header {
     height: 43px;
   }
-
   .row.header {
-    background-color: rgb(45, 94, 159);
+    background-color: color.scale(rgb(45, 94, 159), $lightness: -66%);
   }
 
   .chart {

@@ -59,7 +59,12 @@
     <div id="annot-accordion" class="accordion accordion-flush mb-3">
       <div v-for="(track, idx) in annotations.tracks" :key="idx" class="accordion-item">
         <h2 class="accordion-header">
-          <button class="accordion-button" type="button" data-bs-toggle="collapse" :data-bs-target="`#collapse-${idx}`">
+          <button
+            class="accordion-button collapsed"
+            type="button"
+            data-bs-toggle="collapse"
+            :data-bs-target="`#collapse-${idx}`"
+          >
             {{ track.name }}
           </button>
         </h2>

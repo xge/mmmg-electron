@@ -46,5 +46,13 @@
     >
       <i class="bi bi-bullseye" />
     </button>
+    <button
+      :disabled="secondFrame === -1"
+      class="btn btn-secondary"
+      type="button"
+      @click="moduleGraphStore.deselectSecond()"
+    >
+      <i class="bi bi-trash" />
+    </button>
   </div>
 </template>
