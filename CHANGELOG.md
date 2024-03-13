@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.5] - 2023-03-13
+
 ### Added
 
 - `CHANGELOG.md`
+- tooltip toggle in CallPanel
+- link axispointer crosshair across x AND y in Call Panel. Removes the need to scale y axes?
 
 ### Removed
 

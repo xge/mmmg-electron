@@ -373,13 +373,9 @@ export default class ChartBuilder {
         fontSize: 10
       },
       tooltip: {
-        trigger: "axis",
         formatter: params => this.#tooltipFormatter(params),
         valueFormatter: (value: OptionDataValue | OptionDataValue[]): string =>
-          `${((value as number) / 1000000).toFixed(2)} ms`,
-        axisPointer: {
-          type: "cross"
-        }
+          `${((value as number) / 1000000).toFixed(2)} ms`
       },
       dataZoom: [
         {
@@ -391,9 +387,14 @@ export default class ChartBuilder {
         }
       ],
       axisPointer: {
+        show: true,
+        triggerTooltip: true,
         link: [
           {
             xAxisIndex: "all"
+          },
+          {
+            yAxisIndex: "all"
           }
         ]
       },

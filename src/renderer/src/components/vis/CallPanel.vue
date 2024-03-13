@@ -18,6 +18,7 @@
 
   const builder = new ChartBuilder(props.parent);
   const el = ref<HTMLElement>();
+  const callPanelVC = ref<typeof VChart>();
   const currentColor = ref("#28548c");
   const secondColor = ref("#6c757d");
   const option = ref<EChartsOption>();
@@ -59,6 +60,16 @@
 
   const metric = computed(() => moduleGraphStore.metric);
   watch(metric, updateChart);
+
+  const showTooltip = ref(true);
+  watch(showTooltip, () => {
+    const vc = callPanelVC.value!;
+    vc.setOption({
+      axisPointer: {
+        triggerTooltip: showTooltip.value
+      }
+    });
+  });
 
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
 
@@ -114,6 +125,12 @@
           </small>
         </div>
         <div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="flexCheckDefault" v-model="showTooltip" />
+            <label class="form-check-label" for="flexCheckDefault">Show Tooltip</label>
+          </div>
+        </div>
+        <div>
           <label for="selectApi">API:</label>
           <select id="selectApi" v-model="api">
             <option v-for="a in apis" :key="a" :value="a">
@@ -123,7 +140,7 @@
         </div>
       </header>
       <main ref="el">
-        <v-chart :option="option" autoresize />
+        <v-chart ref="callPanelVC" :option="option" autoresize />
       </main>
     </div>
   </JsPanel>
@@ -135,12 +152,8 @@
   }
 
   .CallDetail > header {
-    /* padding: 1em; */
-    // background-color: var(--bs-info-bg-subtle);
     display: flex;
-    justify-content: space-evenly;
-    align-items: center;
-    height: 24px;
+    justify-content: space-between;
   }
 
   .CallDetail > main {
