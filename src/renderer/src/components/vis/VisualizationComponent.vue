@@ -22,15 +22,23 @@
   const paramDiffs = computed(() => moduleGraphStore.selectedParamDiffs);
   const scrollTo = ref<number>();
 
-  function handleKey(key: string): void {
+  function handleKey(ev: KeyboardEvent): void {
     if (loading.value) {
       return;
     }
+
+    console.debug(ev.key);
+    const key = ev.key;
+    if (!["ArrowLeft", "ArrowRight"].includes(key)) {
+      return;
+    }
+
     moduleGraphStore.clearQueue();
-    const currentFrame = moduleGraphStore.currentFrame;
+    const currentFrame =
+      moduleGraphStore.picking === "FIRST" ? moduleGraphStore.currentFrame : moduleGraphStore.secondFrame;
     const maxFrame = Math.max(...moduleGraphStore.globalData.frametime.map(ft => ft.frame));
-    const nextFrame = key === "left" ? Math.max(0, currentFrame - 1) : Math.min(maxFrame, currentFrame + 1);
-    moduleGraphStore.loadFrame(nextFrame);
+    const nextFrame = key === "ArrowLeft" ? Math.max(1, currentFrame - 1) : Math.min(maxFrame, currentFrame + 1);
+    moduleGraphStore.loadFrame(nextFrame, moduleGraphStore.picking);
   }
 
   function handleScrollTo(frame: number): void {
@@ -40,12 +48,13 @@
   onMounted(() => {
     moduleGraphStore.getGlobalData();
     moduleGraphStore.loadFrame(1);
+    window.addEventListener("keydown", handleKey);
   });
 </script>
 
 <template>
   <fullscreen-spinner :show="loading" />
-  <div id="app-container" @keyup.left="handleKey('left')" @keyup.right="handleKey('right')">
+  <div id="app-container">
     <div id="GlobalTimeline">
       <div class="d-flex flex-row gap-1 h-100">
         <div class="p-3">
