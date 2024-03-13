@@ -11,9 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `CHANGELOG.md`
 
+### Removed
+
+- unnecessary `Save as Image` functionality in global timeline.
+
 ### Fixed
 
 - Update dependencies: `softprops/action-gh-release`, `@vue/eslint-config-typescript`, `electron`, `@types/node`, `eslint-plugin-vue`, `vite`.
+- keyboard navigation via arrow keys
+- missing event handler for click on bar in global timeline
+- placement of markers in global timeline: bars/lines now stack to place markers exactly on line points or bars. this works, because the artificial series now contain `Number.NaN` instead of `0` values.
 
 ## [0.6.4] - 2023-03-07
 

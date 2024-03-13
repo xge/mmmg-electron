@@ -98,7 +98,7 @@
       const i = idx + 1; // to account for manually added header
       if (dataset[i][0] === ft.frame) {
         dataset[i][2] = ft.total_time;
-        dataset[i][3] = 0;
+        dataset[i][3] = Number.NaN;
       }
     });
     return dataset;
@@ -181,7 +181,6 @@
       },
       toolbox: {
         feature: {
-          saveAsImage: {},
           magicType: {
             type: ["line", "bar"]
           }
@@ -288,12 +287,12 @@
       series: [
         {
           name: "CPU",
+          stack: "a",
           connectNulls: true,
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
           sampling: "max",
-          selectedMode: "multiple",
           symbol: "circle",
           datasetId: "frametimes",
           encode: {
@@ -303,12 +302,12 @@
         } as LineSeriesOption,
         {
           name: "GPU",
+          stack: "b",
           connectNulls: true,
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
           sampling: "max",
-          selectedMode: "multiple",
           symbol: "circle",
           datasetId: "frametimes",
           encode: {
@@ -318,10 +317,10 @@
         } as LineSeriesOption,
         {
           name: "Events",
+          stack: "a",
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
-          sampling: "lttb",
           selectedMode: false,
           symbolSize: 0,
           itemStyle: {
@@ -354,10 +353,10 @@
         } as LineSeriesOption,
         {
           name: "Reference",
+          stack: "a",
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
-          sampling: "lttb",
           selectedMode: false,
           silent: true,
           symbolSize: 0,
@@ -387,10 +386,10 @@
         } as LineSeriesOption,
         {
           name: "Variant",
+          stack: "b",
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
-          sampling: "lttb",
           selectedMode: false,
           silent: true,
           symbolSize: 0,
@@ -538,7 +537,7 @@
   }
 
   function handleClick(params: ECElementEvent): void {
-    if (params.componentType === "series" && params.componentSubType === "line") {
+    if (params.componentType === "series" && ["line", "bar"].includes(params.componentSubType)) {
       handleFrameClick(params);
     } else if (params.componentType === "markLine") {
       handleEventClick(params);
