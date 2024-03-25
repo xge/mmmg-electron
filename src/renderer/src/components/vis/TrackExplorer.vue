@@ -30,8 +30,7 @@
       smallify: "remove",
       maximize: "remove",
       close: "remove"
-    },
-    resizeit: false
+    }
   }));
   const track = computed(() => annotations.value.tracks.find(t => t.name === trackName.value)!);
   const tracks = computed(() => annotations.value.tracks);
@@ -157,6 +156,14 @@
         }
       ],
       legend: {},
+      toolbox: {
+        feature: {
+          saveAsImage: {
+            name: `track-explorer-${crypto.randomUUID()}`,
+            pixelRatio: 2
+          }
+        }
+      },
       tooltip: {
         trigger: "item",
         axisPointer: {

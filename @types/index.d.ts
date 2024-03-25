@@ -46,6 +46,7 @@ export type GlobalResultRow = {frame: number; total_time: number};
 export type GlobalResult = {
   global: {frametime: GlobalResultRow[]; frametime_gl: GlobalResultRow[]};
   events: EventRow[];
+  stacked: Partial<PerfLogRow>[];
   max_val: number;
 };
 

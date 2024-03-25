@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow} from "@types";
+import type {Row, GlobalRow, EventRow, Result, GlobalResult, GlobalResultRow, PerfLogRow, CallApiType} from "@types";
 import csv from "csv-parser";
 
 const LABEL_DELIMITER = "^";
@@ -28,7 +28,7 @@ function handleGlobal(row: Row): GlobalRow {
  * @param rows All global performance rows.
  * @returns Performance rows, split by `frametime` and `frametime_gl`.
  */
-function handleGlobals(rows: GlobalRow[], events: EventRow[]): GlobalResult {
+function handleGlobals(rows: GlobalRow[], events: EventRow[], stacked: Partial<PerfLogRow>[]): GlobalResult {
   const frametime: GlobalResultRow[] = rows.filter(row => row.parent === "BuiltIn" && row.name === "FrameTime");
   const ft_max = Math.max(...frametime.map(grr => grr.total_time));
 
@@ -38,6 +38,7 @@ function handleGlobals(rows: GlobalRow[], events: EventRow[]): GlobalResult {
   return {
     global: {frametime: frametime, frametime_gl: frametime_gl},
     events: events,
+    stacked: stacked,
     max_val: Math.max(...[ft_max, ft_gl_max])
   };
 }
@@ -98,6 +99,18 @@ function handleCall(row: Row): PerfLogRow | null {
   }
 }
 
+function handleStack(row: Row): Partial<PerfLogRow> {
+  return {
+    frame: row.frame,
+    parent: row.parent,
+    api: row.api as CallApiType,
+    name: row.name,
+    type: row.type,
+    total_time: row.total_time,
+    self_time: row.self_time
+  };
+}
+
 function mapValues(data: {header: string; index: number; value: string}): number | string {
   switch (data.header) {
     case "frame":
@@ -119,6 +132,7 @@ export function parse(path: string): Promise<Result> {
     const global: GlobalRow[] = [];
     const events: EventRow[] = [];
     const perf: PerfLogRow[] = [];
+    const stacked: Partial<PerfLogRow>[] = [];
 
     fs.createReadStream(path)
       .pipe(csv({quote: "'", separator: ";", mapValues: mapValues, strict: true}))
@@ -134,18 +148,20 @@ export function parse(path: string): Promise<Result> {
           case "MegaMol":
           case "BuiltIn":
             global.push(handleGlobal(data));
+            stacked.push(handleStack(data));
             break;
           case "Call":
             const result = handleCall(data);
             if (result !== null) {
               perf.push(result);
+              stacked.push(handleStack(data));
             }
             break;
         }
       })
       .on("end", () => {
         const eventsResult = handleEvents(events);
-        const globalResult = handleGlobals(global, eventsResult);
+        const globalResult = handleGlobals(global, eventsResult, stacked);
         console.timeEnd("parse-csv");
         resolve({
           global_log: globalResult,

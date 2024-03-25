@@ -126,7 +126,7 @@
         </div>
         <div>
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="flexCheckDefault" v-model="showTooltip" />
+            <input id="flexCheckDefault" v-model="showTooltip" class="form-check-input" type="checkbox" />
             <label class="form-check-label" for="flexCheckDefault">Show Tooltip</label>
           </div>
         </div>

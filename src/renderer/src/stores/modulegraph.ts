@@ -10,7 +10,8 @@ import type {
   Module,
   ModuleGraph,
   ModuleGraphCall,
-  Track
+  Track,
+  PerfLogRow
 } from "@types";
 import type {IJSPanelOptions} from "jspanel4";
 import PQueue from "p-queue";
@@ -64,6 +65,7 @@ export const useModuleGraphStore = defineStore("modulegraph", {
       selectedCalls: new Set<string>(),
       selectedParamDiffs: new Set<string>(),
       ssim: {} as {[key: number]: number},
+      stackData: [] as Partial<PerfLogRow>[],
       targetTime: "None",
       trackName: "Default",
       trackLabel: ""
@@ -82,9 +84,11 @@ export const useModuleGraphStore = defineStore("modulegraph", {
     },
     async getGlobalData() {
       this.loading = true;
+
       q.add(window.api.getGlobalData, {priority: 1}).then(data => {
         this.globalData = data!.global;
         this.events = data!.events;
+        this.stackData = data!.stacked;
         this.globalMaxVal = data!.max_val;
         this.loading = false;
       });
