@@ -111,6 +111,53 @@ function handleStack(row: Row): Partial<PerfLogRow> {
   };
 }
 
+function handleStacks(rows: Partial<PerfLogRow>[]): Partial<PerfLogRow>[] {
+  const cpu = rows.filter(row => row.type === "BuiltIn" && row.name === "FrameTime");
+  const gpu = rows.filter(row => row.type === "BuiltIn" && row.name === "FrameTimeGL");
+  const cpu_calls = rows.filter(row => row.type === "Call" && row.api === "CPU");
+  const gpu_calls = rows.filter(row => row.type === "Call" && row.api === "OpenGL");
+
+  const reducer = (acc, current): Partial<PerfLogRow> => {
+    return {
+      frame: current.frame,
+      parent: current.parent,
+      type: current.type,
+      name: current.name,
+      api: current.api,
+      self_time: acc.self_time + current.self_time,
+      total_time: acc.total_time + current.total_time
+    };
+  };
+  const initialValue = {
+    frame: 0,
+    parent: "",
+    name: "",
+    api: "",
+    type: "",
+    self_time: 0,
+    total_time: 0
+  };
+
+  // @ts-ignore TS2339
+  const cpu_calls_grouped = Object.groupBy(cpu_calls, (d: Partial<PerfLogRow>) => d.frame);
+  const cpu_calls_reduced = Object.values<PerfLogRow[]>(cpu_calls_grouped).map(d => d.reduce(reducer, initialValue));
+
+  // @ts-ignore TS2339
+  const gpu_calls_grouped = Object.groupBy(gpu_calls, (d: Partial<PerfLogRow>) => d.frame);
+  const gpu_calls_reduced = Object.values<PerfLogRow[]>(gpu_calls_grouped).map(d => d.reduce(reducer, initialValue));
+
+  console.log(
+    `Global Log contains ${cpu.length} CPU, ${gpu.length} GPU, ${cpu_calls_reduced.length} CPU (reduced), and ${gpu_calls_reduced.length} GPU (reduced) entries.`
+  );
+
+  return [
+    ...cpu,
+    ...gpu,
+    ...(cpu_calls_reduced as Partial<PerfLogRow>[]),
+    ...(gpu_calls_reduced as Partial<PerfLogRow>[])
+  ];
+}
+
 function mapValues(data: {header: string; index: number; value: string}): number | string {
   switch (data.header) {
     case "frame":
@@ -161,7 +208,8 @@ export function parse(path: string): Promise<Result> {
       })
       .on("end", () => {
         const eventsResult = handleEvents(events);
-        const globalResult = handleGlobals(global, eventsResult, stacked);
+        const stackedResult = handleStacks(stacked);
+        const globalResult = handleGlobals(global, eventsResult, stackedResult);
         console.timeEnd("parse-csv");
         resolve({
           global_log: globalResult,

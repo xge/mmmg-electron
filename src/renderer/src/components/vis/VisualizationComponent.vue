@@ -27,7 +27,6 @@
       return;
     }
 
-    console.debug(ev.key);
     const key = ev.key;
     if (!["ArrowLeft", "ArrowRight"].includes(key)) {
       return;

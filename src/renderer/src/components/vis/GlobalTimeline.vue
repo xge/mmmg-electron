@@ -63,7 +63,6 @@
     CustomSeriesRenderItemAPI,
     CustomSeriesRenderItemParams,
     CustomSeriesRenderItemReturn,
-    DatasetComponentOption,
     ECElementEvent,
     EChartsOption,
     LineSeriesOption
@@ -143,102 +142,7 @@
   );
 
   function initChart(): void {
-    const stackedSeries: BarSeriesOption[] = [];
-    const stackedOptions: DatasetComponentOption[] = [];
-    const parentsCPU = Array.from(
-      new Set(stackData.value.filter(d => d.type === "Call" && d.api === "CPU").map(d => d.parent))
-    );
-    parentsCPU.forEach(p => {
-      stackedOptions.push({
-        id: `${p}-cpu`,
-        fromDatasetId: "stacks",
-        transform: [
-          {
-            type: "filter",
-            config: {
-              and: [
-                {dimension: "type", value: "Call"},
-                {dimension: "api", value: "CPU"},
-                {dimension: "parent", value: p}
-              ]
-            }
-          },
-          {
-            type: "ecSimpleTransform:aggregate",
-            config: {
-              resultDimensions: [
-                {name: "frame", from: "frame"},
-                {name: "total", from: "self_time", method: "sum"}
-              ],
-              groupBy: "frame"
-            }
-          }
-        ]
-      });
-      stackedSeries.push({
-        name: `CPU: ${p}`,
-        stack: "cpu",
-        datasetId: `${p}-cpu`,
-        emphasis: {
-          focus: "series"
-        },
-        type: "bar",
-        encode: {
-          x: "frame",
-          y: "total"
-        }
-      } as BarSeriesOption);
-    });
-
-    const parentsGPU = Array.from(
-      new Set(stackData.value.filter(d => d.type === "Call" && d.api === "OpenGL").map(d => d.parent))
-    );
-    parentsGPU.forEach(p => {
-      stackedOptions.push({
-        id: `${p}-gpu`,
-        fromDatasetId: "stacks",
-        transform: [
-          {
-            type: "filter",
-            config: {
-              and: [
-                {dimension: "type", value: "Call"},
-                {dimension: "api", value: "OpenGL"},
-                {dimension: "parent", value: p}
-              ]
-            }
-          },
-          {
-            type: "ecSimpleTransform:aggregate",
-            config: {
-              resultDimensions: [
-                {name: "frame", from: "frame"},
-                {name: "total", from: "self_time", method: "sum"}
-              ],
-              groupBy: "frame"
-            }
-          }
-        ]
-      });
-      stackedSeries.push({
-        name: `GPU: ${p}`,
-        datasetId: `${p}-gpu`,
-        stack: "gpu",
-        emphasis: {
-          focus: "series"
-        },
-        type: "bar",
-        encode: {
-          x: "frame",
-          y: "total"
-        }
-      } as BarSeriesOption);
-    });
-
-    console.log(stackedOptions);
-    console.log(stackedSeries);
-
-    const o = {
+    option.value = {
       legend: {
         data: [
           {
@@ -247,6 +151,14 @@
           },
           {
             name: "GPU",
+            inactiveColor: "#333"
+          },
+          {
+            name: "CPU: Aggregated self times",
+            inactiveColor: "#333"
+          },
+          {
+            name: "GPU: Aggregated self times",
             inactiveColor: "#333"
           },
           {
@@ -268,7 +180,6 @@
         triggerOn: "mousemove",
         transitionDuration: 0,
         formatter: tooltipFormatter,
-        valueFormatter: v => `${(parseFloat(v as string) / 1000000).toFixed(2)} ms`,
         position: (pt: [number, number]): (string | number)[] => {
           return [pt[0] + 25, "10%"];
         },
@@ -292,25 +203,23 @@
         ]
       },
       grid: [
-        {top: "7%", height: "50%", right: "10%"},
-        {top: "70%", height: "25%"}
+        {top: "10%", height: "47%", right: "10%", containLabel: false},
+        {top: "70%", height: "25%", containLabel: false}
       ],
       xAxis: [
         {
           gridIndex: 0,
-          min: 0,
-          // max: frames.value.at(-1),
-          type: "value",
-          alignTicks: true,
+          type: "category",
+          // data: frames.value,
           axisLine: {onZero: true},
+          splitNumber: 3,
           position: "top"
         },
         {
           gridIndex: 1,
-          min: 0,
-          // max: frames.value.at(-1),
-          type: "value",
-          alignTicks: true,
+          type: "category",
+          data: frames.value,
+          splitNumber: 3,
           axisLine: {onZero: true}
         }
       ],
@@ -338,7 +247,7 @@
         {
           type: "inside",
           filterMode: "weakFilter",
-          xAxisIndex: 0
+          xAxisIndex: [0, 1]
         },
         {
           type: "slider",
@@ -353,22 +262,7 @@
           top: "7%",
           yAxisIndex: [0],
           orient: "vertical",
-          dataBackground: {
-            lineStyle: {
-              opacity: 0.0
-            },
-            areaStyle: {
-              opacity: 0.0
-            }
-          },
-          selectedDataBackground: {
-            lineStyle: {
-              opacity: 0.0
-            },
-            areaStyle: {
-              opacity: 0.0
-            }
-          }
+          showDataShadow: false
         }
       ],
       dataset: [
@@ -392,7 +286,7 @@
             type: "filter",
             config: {
               and: [
-                {dimension: "parent", value: "BuiltIn"},
+                {dimension: "type", value: "BuiltIn"},
                 {dimension: "name", value: "FrameTime"}
               ]
             }
@@ -405,23 +299,52 @@
             type: "filter",
             config: {
               and: [
-                {dimension: "parent", value: "BuiltIn"},
+                {dimension: "type", value: "BuiltIn"},
                 {dimension: "name", value: "FrameTimeGL"}
               ]
             }
           }
         },
-        ...stackedOptions
+        {
+          id: "cpu_self_times",
+          fromDatasetId: "stacks",
+          transform: [
+            {
+              type: "filter",
+              config: {
+                and: [
+                  {dimension: "type", value: "Call"},
+                  {dimension: "api", value: "CPU"}
+                ]
+              }
+            }
+          ]
+        },
+        {
+          id: "gpu_self_times",
+          fromDatasetId: "stacks",
+          transform: [
+            {
+              type: "filter",
+              config: {
+                and: [
+                  {dimension: "type", value: "Call"},
+                  {dimension: "api", value: "OpenGL"}
+                ]
+              }
+            }
+          ]
+        }
       ],
       series: [
         {
           name: "CPU",
-          stack: "cpu",
           connectNulls: true,
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
-          sampling: "max",
+          animation: false,
+          sampling: "minmax",
           symbol: "circle",
           datasetId: "cpu-global",
           encode: {
@@ -431,12 +354,12 @@
         } as LineSeriesOption,
         {
           name: "GPU",
-          stack: "gpu",
           connectNulls: true,
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
-          sampling: "max",
+          animation: false,
+          sampling: "minmax",
           symbol: "circle",
           datasetId: "gpu-global",
           encode: {
@@ -444,10 +367,30 @@
             y: "total_time"
           }
         } as LineSeriesOption,
-        ...stackedSeries,
+        {
+          name: "CPU: Aggregated self times",
+          type: "bar",
+          animation: false,
+          sampling: "minmax",
+          datasetId: "cpu_self_times",
+          encode: {
+            x: "frame",
+            y: "self_time"
+          }
+        } as BarSeriesOption,
+        {
+          name: "GPU: Aggregated self times",
+          type: "bar",
+          animation: false,
+          sampling: "minmax",
+          datasetId: "gpu_self_times",
+          encode: {
+            x: "frame",
+            y: "self_time"
+          }
+        } as BarSeriesOption,
         {
           name: "Events",
-          stack: "cpu",
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
@@ -483,7 +426,6 @@
         } as LineSeriesOption,
         {
           name: "Reference",
-          stack: "cpu",
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
@@ -516,7 +458,7 @@
         } as LineSeriesOption,
         {
           name: "Variant",
-          stack: "gpu",
+          // stack: "gpu",
           xAxisIndex: 0,
           yAxisIndex: 0,
           type: "line",
@@ -569,8 +511,6 @@
         } as CustomSeriesOption
       ]
     } as EChartsOption;
-    console.log(o);
-    option.value = o;
   }
 
   function handleScrollTo(frame: number | undefined): void {
@@ -688,9 +628,10 @@
     params
       .filter(p => !["Events", "Reference", "Variant"].includes(p.seriesName))
       .forEach(param => {
+        const value = ["CPU", "GPU"].includes(param.seriesName) ? param.value.total_time : param.value.self_time;
         message += `<div class="mb-1">`;
         message += `${param.marker}${param.seriesName}: `;
-        message += `<strong>${(param.value[param.seriesIndex + 1] / 1000000).toFixed(2)}</strong> ms`;
+        message += `<strong>${(value / 1000000).toFixed(2)}</strong> ms`;
         message += "</div>";
       });
 
@@ -755,7 +696,7 @@
 </script>
 
 <template>
-  <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="handleClick" />
+  <v-chart ref="globalTimeline" :option="option" class="chart" @click="handleClick" />
 </template>
 
 <style lang="scss" scoped>
