@@ -376,6 +376,10 @@
           encode: {
             x: "frame",
             y: "self_time"
+          },
+          itemStyle: {
+            color: "rgb(230, 170, 2, 0.4)",
+            borderColor: "rgba(230, 170, 2, 1.0)"
           }
         } as BarSeriesOption,
         {
@@ -387,6 +391,10 @@
           encode: {
             x: "frame",
             y: "self_time"
+          },
+          itemStyle: {
+            color: "rgba(117, 111, 179, 0.4)",
+            borderColor: "rgba(117, 111, 179, 1.0)"
           }
         } as BarSeriesOption,
         {
@@ -696,7 +704,7 @@
 </script>
 
 <template>
-  <v-chart ref="globalTimeline" :option="option" class="chart" @click="handleClick" />
+  <v-chart ref="globalTimeline" :option="option" autoresize class="chart" @click="handleClick" />
 </template>
 
 <style lang="scss" scoped>

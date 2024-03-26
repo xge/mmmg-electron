@@ -220,8 +220,8 @@
             tooltip: ["min", "Q1", "median", "Q3", "max"]
           },
           itemStyle: {
-            color: "rgba(40, 84, 140, 0.4)",
-            borderColor: "rgba(40, 84, 140, 1.0)"
+            color: "rgb(230, 170, 2, 0.4)",
+            borderColor: "rgba(230, 170, 2, 1.0)"
           }
         },
         {
@@ -235,8 +235,8 @@
             tooltip: ["min", "Q1", "median", "Q3", "max"]
           },
           itemStyle: {
-            color: "rgba(27, 158, 119, 0.4)",
-            borderColor: "rgba(27, 158, 119, 1.0)"
+            color: "rgba(117, 111, 179, 0.4)",
+            borderColor: "rgba(117, 111, 179, 1.0)"
           }
         }
       ]
