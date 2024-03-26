@@ -66,6 +66,7 @@
     config: options.value,
     headerTitle: "Event Log",
     contentSize: "1400 600",
+    setStatus: "minimized",
     headerControls: {
       smallify: "remove",
       maximize: "remove",

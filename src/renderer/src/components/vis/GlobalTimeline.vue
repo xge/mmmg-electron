@@ -259,10 +259,12 @@
           type: "slider",
           filterMode: "none",
           right: "7%",
-          top: "7%",
+          top: "10%",
           yAxisIndex: [0],
           orient: "vertical",
-          showDataShadow: false
+          showDataShadow: false,
+          rangeMode: ["value", "value"],
+          labelFormatter: (value: number): string => `${(value / 1000000).toFixed(2)} ms`
         }
       ],
       dataset: [

@@ -156,6 +156,7 @@
         }
       ],
       legend: {},
+      grid: [{top: "5%", containLabel: false}],
       toolbox: {
         feature: {
           saveAsImage: {
@@ -174,6 +175,7 @@
       },
       xAxis: {
         type: "category",
+        gridIndex: 0,
         boundaryGap: true,
         nameGap: 30,
         splitLine: {
@@ -187,14 +189,11 @@
         }
       },
       yAxis: {
-        type: "value"
+        type: "value",
+        gridIndex: 0
       },
       dataZoom: [
         {
-          type: "inside"
-        },
-        {
-          show: true,
           type: "slider",
           top: "90%",
           xAxisIndex: [0]
@@ -203,9 +202,11 @@
           type: "slider",
           filterMode: "none",
           right: "7%",
-          top: "10%",
+          // top: "10%",
           yAxisIndex: [0],
-          orient: "vertical"
+          orient: "vertical",
+          rangeMode: ["value", "value"],
+          labelFormatter: (value: number): string => `${value.toFixed(2)} ms`
         }
       ],
       series: [

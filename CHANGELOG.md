@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - consistent coloring for global timeline and track explorer
 
+### Changed
+
+- yAxis sliders now operate on absolute values and not percentages
+- minimize Event Log per default
+
+### Fixed
+
+- global timeline yAxis dataZoom position (top)
+
 ## [0.7.0] - 2023-03-25
 
 ### Added
