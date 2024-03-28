@@ -138,8 +138,8 @@ export default class Graph {
           ) {
             reference.isin = "BOTH";
             reference.diff = {
-              total_time: reference.time[first].total_time - variant.total_time,
-              self_time: reference.time[first].self_time - variant.self_time
+              total_time: variant.total_time - reference.time[first].total_time,
+              self_time: variant.self_time - reference.time[first].self_time
             };
           }
         }
@@ -170,7 +170,9 @@ export default class Graph {
           );
 
           // for reference we want a positive, and for variant a negative absolute value
-          const factor = isin === "FIRST" ? 1 : -1;
+          // deleted == isin first == cheaper == negative value == blue
+          // added == isin second == more expensive == positive value == red
+          const factor = isin === "FIRST" ? -1 : 1;
 
           c.diff = {
             total_time: factor * Math.max(...plr.map(r => r.total_time)),
