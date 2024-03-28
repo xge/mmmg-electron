@@ -299,6 +299,8 @@ export default class ChartBuilder {
               2
             )}</strong> ms (Median)`;
             break;
+          default:
+            break;
         }
       });
       message += `<p>All metrics shown are ${this.metric}</p>`;
@@ -364,7 +366,7 @@ export default class ChartBuilder {
     const dzEnd = Math.min(Math.max(...currentFrames.map(f => f.frame)), this.currentFrame + 30);
 
     console.debug(`CallPanel for ${this.parent} at f${this.currentFrame} is zoomed to [${dzStart},${dzEnd}].`);
-    return {
+    const result = {
       title: titles,
       xAxis: xAxes,
       yAxis: yAxes,
@@ -413,5 +415,7 @@ export default class ChartBuilder {
       },
       grid: grids
     } as EChartsOption;
+    console.log(result);
+    return result;
   }
 }

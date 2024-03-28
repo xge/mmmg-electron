@@ -16,7 +16,6 @@
     parent: string;
   }>();
 
-  const builder = new ChartBuilder(props.parent);
   const el = ref<HTMLElement>();
   const callPanelVC = ref<typeof VChart>();
   const currentColor = ref("#28548c");
@@ -94,6 +93,7 @@
   }
 
   function updateChart(): void {
+    const builder = new ChartBuilder(props.parent);
     builder.callbacks = callbacks.value;
     builder.metric = metric.value;
     builder.api = api.value;
