@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - yAxis sliders now operate on absolute values and not percentages
 - minimize Event Log per default
+- in diff mode the calls that are added/deleted are now longer green/red but use the same color scale as the rest
+- in diff mode nodata calls are dashed
+- in diff mode added/deleted calls are dotted
 
 ### Fixed
 

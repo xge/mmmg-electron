@@ -143,7 +143,7 @@ if __name__ == "__main__":
         st = time.time()
 
         LOG.debug("Creating task list.")
-        for api in ["CPU", "OpenGL"]:
+        for api in calls.api.unique():
             dataframe = calls[calls.api == api]
             tasks = []
             included_frames = dataframe.frame.unique()

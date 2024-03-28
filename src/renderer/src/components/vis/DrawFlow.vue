@@ -37,7 +37,7 @@
   const references = ref<string[]>();
   const referencePinned = ref(false);
 
-  const customTick = ref(-1);
+  const customTick = ref(Number.NaN);
   watch(customTick, updateColorLegend);
 
   function findMostExpensiveCall(): string {
@@ -175,10 +175,10 @@
 
           const p = svg.firstChild! as SVGPathElement;
           p.addEventListener("mouseenter", () => (customTick.value = temp));
-          p.addEventListener("mouseleave", () => (customTick.value = -1));
+          p.addEventListener("mouseleave", () => (customTick.value = Number.NaN));
         } else {
           svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
-          svg.querySelector("path")!.style.strokeDasharray = "24";
+          svg.querySelector("path")!.style.strokeDasharray = "48";
         }
       });
     } else if (mode.value === "DIFF") {
@@ -189,30 +189,23 @@
       const color = getCallScale();
       mg.value!.calls.forEach(c => {
         const svg = getSvgForCall(c)!;
-        switch (c.isin!) {
-          case "FIRST": {
-            svg.querySelector("path")!.style.strokeDasharray = "24";
-            svg.querySelector("path")!.style.stroke = "var(--bs-danger-bg-subtle)";
-            break;
-          }
-          case "SECOND": {
-            svg.querySelector("path")!.style.strokeDasharray = "24";
-            svg.querySelector("path")!.style.stroke = "var(--bs-success-bg-subtle)";
-            break;
-          }
-          case "BOTH": {
-            if (Object.hasOwn(c, "diff")) {
-              const temp = c.diff![metric.value];
-              svg.querySelector("path")!.style.stroke = color(temp);
-              const p = svg.firstChild! as SVGPathElement;
-              p.addEventListener("mouseenter", () => (customTick.value = temp));
-              p.addEventListener("mouseleave", () => (customTick.value = -1));
-            } else {
-              svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
-              svg.querySelector("path")!.style.strokeDasharray = "24";
-            }
-            break;
-          }
+
+        // if the call has diff timings use them to color the call
+        if (Object.hasOwn(c, "diff")) {
+          const temp = c.diff![metric.value];
+          svg.querySelector("path")!.style.stroke = color(temp);
+          const p = svg.firstChild! as SVGPathElement;
+          p.addEventListener("mouseenter", () => (customTick.value = temp));
+          p.addEventListener("mouseleave", () => (customTick.value = Number.NaN));
+        } else {
+          // else make em gray
+          svg.querySelector("path")!.style.stroke = "var(--bs-secondary)";
+          svg.querySelector("path")!.style.strokeDasharray = "48";
+        }
+
+        // dash calls that do not exist in both graphs
+        if (["FIRST", "SECOND"].includes(c.isin!)) {
+          svg.querySelector("path")!.style.strokeDasharray = "6, 6";
         }
       });
     }
@@ -406,7 +399,7 @@
       extraTicks.push(midTickValue);
     }
 
-    if (customTick.value > -1) {
+    if (!isNaN(customTick.value)) {
       ticks += 1;
       extraTicks.push(customTick.value);
       if (customTick.value > midTickValue) {

@@ -149,6 +149,84 @@ export default class Graph {
       }
     });
 
+    // Calculate absolute diff for calls that exist only in one variant (first or second)
+    ["FIRST", "SECOND"].forEach(isin => {
+      supergraph.calls
+        .filter(c => c.isin === isin)
+        .forEach(c => {
+          const frame = isin === "FIRST" ? first : second;
+
+          if (Object.keys(c.time).length === 0) {
+            // No performance data available -> do nothing
+            return;
+          }
+
+          const plr = perf_log.filter(
+            plr =>
+              plr.frame === frame &&
+              plr.api === c.time[frame].api &&
+              plr.name === c.time[frame].name &&
+              plr.parent === c.parent
+          );
+
+          // for reference we want a positive, and for variant a negative absolute value
+          const factor = isin === "FIRST" ? 1 : -1;
+
+          c.diff = {
+            total_time: factor * Math.max(...plr.map(r => r.total_time)),
+            self_time: factor * Math.max(...plr.map(r => r.self_time))
+          };
+        });
+    });
+
+    // supergraph.calls
+    //   .filter(c => c.isin === "FIRST")
+    //   .forEach(c => {
+    //     const plr = perf_log.filter(
+    //       plr =>
+    //         plr.frame === first &&
+    //         plr.api === c.time[first].api &&
+    //         plr.name === c.time[first].name &&
+    //         plr.parent === c.parent
+    //     );
+    //     const reference = {
+    //       total_time: Math.max(...plr.map(r => r.total_time)),
+    //       self_time: Math.max(...plr.map(r => r.self_time))
+    //     };
+    //     const variant = {
+    //       total_time: 0.0,
+    //       self_time: 0.0
+    //     };
+    //     c.diff = {
+    //       total_time: reference.total_time - variant.total_time,
+    //       self_time: reference.self_time - variant.self_time
+    //     };
+    //   });
+
+    // supergraph.calls
+    //   .filter(c => c.isin === "SECOND")
+    //   .forEach(c => {
+    //     const plr = perf_log.filter(
+    //       plr =>
+    //         plr.frame === second &&
+    //         plr.api === c.time[second].api &&
+    //         plr.name === c.time[second].name &&
+    //         plr.parent === c.parent
+    //     );
+    //     const reference = {
+    //       total_time: 0.0,
+    //       self_time: 0.0
+    //     };
+    //     const variant = {
+    //       total_time: Math.max(...plr.map(r => r.total_time)),
+    //       self_time: Math.max(...plr.map(r => r.self_time))
+    //     };
+    //     c.diff = {
+    //       total_time: reference.total_time - variant.total_time,
+    //       self_time: reference.self_time - variant.self_time
+    //     };
+    //   });
+
     supergraph.modules = first_g.modules;
     supergraph.modules.forEach(module => (module.isin = "FIRST"));
 
