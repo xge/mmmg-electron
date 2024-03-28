@@ -228,6 +228,8 @@
           gridIndex: 0,
           type: "value",
           splitNumber: 3,
+          min: 0.0,
+          max: "dataMax",
           axisLabel: {
             formatter: (value: number): string => `${(value / 1000000).toFixed(2)} ms`
           },
@@ -247,13 +249,16 @@
         {
           type: "inside",
           filterMode: "weakFilter",
-          xAxisIndex: [0, 1]
+          xAxisIndex: [0, 1],
+          rangeMode: ["value", "value"],
+          zoomLock: true
         },
         {
           type: "slider",
           filterMode: "weakFilter",
           top: "60%",
-          xAxisIndex: [0, 1]
+          xAxisIndex: [0, 1],
+          rangeMode: ["value", "value"]
         },
         {
           type: "slider",
