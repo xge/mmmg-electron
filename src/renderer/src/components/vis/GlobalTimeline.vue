@@ -250,8 +250,7 @@
           type: "inside",
           filterMode: "weakFilter",
           xAxisIndex: [0, 1],
-          rangeMode: ["value", "value"],
-          zoomLock: true
+          rangeMode: ["value", "value"]
         },
         {
           type: "slider",

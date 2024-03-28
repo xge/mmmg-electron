@@ -11,7 +11,7 @@
   const second = ref<Image>({} as Image);
   const currentFrame = computed(() => moduleGraphStore.currentFrame);
   const secondFrame = computed(() => moduleGraphStore.secondFrame);
-  const ssimValue = computed(() => moduleGraphStore.diff.ssim.toFixed(3));
+  const ssimValue = computed(() => moduleGraphStore.diff?.ssim.toFixed(3));
   const fullscreen = computed({
     get() {
       return moduleGraphStore.showFullscreenImage;
