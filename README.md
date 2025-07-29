@@ -1,14 +1,20 @@
-# MMMG::Electron
+# Visually Enriching and Comparing Runtime Performance of Visualization Pipelines
 
-The **M**ega**M**ol**M**odule**G**raph Electron variant.
+This repository contains code and binaries for the application prototype to accompany our paper.
+
+## Paper and Materials
 
 ![teaser.png](teaser.png)
 
-## Installation
+> In many graphics and visualization frameworks, directed acyclic graphs are a popular way to model visualization pipelines. Pipeline editors provide a visual interface to modify the underlying graph and use, e.g., a node-link diagram to visualize the data and program flow. This paper proposes an interactive tool for post-mortem performance analysis and comparison of pipeline variants. We extend the node-link representation of a visualization pipeline and enrich it with fine-grained runtime performance metrics. Annotating this static structure with dynamic performance information lets the developer evaluate performance characteristics in depth. Our approach further supports a visual comparison of two user-selected states of the graph. The comparison allows us to identify the impact of (topological) changes on the graph's performance. We demonstrate the utility of our approach with different scientific visualization use cases and report expert feedback.
 
-Currently only Windows and Linux are supported. Obtain a copy from the [Releases tab](https://github.com/xge/mmmg-electron/releases) (standalone exe, AppImage or compressed zip file) and start the application.
+Paper DOI: TBA  
+Supplemental DOI: https://doi.org/10.18419/DARUS-4115
 
-**Prerequesites: datasets.** Either convert your own data using the [transformer python script](build/add_selftime.py) or download and extract the sample data. Link to an OwnCloud share was provided by Guido via discord and is still available under _Pinned Messages_.
+## Installation and Usage
+
+The [Releases tab](https://github.com/xge/mmmg-electron/releases) hols binaries for Linux, Mac and Windows.
+Data sets are available in the [supplemental material](https://doi.org/10.18419/DARUS-4115).
 
 ## Development
 

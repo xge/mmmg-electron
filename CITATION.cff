@@ -1,0 +1,70 @@
+cff-version: 1.2.0
+title: mmmg-electron
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: Hagen
+    family-names: Tarner
+    email: hagen.tarner@paluno.uni-due.de
+    affiliation: "University of Duisburg-Essen, Essen, Germany"
+    orcid: "https://orcid.org/0000-0001-6240-560X"
+  - given-names: Patrick
+    family-names: Gralka
+    email: patrick.gralka@visus.uni-stuttgart.de
+    affiliation: >-
+      Visualization Research Center, University of
+      Stuttgart, Stuttgart, Germany
+    orcid: "https://orcid.org/0000-0003-4586-8279"
+  - given-names: Guido
+    family-names: Reina
+    email: guido.reina@visus.uni-stuttgart.de
+    orcid: "https://orcid.org/0000-0003-4127-1897"
+    affiliation: >-
+      Visualization Research Center, University of
+      Stuttgart, Stuttgart, Germany
+  - given-names: Fabian
+    family-names: Beck
+    email: fabian.beck@uni-bamberg.de
+    affiliation: "University of Bamberg, Bamberg, Germany"
+    orcid: "https://orcid.org/0000-0003-4042-3043"
+  - given-names: Steffen
+    family-names: Frey
+    email: s.d.frey@rug.nl
+    affiliation: "University of Groningen, Groningen, The Netherlands"
+    orcid: "https://orcid.org/0000-0002-1872-6905"
+identifiers:
+  - type: doi
+    value: TBA
+    description: Journal publication DOI
+repository-code: "https://github.com/xge/mmmg-electron"
+repository: "https://doi.org/10.18419/DARUS-4115"
+abstract: >-
+  In many graphics and visualization frameworks, directed
+  acyclic graphs are a popular way to model visualization
+  pipelines. Pipeline editors provide a visual interface to
+  modify the underlying graph and use, e.g., a node-link
+  diagram to visualize the data and program flow. This paper
+  proposes an interactive tool for post-mortem performance
+  analysis and comparison of pipeline variants. We extend
+  the node-link representation of a visualization pipeline
+  and enrich it with fine-grained runtime performance
+  metrics. Annotating this static structure with dynamic
+  performance information lets the developer evaluate
+  performance characteristics in depth. Our approach further
+  supports a visual comparison of two user-selected states
+  of the graph. The comparison allows us to identify the
+  impact of (topological) changes on the graph's
+  performance. We demonstrate the utility of our approach
+  with different scientific visualization use cases and
+  report expert feedback.
+keywords:
+  - Software Visualization
+  - Visualization of time-varying data
+  - Scientific visualization
+  - Visual models and representations
+license: CC-BY-4.0
+commit: c2042ab
+version: v0.7.3
+date-released: "2024-03-28"
