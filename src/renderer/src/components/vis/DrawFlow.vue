@@ -477,13 +477,13 @@
       <div v-if="mode === 'DIFF'" class="row">
         <div class="col">
           <span class="badge rd">Red</span>
-          call is more expensive in Reference ({{ reference }}).
+          call is more expensive in Variant (Frame: {{ secondFrame }}).
         </div>
       </div>
       <div v-if="mode === 'DIFF'" class="row">
         <div class="col">
           <span class="badge bu">Blue</span>
-          call is more expensive in Variant (Frame: {{ secondFrame }}).
+          call is more expensive in Reference ({{ reference }}).
         </div>
       </div>
       <div class="row">
