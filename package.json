@@ -37,7 +37,7 @@
     "@vue/tsconfig": "^0.5.1",
     "chalk": "5",
     "chokidar": "^3.6.0",
-    "electron": "^29.1.6",
+    "electron": "^39.8.4",
     "electron-builder": "^24.13.3",
     "electron-vite": "^2.1.0",
     "eslint": "^8.57.0",
